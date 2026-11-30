@@ -15,7 +15,9 @@ operations onto Claude Code mechanics and adds nothing else.
   `RUN_ROOT`/`WORKTREE_ID`/`PREFIX` values, the file paths it reads and writes, and —
   for fix roles — "fix ONLY the issues assigned to you in the fix plan" plus "DO NOT
   commit; fix-pusher handles all commits". Include `Load skills:` lines naming the
-  role's skills from the canonical Roles table.
+  role's skills from the canonical Roles table. For API, frontend, and app PRs, omit the
+  country-model skills and tell fix-ci and fix-verifier to use the repository's native
+  commands and conventions, as the canonical repository-type dispatch says.
 - **Guarded push** → pass fix-pusher the captured `PR_NUMBER`, `BASE_REPO_URL`,
   `HEAD_REPO_URL`, `HEAD_BRANCH`, and pre-edit `EXPECTED_HEAD_SHA`. It fetches the base
   branch from `BASE_REPO_URL` for the canonical rebase, must compare the live remote head
@@ -46,7 +48,9 @@ Agent names below are unprefixed; resolve them per the namespacing rule above.
 | fix-variables | `rules-engineer` |
 | fix-tests | `test-creator` |
 | fix-code (non-country-model PRs) | `general-purpose` |
-| fix-ci | `ci-fixer` |
-| fix-verifier | `implementation-validator` |
+| fix-ci (country-model PRs) | `ci-fixer` |
+| fix-ci (API, frontend, and app PRs) | `general-purpose` |
+| fix-verifier (country-model PRs) | `implementation-validator` |
+| fix-verifier (API, frontend, and app PRs) | `general-purpose` |
 | fix-pusher | `pr-pusher` |
 | comment-writer | `general-purpose` |

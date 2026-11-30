@@ -77,6 +77,9 @@ the caller:
   BLOCKED instead of forcing a BLOCKED stop.
 - **Iteration budget and formatting** — a caller-specified budget or formatting
   assignment replaces the defaults here.
+- **Repository type** — the skill and test command here are for country models. If the
+  caller sends a PR from another kind of repository, skip that skill and run the native
+  commands the caller names or that repository's CI configuration defines.
 
 Without an explicit override, the defaults in this file apply.
 

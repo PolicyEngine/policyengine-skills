@@ -39,15 +39,16 @@ it never edits code directly — fix roles make all code changes.
 | fix-tests | Add or repair tests from the plan | test files | policyengine-model-development (references/tests.md) |
 | fix-code | Fix planned non-CI issues in a non-country-model PR (API/frontend/app) — replaces the three roles above | source and test files named in the plan | — |
 | fix-ci | Resolve approved CI failures and run targeted verification | files named in the plan and `{RUN_ROOT}/{PREFIX}-fix-pr-ci-result.md` | policyengine-model-development (references/tests.md, references/variables.md) — country-model PRs only |
-| fix-verifier | Verify every fix-plan item was applied; catch new issues | `{RUN_ROOT}/{PREFIX}-fix-pr-verification.md` | policyengine-model-development (references/variables.md, references/parameters.md, references/style.md) |
+| fix-verifier | Verify every fix-plan item was applied; catch new issues | `{RUN_ROOT}/{PREFIX}-fix-pr-verification.md` | policyengine-model-development (references/variables.md, references/parameters.md, references/style.md) — country-model PRs only |
 | fix-pusher | Format once, stage intended files only, commit, rebase on the actual base, push | commit/push | policyengine-standards |
 | comment-writer | Summarize actual fixes for GitHub from result files | `{RUN_ROOT}/{PREFIX}-fix-pr-comment.md` | — |
 
-Ownership: fix-parameters owns parameter YAMLs named in the plan; fix-variables owns
-variable Python files named in the plan; fix-tests owns test files named in the plan;
-fix-code (non-country-model PRs) owns every file named in the plan;
-fix-ci may edit files named in the approved plan to resolve CI failures assigned to it
-in the plan and regressions caused by planned fixes;
+Ownership: each fix role edits only the approved files that the plan names for its
+assigned issues. fix-parameters owns parameter YAMLs, fix-variables owns variable Python
+files, fix-tests owns test files, and fix-code (non-country-model PRs) owns the source
+and test files of its non-CI issues. fix-ci edits the files of the CI failures assigned
+to it. It may also repair regressions caused by planned fixes within approved files, and
+the plan records that authority.
 fix-pusher owns formatting, staging, commit, rebase, and push — and must never delete or
 stage local research under `sources/`. No role commits except fix-pusher.
 
@@ -101,7 +102,22 @@ verify the authenticated user has push permission on `HEAD_REPO`; otherwise stop
 editing. Never substitute the base repository or a convenient named remote for the PR's
 actual head repository.
 
-After checkout (or branch match), derive the prefix and initialize state:
+**Starting commit.** After checkout or branch match, and before gathering evidence,
+compare `git rev-parse HEAD` with `EXPECTED_HEAD_SHA` and read
+`git status --porcelain --untracked-files=no`:
+
+- If tracked files have changes, stop and report them. With `--resume`, changes from the
+  recorded run may stay only when `HEAD` equals its recorded SHA and that SHA is still
+  the PR head.
+- If `HEAD` equals `EXPECTED_HEAD_SHA`, continue.
+- If `HEAD` is an ancestor of it, fetch `HEAD_BRANCH` from `HEAD_REPO_URL`, run
+  `git merge --ff-only "$EXPECTED_HEAD_SHA"`, and check that `HEAD` now equals it.
+- Otherwise stop and report the unpushed commits or divergence.
+
+The verified SHA is the lease for this repair. Never change `EXPECTED_HEAD_SHA` without
+repeating this check.
+
+Then derive the prefix and initialize state:
 
 ```bash
 PREFIX=$(git branch --show-current | tr '/' '-')
@@ -154,7 +170,9 @@ context-gatherer and evidence extractors.
 snapshot, and failed-job logs (or their paths). Use handoff evidence only if it matches
 `EXPECTED_HEAD_SHA`. Get missing logs from the linked jobs where accessible and save
 them unread under `RUN_ROOT`. Re-read the PR head after gathering the evidence and diff.
-If it moved, refresh the Phase 0 head state and gather context again for the new head.
+If it moved, discard the evidence, the saved diff, and any pending plan. Re-read the
+Phase 0 head state, repeat the starting-commit check for the new SHA, and gather context
+again. Stop if that check stops.
 The context-gatherer reads that evidence, the saved diff, the local review files if
 present, and GitHub review data via:
 
@@ -248,7 +266,8 @@ assign steps 1–3 to a single fix-code role (it loads no model skills and follo
 target repository's own conventions), and fix-ci replaces the policyengine-core funnel
 with the repository's native test command —
 discovered from its CI workflow, Makefile, or package.json — under the same cycle
-budget, classification-before-editing, and no-expectation-changes rules.
+budget, classification-before-editing, and no-expectation-changes rules. fix-verifier
+uses the same native commands and conventions.
 
 1. **Parameter fixes** (role: fix-parameters). References get detailed subsections
    (e.g., 42 USC 8624(b)(2)(B)) and `#page=XX` file-page anchors for PDF links; new
@@ -285,8 +304,10 @@ budget, classification-before-editing, and no-expectation-changes rules.
 ## Phase 4: Verify and push
 
 **Verification gate** (role: fix-verifier). Check every plan item was actually
-addressed; no new hard-coded values; new parameters have references; patterns correct
-(`adds`, `add()`, entity levels). Write `{RUN_ROOT}/{PREFIX}-fix-pr-verification.md`
+addressed. For country-model PRs, also check that there are no new hard-coded values, new
+parameters have references, and patterns are correct (`adds`, `add()`, entity levels).
+For API, frontend, and app PRs, check the repository's native tests, lint, and
+conventions instead. Write `{RUN_ROOT}/{PREFIX}-fix-pr-verification.md`
 (≤15 lines): fixed count / plan total, new issues, verdict CLEAN or HAS-ISSUES.
 
 If HAS-ISSUES: route each finding back to its owning fix role, then rerun the verifier.
@@ -369,4 +390,4 @@ The coordinator reads only the Short files — never the Full ones.
 | fix-ci still failing after 3 cycles | stop; report remaining failures |
 | Verification gate red after one retry round | stop; do not push |
 | Empty issue inventory | report "nothing to fix" and exit |
-| No review data at all | suggest running the review-program workflow first |
+| Empty issue inventory and no review evidence | also suggest running the review-program workflow |

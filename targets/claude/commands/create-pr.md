@@ -133,8 +133,9 @@ Follow the job through exit in this session and read its output.
 [Claude Code background command limits](https://code.claude.com/docs/en/tools-reference#time-limit-for-background-commands)
 
 The shared wait requires results for the base branch's required checks, at least one
-passing check, only passing or skipped checks, and `MERGEABLE` on the verified head.
-Report the wait's result and the listed checks.
+passing check, only passing or skipped checks, and `MERGEABLE` on the verified base and
+head. It names any requirement it cannot verify and keeps the draft.
+Report the wait's result and the listed checks or requirements.
 
 ## Step 6: Fix failed checks
 
