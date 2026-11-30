@@ -1,5 +1,5 @@
 name: obbba-salt-bump
-description: "OBBBA (P.L. 119-21) 2025 SALT cap raise — $40K joint cap 2025-2029 with 30% phase-out above $500K MAGI, reverting to $10K in 2030"
+description: "OBBBA (P.L. 119-21) SALT cap and 30% MAGI phase-down for 2025–2029. The cap and phase-down threshold rise annually from $40,000 and $500,000 in 2025, with half those amounts for separate filers. The phase-down floor is $10,000 ($5,000 if separate) and becomes the cap in 2030."
 country: us
 category: reform
 parameter_families: [salt, itemized-deductions]
@@ -14,24 +14,87 @@ published_scores:
 tags: [salt, itemized-deductions, obbba, federal]
 reform_dict:
   "gov.irs.deductions.itemized.salt_and_real_estate.cap.JOINT":
-    "2025-01-01.2029-12-31": 40000
+    "2025-01-01.2025-12-31": 40000
+    "2026-01-01.2026-12-31": 40400
+    "2027-01-01.2027-12-31": 40804
+    "2028-01-01.2028-12-31": 41212
+    "2029-01-01.2029-12-31": 41624
     "2030-01-01.2035-12-31": 10000
   "gov.irs.deductions.itemized.salt_and_real_estate.cap.SINGLE":
-    "2025-01-01.2029-12-31": 40000
+    "2025-01-01.2025-12-31": 40000
+    "2026-01-01.2026-12-31": 40400
+    "2027-01-01.2027-12-31": 40804
+    "2028-01-01.2028-12-31": 41212
+    "2029-01-01.2029-12-31": 41624
     "2030-01-01.2035-12-31": 10000
   "gov.irs.deductions.itemized.salt_and_real_estate.cap.HEAD_OF_HOUSEHOLD":
-    "2025-01-01.2029-12-31": 40000
+    "2025-01-01.2025-12-31": 40000
+    "2026-01-01.2026-12-31": 40400
+    "2027-01-01.2027-12-31": 40804
+    "2028-01-01.2028-12-31": 41212
+    "2029-01-01.2029-12-31": 41624
     "2030-01-01.2035-12-31": 10000
   "gov.irs.deductions.itemized.salt_and_real_estate.cap.SURVIVING_SPOUSE":
-    "2025-01-01.2029-12-31": 40000
+    "2025-01-01.2025-12-31": 40000
+    "2026-01-01.2026-12-31": 40400
+    "2027-01-01.2027-12-31": 40804
+    "2028-01-01.2028-12-31": 41212
+    "2029-01-01.2029-12-31": 41624
     "2030-01-01.2035-12-31": 10000
   "gov.irs.deductions.itemized.salt_and_real_estate.cap.SEPARATE":
-    "2025-01-01.2029-12-31": 20000
+    "2025-01-01.2025-12-31": 20000
+    "2026-01-01.2026-12-31": 20200
+    "2027-01-01.2027-12-31": 20402
+    "2028-01-01.2028-12-31": 20606
+    "2029-01-01.2029-12-31": 20812
     "2030-01-01.2035-12-31": 5000
   "gov.irs.deductions.itemized.salt_and_real_estate.phase_out.in_effect":
     "2025-01-01.2029-12-31": true
     "2030-01-01.2035-12-31": false
   "gov.irs.deductions.itemized.salt_and_real_estate.phase_out.threshold.JOINT":
-    "2025-01-01.2029-12-31": 500000
+    "2025-01-01.2025-12-31": 500000
+    "2026-01-01.2026-12-31": 505000
+    "2027-01-01.2027-12-31": 510050
+    "2028-01-01.2028-12-31": 515151
+    "2029-01-01.2029-12-31": 520302
+  "gov.irs.deductions.itemized.salt_and_real_estate.phase_out.threshold.SINGLE":
+    "2025-01-01.2025-12-31": 500000
+    "2026-01-01.2026-12-31": 505000
+    "2027-01-01.2027-12-31": 510050
+    "2028-01-01.2028-12-31": 515151
+    "2029-01-01.2029-12-31": 520302
+  "gov.irs.deductions.itemized.salt_and_real_estate.phase_out.threshold.HEAD_OF_HOUSEHOLD":
+    "2025-01-01.2025-12-31": 500000
+    "2026-01-01.2026-12-31": 505000
+    "2027-01-01.2027-12-31": 510050
+    "2028-01-01.2028-12-31": 515151
+    "2029-01-01.2029-12-31": 520302
+  "gov.irs.deductions.itemized.salt_and_real_estate.phase_out.threshold.SURVIVING_SPOUSE":
+    "2025-01-01.2025-12-31": 500000
+    "2026-01-01.2026-12-31": 505000
+    "2027-01-01.2027-12-31": 510050
+    "2028-01-01.2028-12-31": 515151
+    "2029-01-01.2029-12-31": 520302
+  "gov.irs.deductions.itemized.salt_and_real_estate.phase_out.threshold.SEPARATE":
+    "2025-01-01.2025-12-31": 250000
+    "2026-01-01.2026-12-31": 252500
+    "2027-01-01.2027-12-31": 255025
+    "2028-01-01.2028-12-31": 257575
+    "2029-01-01.2029-12-31": 260151
   "gov.irs.deductions.itemized.salt_and_real_estate.phase_out.rate":
     "2025-01-01.2029-12-31": 0.30
+  "gov.irs.deductions.itemized.salt_and_real_estate.phase_out.separate_fraction":
+    "2025-01-01.2029-12-31": 0.5
+  "gov.irs.deductions.itemized.salt_and_real_estate.phase_out.floor.applies":
+    "2025-01-01.2029-12-31": true
+    "2030-01-01.2035-12-31": false
+  "gov.irs.deductions.itemized.salt_and_real_estate.phase_out.floor.amount.JOINT":
+    "2025-01-01.2029-12-31": 10000
+  "gov.irs.deductions.itemized.salt_and_real_estate.phase_out.floor.amount.SINGLE":
+    "2025-01-01.2029-12-31": 10000
+  "gov.irs.deductions.itemized.salt_and_real_estate.phase_out.floor.amount.HEAD_OF_HOUSEHOLD":
+    "2025-01-01.2029-12-31": 10000
+  "gov.irs.deductions.itemized.salt_and_real_estate.phase_out.floor.amount.SURVIVING_SPOUSE":
+    "2025-01-01.2029-12-31": 10000
+  "gov.irs.deductions.itemized.salt_and_real_estate.phase_out.floor.amount.SEPARATE":
+    "2025-01-01.2029-12-31": 5000

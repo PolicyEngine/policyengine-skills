@@ -16,11 +16,11 @@ presets/
 │   └── ...
 └── baselines/   # named baseline policies
     ├── tcja-extension.yaml
-    ├── pre-obbba.yaml
     └── ...
 ```
 
 Each preset is a self-contained YAML file with metadata + a reform-dict block.
+Use repository-relative paths when citing files in `notes`. Use Markdown links for paths without a file extension.
 
 ## Preset shape
 
@@ -42,13 +42,15 @@ reform_dict:
     "2026-01-01.2035-12-31": 3600
   gov.irs.credits.ctc.amount.arpa[1].amount:
     "2026-01-01.2035-12-31": 3000
+  gov.irs.credits.ctc.amount.base[1].threshold:
+    "2026-01-01.2035-12-31": 18
   gov.irs.credits.ctc.phase_out.arpa.in_effect:
     "2026-01-01.2035-12-31": true
   gov.irs.credits.ctc.refundable.fully_refundable:
     "2026-01-01.2035-12-31": true
 ```
 
-For baseline presets, `category: baseline` and the `reform_dict` describes the parameter overrides that construct the baseline (e.g., tcja-extension reverts SALT + std ded + AMT to TCJA-continued values).
+For baseline presets, set `category: baseline` and list the baseline overrides in `reform_dict`. The `tcja-extension` preset overrides SALT only.
 
 ## Using presets
 
@@ -57,7 +59,6 @@ For baseline presets, `category: baseline` and the `reform_dict` describes the p
 ```
 /analyze-policy preset:arpa-ctc-restoration
 /analyze-policy preset:arpa-ctc-restoration --horizon 10
-/analyze-policy preset:arpa-ctc-restoration vs baseline:tcja-extension
 ```
 
 Under the hood: `policy-text-researcher` recognizes the `preset:<name>` syntax, loads the YAML, and skips the text-extraction stage entirely (the reform-dict is already structured).
@@ -84,12 +85,12 @@ reform_dict = preset["reform_dict"]
 
 ## Seed presets
 
-- **`arpa-ctc-restoration`** — Full ARPA CTC ($3,600 / $3,000, refundable, no phase-out).
-- **`obbba-salt-bump`** — OBBBA's 2025 SALT cap raise ($10K → $40K joint, $500K phase-out).
+- **`arpa-ctc-restoration`** — $3,600 for ages 0–5 and $3,000 for ages 6–17, fully refundable. The ARPA expansion phase-out and ordinary CTC phase-out both apply.
+- **`obbba-salt-bump`** — OBBBA's SALT cap and phase-down. The cap and threshold start at $40,000 and $500,000 in 2025 and rise annually through 2029. Separate filers use half those amounts. The $10,000 floor ($5,000 if separate) becomes the cap in 2030.
 
 ## Seed baselines
 
-- **`tcja-extension`** — TCJA continued indefinitely: SALT $10K, standard deduction reverted, AMT reverted, tax rates continued. Required for corroborating any external score that used "TCJA extension" as its baseline (CRFB, TPC most-published SALT/CTC scores use this).
+- **`tcja-extension`** — SALT-only baseline for 2026–2035 with a $10,000 cap ($5,000 if separate) and no phase-down. A full TCJA-extension comparison still requires standard deduction, AMT, and tax bracket overrides.
 
 ### Wanted next (not yet authored)
 

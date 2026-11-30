@@ -1,12 +1,12 @@
 name: tcja-extension
-description: "TCJA continued indefinitely — SALT $10K, standard deduction reverted to TCJA-continued values, AMT reverted, tax rates continued past 2025 sunset"
+description: "SALT-only TCJA extension baseline for 2026–2035. It restores the $10,000 cap ($5,000 for separate filers) and disables the OBBBA phase-down."
 country: us
 category: baseline
-parameter_families: [salt, standard-deduction, amt, tax-brackets]
-purpose: "Required as a baseline policy for mirroring external scores published in 2024-mid-2025 that used 'TCJA extension' as their reference point (CRFB, TPC, most Tax Foundation SALT/CTC scores before OBBBA enactment). PE's deployed current-law baseline (policy_id=2) includes OBBBA changes; mirror runs against that baseline would silently understate the reforms."
+parameter_families: [salt]
+purpose: "Partial baseline for isolating the difference between the TCJA and OBBBA SALT caps."
 notes:
-  - "The 2026-06-29 SALT $100K analysis's Stage 5.5 corroboration failed because we built a partial TCJA-extension baseline (SALT-only revert). A COMPLETE TCJA-extension baseline reverts standard deduction, AMT, and tax brackets alongside SALT."
-  - "STATUS: this preset is a stub. The full parameter revert list is TODO — see docs/todo/tcja-extension-baseline.md."
+  - "The Stage 5.5 findings in analyses/2026-06-29-us-salt-cap-plus-100k.md document the effect of using a SALT-only baseline."
+  - "Corroborating a score that assumes full TCJA extension requires the additional overrides listed in todo_completions."
 tags: [baseline, tcja, benchmark-alignment]
 reform_dict:
   # SALT — revert to TCJA

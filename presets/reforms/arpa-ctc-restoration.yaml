@@ -1,5 +1,5 @@
 name: arpa-ctc-restoration
-description: "Reinstate ARPA-era Child Tax Credit — $3,600 per child ages 0-5, $3,000 per child ages 6-17, fully refundable, no phase-in earnings requirement"
+description: "Reinstate the ARPA Child Tax Credit amounts of $3,600 for ages 0–5 and $3,000 for ages 6–17, with full refundability, no earnings phase-in, and the ARPA phase-out of the expansion."
 country: us
 category: reform
 parameter_families: [ctc, refundability]
@@ -24,9 +24,10 @@ reform_dict:
     "2026-01-01.2035-12-31": 3600
   "gov.irs.credits.ctc.amount.arpa[1].amount":
     "2026-01-01.2035-12-31": 3000
+  # Child eligibility uses the upper age threshold of the base schedule.
+  "gov.irs.credits.ctc.amount.base[1].threshold":
+    "2026-01-01.2035-12-31": 18
   "gov.irs.credits.ctc.phase_out.arpa.in_effect":
     "2026-01-01.2035-12-31": true
   "gov.irs.credits.ctc.refundable.fully_refundable":
     "2026-01-01.2035-12-31": true
-  "gov.irs.credits.ctc.refundable.individual_max":
-    "2026-01-01.2035-12-31": 99999
