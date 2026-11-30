@@ -195,9 +195,11 @@ found?; comment counts by freshness class), the PR's repository type — `countr
 Suggestions with `[CLASSIFICATION]` and `[POSSIBLY-FIXED]` tags and sources, and a
 totals summary. The coordinator reads only this file.
 
-If there are no issues at all, report "nothing to fix" and stop. If there is no local
-report AND no PR comments, report "no review findings found — run the review-program
-workflow first?" and stop.
+Before deciding whether to stop, add failed checks for the current PR head to the
+issue inventory, even when there are no review findings. Use the job name, link, and
+log evidence from the handoff or the check results. Classify each CI issue and include
+actionable diagnoses in the fix plan. If the inventory is empty after checking all
+sources, report "nothing to fix" and stop.
 
 ## Phase 2: Fix plan (USER CHECKPOINT)
 

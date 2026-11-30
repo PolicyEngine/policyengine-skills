@@ -13,9 +13,9 @@ metadata:
 
 # PolicyEngine development standards
 
-Load this before committing to, reviewing, or setting up any PolicyEngine repository. It
-encodes the org conventions that CI enforces — the things a frontier model would otherwise
-guess wrong. For prose style (blog posts, PR bodies, docs) see the policyengine-writing skill.
+Load this before committing to, reviewing, or setting up any PolicyEngine repository.
+Applies to PolicyEngine country models, policyengine-core, and application repositories.
+For prose style (blog posts, PR bodies, docs) see the policyengine-writing skill.
 
 ## Environment: uv + a local .venv
 
@@ -69,64 +69,184 @@ background CI wait and readiness checks as the steps below.
 
 ### If /create-pr is not available
 
-Create the PR as a draft and get its number:
+Create the draft from a branch pushed to the selected PolicyEngine repository. Capture
+the full PR URL printed by the create command.
 
 ```bash
-# 1. Create PR as draft. Create the branch ON the PolicyEngine repo, not a fork.
-gh pr create --repo PolicyEngine/policyengine-us --draft --title "Title" --body "Body"
-gh pr view --json number --jq '.number'
+# 1. Set BASE_REPO to the selected owner/repo before creating the draft.
+PR_URL=$(gh pr create --repo "$BASE_REPO" --head "$(git branch --show-current)" \
+  --draft --title "Title" --body "Body") || exit $?
+printf 'Created draft PR: %s\n' "$PR_URL"
 ```
 
-Run step 2 in your shell tool's background mode. In Claude Code, set `run_in_background`.
-In Codex, use a short `yield_time_ms` and poll the returned session ID. Set `PR_NUMBER`
-in that call to the number from step 1. Follow the background job through exit in this
-session. Use a `gh` version that supports `gh pr checks --json` and GNU `timeout`
-(`gtimeout` if installed under that name). The default budget is 90 minutes from the start
-of the wait, including time before checks appear.
+Run step 2 as a separate background shell call with `PR_URL` set to the full URL from
+step 1. PR numbers are scoped to the base repository. The URL keeps every call pointed
+at that repository, including from a fork checkout.
+
+- **Claude Code:** Set Bash `run_in_background: true` and a `timeout` in milliseconds
+  at least 20 seconds above `CI_WAIT_BUDGET` to allow for final diagnostics. Use
+  `timeout: 5520000` for the default 90-minute wait. Choose a budget that fits within
+  the two-hour unattended Bash limit. Follow the task through exit and read its output.
+  [Claude Code background command limits](https://code.claude.com/docs/en/tools-reference#time-limit-for-background-commands)
+- **Codex:** Use the interactive `exec_command` tool with a short `yield_time_ms`.
+  If it returns a session ID, poll with `write_stdin` and empty `chars` until exit.
+
+Use `jq`, a `gh` version that supports `gh pr checks --json`, and GNU `timeout` (or
+`gtimeout`). The budget includes check discovery, watch, verification, and the readiness
+call. If it expires, one separate diagnostic read gets up to 10 seconds.
 
 ```bash
-# 2. Wait for CI (ACTUALLY WAIT - don't give up!)
-: "${PR_NUMBER:?Set PR_NUMBER to the draft PR number}"
-CI_WAIT_BUDGET=${CI_WAIT_BUDGET:-90m}
-timeout_cmd=timeout
-if command -v gtimeout >/dev/null; then
-  timeout_cmd=gtimeout
+# 2. Wait for CI and verify readiness.
+if [[ ! ${PR_URL:-} =~ ^https://github\.com/[^/]+/[^/]+/pull/[1-9][0-9]*$ ]]; then
+  echo "Set PR_URL to the full GitHub pull request URL." >&2
+  exit 2
 fi
 
-watch_status=0
-"$timeout_cmd" "$CI_WAIT_BUDGET" bash -c '
-  PR_NUMBER=$1
-  # gh watch exits immediately when GitHub has yet to report any checks.
-  while ! checks=$(gh pr checks "$PR_NUMBER" --json bucket 2>&1); do
-    if [[ "$checks" != *"no checks reported on the "* ]]; then
-      printf "%s\n" "$checks" >&2
-      exit 1
-    fi
+CI_WAIT_BUDGET=${CI_WAIT_BUDGET-90m}
+if [[ ! $CI_WAIT_BUDGET =~ ^([0-9]+([.][0-9]*)?|[.][0-9]+)[smhd]?$ || ! $CI_WAIT_BUDGET =~ [1-9] ]]; then
+  echo "Set CI_WAIT_BUDGET to a positive duration, such as 90m." >&2
+  exit 2
+fi
+
+timeout_cmd=
+for candidate in timeout gtimeout; do
+  if [[ $("$candidate" --version 2>/dev/null) == *"GNU coreutils"* ]]; then
+    timeout_cmd=$candidate
+    break
+  fi
+done
+if [[ -z $timeout_cmd ]]; then
+  echo "Tool error: GNU timeout or gtimeout is required." >&2
+  exit 127
+fi
+for tool in gh jq; do
+  if ! command -v "$tool" >/dev/null; then
+    printf 'Tool error: %s is required.\n' "$tool" >&2
+    exit 127
+  fi
+done
+
+read_checks() {
+  gh pr checks "$1" --json name,bucket,state,link
+}
+
+no_checks() {
+  [[ $1 == 1 && $2 == *"no checks reported on the "* ]]
+}
+
+report_checks() {
+  jq -er '
+    if type != "array" then error("Expected a check list")
+    elif any(.[]; .bucket == "fail" or .bucket == "cancel") then "failed or cancelled"
+    elif any(.[]; .bucket == "pending") then "pending"
+    elif length == 0 then "absent"
+    elif any(.[]; .bucket == "pass") and all(.[]; .bucket == "pass" or .bucket == "skipping")
+      then "passed"
+    else "without a passing result"
+    end,
+    (.[] | select(.bucket == "fail" or .bucket == "cancel") | [.name, .state, .link] | @tsv),
+    (.[] | select(.bucket == "pending") | "Running or queued: " + .name)
+  ' <<< "$1"
+}
+
+tool_error() {
+  printf 'Tool error: %s (exit %s).\n' "$1" "$2" >&2
+  if [[ -n ${3:-} ]]; then
+    printf '%s\n' "$3" >&2
+  fi
+  exit "$2"
+}
+
+export -f read_checks no_checks report_checks tool_error
+echo "Waiting for GitHub to report checks."
+wait_status=0
+"$timeout_cmd" --kill-after=2s "$CI_WAIT_BUDGET" bash -s -- "$PR_URL" <<'BASH' || wait_status=$?
+PR_URL=$1
+
+while true; do
+  until probe=$(read_checks "$PR_URL" 2>&1); do
+    probe_status=$?
+    no_checks "$probe_status" "$probe" ||
+      tool_error "gh pr checks (discovery)" "$probe_status" "$probe"
     sleep 10
   done
-  exec gh pr checks "$PR_NUMBER" --watch --fail-fast
-' bash "$PR_NUMBER" || watch_status=$?
 
-if [ "$watch_status" -eq 124 ]; then
-  echo "CI is pending after $CI_WAIT_BUDGET. PR remains draft."
-  echo "Checks still running or queued:"
-  gh pr checks "$PR_NUMBER" --json name,bucket \
-    --jq '[.[] | select(.bucket=="pending") | .name] |
-      if length > 0 then .[] else "None reported." end'
-elif [ "$watch_status" -eq 0 ] &&
-  ci_passed=$(gh pr checks "$PR_NUMBER" --json bucket --jq 'any(.[]; .bucket=="pass") and all(.[]; .bucket=="pass" or .bucket=="skipping")') &&
-  [ "$ci_passed" = true ]; then
-  if mergeable=$(gh pr view "$PR_NUMBER" --json mergeable --jq .mergeable) &&
-    [ "$mergeable" = MERGEABLE ]; then
-    gh pr ready "$PR_NUMBER"
-  else
-    printf 'CI passed. PR remains draft. Mergeability: %s.\n' "${mergeable:-unavailable}"
+  head=$(gh pr view "$PR_URL" --json headRefOid --jq .headRefOid) ||
+    tool_error "gh pr view (head SHA)" "$?"
+  [[ -n $head && $head != null ]] || tool_error "missing PR head SHA" 1
+
+  watch_status=0
+  gh pr checks "$PR_URL" --watch --fail-fast || watch_status=$?
+  checks_status=0
+  checks=$(read_checks "$PR_URL" 2>&1) || checks_status=$?
+
+  view_status=0
+  view=$(gh pr view "$PR_URL" --json headRefOid,mergeable \
+    --jq '[.headRefOid, .mergeable] | @tsv' 2>&1) || view_status=$?
+  if [[ $view_status != 0 ]]; then
+    if [[ $checks_status == 0 ]] && report=$(report_checks "$checks"); then
+      printf 'Last CI snapshot: %s\n' "$report"
+    fi
+    tool_error "gh pr view (head SHA and mergeability)" "$view_status" "$view"
   fi
-else
-  echo "CI did not pass verification. PR remains draft."
-  gh pr checks "$PR_NUMBER" --json name,bucket,state,link \
-    --jq '.[] | select(.bucket=="fail" or .bucket=="cancel") | [.name, .state, .link] | @tsv'
+  IFS=$'\t' read -r current_head mergeable <<< "$view"
+  [[ -n $current_head && $current_head != null ]] || tool_error "missing PR head SHA" 1
+  if [[ $head != "$current_head" ]]; then
+    printf 'PR head moved from %s to %s. Checking the new head.\n' "$head" "$current_head"
+    continue
+  fi
+
+  if no_checks "$checks_status" "$checks"; then
+    sleep 10
+    continue
+  fi
+  [[ $checks_status == 0 ]] || tool_error "gh pr checks (verification)" "$checks_status" "$checks"
+  report=$(report_checks "$checks") || tool_error "jq (check verification)" "$?"
+  state=${report%%$'\n'*}
+  if [[ $state == absent ]]; then
+    sleep 10
+    continue
+  fi
+  # gh uses exit 1 for a failed check and exit 8 for pending checks.
+  case $watch_status:$state in
+    0:*|1:"failed or cancelled"|8:pending) ;;
+    *) printf 'Last CI snapshot: %s\n' "$report"; tool_error "gh pr checks --watch" "$watch_status" ;;
+  esac
+  if [[ $state != passed ]]; then
+    printf 'CI result for %s: %s. PR remains draft.\n' "$head" "$state"
+    if [[ $report == *$'\n'* ]]; then
+      printf '%s\n' "${report#*$'\n'}"
+    fi
+    exit 1
+  fi
+  if [[ $mergeable != MERGEABLE ]]; then
+    printf 'CI passed. Mergeability: %s. PR remains draft.\n' "${mergeable:-unavailable}"
+    exit 1
+  fi
+  gh pr ready "$PR_URL" || tool_error "gh pr ready" "$?"
+  exit 0
+done
+BASH
+
+if [[ $wait_status == 124 || $wait_status == 137 ]]; then
+  printf 'CI wait reached %s. Readiness was not confirmed.\n' "$CI_WAIT_BUDGET"
+  diagnostic_status=0
+  checks=$("$timeout_cmd" --kill-after=2s 10s bash -c 'read_checks "$1"' bash "$PR_URL" 2>&1) ||
+    diagnostic_status=$?
+  if no_checks "$diagnostic_status" "$checks"; then
+    echo "No checks were reported within $CI_WAIT_BUDGET. Review the draft manually."
+  elif [[ $diagnostic_status != 0 ]]; then
+    tool_error "gh pr checks (timeout diagnostics)" "$diagnostic_status" "$checks"
+  else
+    report=$(report_checks "$checks") || tool_error "jq (timeout diagnostics)" "$?"
+    if [[ $report == absent ]]; then
+      echo "No checks were reported within $CI_WAIT_BUDGET. Review the draft manually."
+    else
+      printf 'Final CI snapshot: %s\n' "$report"
+    fi
+  fi
 fi
+exit "$wait_status"
 ```
 
 **Never say "I'll check back later"** — the chat session ends. Default to draft PRs; mark ready

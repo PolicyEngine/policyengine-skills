@@ -1,70 +1,62 @@
 ---
-description: Create PR as draft, wait for CI to pass, then mark ready for review (solves the "I'll check back later" problem)
+description: Create a draft PR, watch CI within a budget, and mark it ready after checks pass and GitHub reports it mergeable
 ---
 
-# Creating PR with CI Verification
-
-**IMPORTANT:** This command solves the common problem where Claude creates a PR, says "I'll wait for CI", then gives up. This command ACTUALLY waits for CI completion.
+# Create a PR with CI verification
 
 ## Workflow
 
-This command will:
-1. ✅ Create PR as draft
-2. ✅ Wait for CI checks to complete (actually wait, not give up)
-3. ✅ Mark as ready for review if CI passes and the PR is mergeable
-4. ✅ **Automatically trigger /fix-pr if CI fails** (new!)
+1. Create a draft PR in the selected PolicyEngine repository.
+2. Watch CI within the wait budget.
+3. Mark the PR ready when CI passes for the current head and the PR is mergeable.
+4. Hand failed checks to the installed `fix-pr` skill with the PR URL and failed job
+   evidence. Include actionable CI diagnoses even without review findings. Follow its
+   posting and fix plan approvals. If a fix is pushed, rerun Step 5.
 
-## Step 1: Determine Current Branch and Changes
+## Step 1: Determine the repository and branch
+
+Use the PolicyEngine repository selected for this work. Inspect the repository GitHub
+CLI resolves from this checkout. If it resolves to a fork, select the intended
+PolicyEngine base repository explicitly.
 
 ```bash
-# Get current branch
+repo_info=$(gh repo view --json nameWithOwner,defaultBranchRef \
+  --jq '[.nameWithOwner, .defaultBranchRef.name] | @tsv') || exit $?
+IFS=$'\t' read -r BASE_REPO BASE_BRANCH <<< "$repo_info"
 CURRENT_BRANCH=$(git branch --show-current)
-
-# Get base branch (usually main or master)
-BASE_BRANCH=$(git remote show origin | grep 'HEAD branch' | cut -d' ' -f5)
-
-# Verify we're not on main/master
-if [[ "$CURRENT_BRANCH" == "main" || "$CURRENT_BRANCH" == "master" ]]; then
-  echo "ERROR: Cannot create PR from main/master branch"
-  echo "Create a feature branch first: git checkout -b feature-name"
+if [[ -z $CURRENT_BRANCH || $CURRENT_BRANCH == "$BASE_BRANCH" ||
+      $CURRENT_BRANCH == main || $CURRENT_BRANCH == master ]]; then
+  echo "Check out a feature branch before creating a PR."
   exit 1
 fi
-
-# Check if branch is pushed
-git rev-parse --verify origin/$CURRENT_BRANCH > /dev/null 2>&1
-if [ $? -ne 0 ]; then
-  echo "Branch not pushed yet. Pushing now..."
-  git push -u origin $CURRENT_BRANCH
-fi
+git remote -v
 ```
 
-## Step 2: Gather PR Context
+If you select the base repository explicitly, pass its `OWNER/REPO` to `gh repo view`
+and use the returned repository and default branch. Set `BASE_REMOTE` to the Git remote
+whose fetch and push URLs point to `BASE_REPO`. Use a feature branch in that repository.
+
+```bash
+git fetch "$BASE_REMOTE" "$BASE_BRANCH" || exit $?
+BASE_SHA=$(git rev-parse FETCH_HEAD) || exit $?
+```
+
+## Step 2: Gather PR context
 
 Run in parallel to gather information:
 
 ```bash
-# 1. Git status
 git status
-
-# 2. Diff since divergence from base
-git diff ${BASE_BRANCH}...HEAD
-
-# 3. Commit history for this branch
-git log ${BASE_BRANCH}..HEAD --oneline
-
-# 4. Check if PR already exists
-gh pr view --json number,state,isDraft 2>/dev/null
+git diff "${BASE_SHA}...HEAD"
+git log "${BASE_SHA}..HEAD" --oneline
+gh pr view "$CURRENT_BRANCH" --repo "$BASE_REPO" --json url,state,isDraft
 ```
 
-**If PR already exists:**
-```bash
-EXISTING_PR=$(gh pr view --json number --jq '.number')
-echo "PR #$EXISTING_PR already exists for this branch"
-echo "Use /review-program $EXISTING_PR or /fix-pr $EXISTING_PR instead"
-exit 0
-```
+If a PR already exists, report its URL and state, then exit. Continue to Step 3 only
+when GitHub reports there is no PR for the branch. Use the installed `review-program`
+or `fix-pr` skill if the user requests a review or fixes on the existing PR.
 
-## Step 3: Create PR Title and Body
+## Step 3: Create the PR title and body
 
 Based on the changes (read from git diff and commit history):
 
@@ -96,47 +88,46 @@ Based on the changes (read from git diff and commit history):
 Co-Authored-By: Claude <noreply@anthropic.com>
 ```
 
-## Step 4: Create PR as Draft
+## Step 4: Create the draft PR
 
-**CRITICAL:** Always create as draft initially.
+Push the branch to the selected repository and capture the URL printed by `gh pr create`.
 
 ```bash
-# Create PR as draft
-# CRITICAL: Use --repo flag to create PR in upstream repo from fork
-# This creates cross-fork PR: your-fork:branch → PolicyEngine:master
-gh pr create --repo PolicyEngine/policyengine-us \
+git push -u "$BASE_REMOTE" "HEAD:refs/heads/$CURRENT_BRANCH" || exit $?
+PR_URL=$(gh pr create --repo "$BASE_REPO" --base "$BASE_BRANCH" --head "$CURRENT_BRANCH" \
   --title "PR Title Here" \
   --body "$(cat <<'EOF'
 PR body here
 EOF
 )" \
-  --draft
-
-# Get PR number
-PR_NUMBER=$(gh pr view --json number --jq '.number')
-echo "Created draft PR #$PR_NUMBER"
-echo "URL: $(gh pr view --json url --jq '.url')"
+  --draft) || exit $?
+printf 'Created draft PR: %s\n' "$PR_URL"
 ```
 
 ## Step 5: Wait for CI checks and verify readiness
 
-**ACTUALLY WAIT. Never say "I'll check back later."**
+Load the `policyengine-standards` skill and run its step 2 CI wait in a separate Bash
+call with `PR_URL` set to the draft's full URL. A PR number is scoped to its base
+repository. In a fork checkout, the same number can resolve to a different PR.
 
-Load the `policyengine-standards` skill and run its step 2 CI wait with the draft's
-`PR_NUMBER`. Use the Bash tool's `run_in_background` option. Follow the background
-job through exit in this session. The wait budget starts when the job begins.
+Set Bash `run_in_background: true` and set `timeout` above `CI_WAIT_BUDGET` with room
+for the final diagnostic read. For the default 90-minute budget, set `timeout: 5520000`.
+Follow the job through exit in this session and read its output.
+[Claude Code background command limits](https://code.claude.com/docs/en/tools-reference#time-limit-for-background-commands)
 
-The shared step marks the PR ready only after at least one check passes, every other
-check passes or is skipped, and GitHub reports `MERGEABLE`. If the budget expires,
-report CI as pending and name any checks still running. If a check fails or is
-cancelled, report it and leave the PR as a draft.
+The shared wait requires at least one passing check, only passing or skipped checks,
+and `MERGEABLE` on the verified head. Report the wait's result and the listed checks.
 
 ## Step 6: Fix failed checks
 
-When CI reports a failure, invoke `/fix-pr` and follow its approval and verification
-rules. If fixes are pushed, run the same background wait and readiness checks again.
+Hand failed checks to the installed `fix-pr` skill with the PR URL and failed job
+evidence. Pass the PR number as the skill's argument and supply the full URL, job
+name, state, link, and relevant log errors as context. Scope its GitHub commands to
+the base repository from the URL (set `GH_REPO` to that `OWNER/REPO`). Include
+actionable CI diagnoses in the fix plan even when there are no review findings.
+Follow its posting and fix plan approvals. If a fix is pushed, rerun Step 5.
 
-## Usage Examples
+## Usage examples
 
 **Basic:**
 ```bash
@@ -154,35 +145,14 @@ git commit -m "Add feature"
 /create-pr "Add California EITC implementation"
 ```
 
-**Checking existing PR:**
-```bash
-# If PR exists, command tells you and suggests alternatives
-/create-pr
-# Output: "PR #123 exists. Use /review-program 123 or /fix-pr 123"
-```
+**Existing PR:** Run `/create-pr` to report the existing PR and exit. After pushing a
+fix to an existing draft, run the shared wait from Step 5 with that PR's URL.
 
-## Integration with Other Commands
+## Integration with other commands
 
-**After /encode-policy-v2 or /fix-pr:**
-```bash
-# These commands might push code
-# Use /create-pr to create PR and wait for CI
-/create-pr
-```
+After `/encode-policy-v2`, use `/create-pr` if the branch has no PR yet.
 
-**After fixing CI issues:**
-```bash
-# Fix issues locally
-make format
-git add .
-git commit -m "Fix linting"
-git push
-
-# Command will detect existing PR and re-check CI
-/create-pr  # "PR #123 exists, checking CI status..."
-```
-
-## CI Duration Expectations
+## CI duration expectations
 
 **By repository (based on actual data):**
 - **policyengine-app:** 3-6 minutes (fast)
@@ -191,16 +161,3 @@ git push
 - **policyengine-us:** 60-75 minutes (very slow - population simulations)
 
 The shared wait defaults to 90 minutes from the start of the wait.
-
-## Notes
-
-**This command is essential for:**
-- Automated PR workflows
-- CI-dependent merges
-- Team workflows requiring CI validation
-- Reducing manual PR management
-
-**Use this instead of:**
-- Manual `gh pr create` followed by manual CI checking
-- Asking Claude to "wait for CI" (which it can't do reliably)
-- Creating ready PRs before CI passes
