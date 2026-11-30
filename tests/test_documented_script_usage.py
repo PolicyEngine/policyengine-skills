@@ -25,6 +25,7 @@ SCRIPTS = {script.__name__.split(".")[-1]: script for script in (analyses_kb, pr
 COMMAND = re.compile(
     r"(?P<runner>(?:uv\s+run\s+)?python3?\s+)?(?P<path>\S+)(?P<args>.*)"
 )
+SHELL_WORD = re.compile(r"""(?:[^\s'"\\]|\\.|'[^']*'|"(?:[^"\\]|\\.)*")+""")
 IMPORT = re.compile(r"(?:from scripts\.\w+\s+import\b|import scripts\.\w+\b)")
 
 
@@ -62,19 +63,33 @@ def argument_lists(script, args):
         yield list(argv)
 
 
+def is_script_path(word):
+    path = Path(word.strip("'\""))
+    return (len(path.parts) > 1 and path.parts[0] == "scripts") or (
+        bool(path.suffix) and path.stem in SCRIPTS
+    )
+
+
 def command_parts(snippet):
-    match = COMMAND.fullmatch(snippet.removeprefix("$ "))
+    command = snippet.removeprefix("$ ")
+    for word in SHELL_WORD.finditer(command):
+        # A shell comment starts only at the beginning of an unquoted word.
+        if word[0].startswith("#"):
+            command = command[:word.start()]
+            break
+    match = COMMAND.fullmatch(command)
     if not match:
         return None
-    path = Path(match["path"])
     runner = match["runner"]
-    if path.name.startswith("-"):  # Python options such as -m are not script paths.
+    if match["path"].startswith("-"):  # Python options such as -m are not script paths.
         return None
-    if not (runner or path.parts[:1] == ("scripts",) or path.stem in SCRIPTS):
+    if not (runner or is_script_path(match["path"])):
+        if any(is_script_path(word[0]) for word in SHELL_WORD.finditer(match["args"])):
+            raise ValueError(f"Unrecognized script runner in {snippet!r}")
         return None
-    args = shlex.split(match["args"], comments=True)
+    path, *args = shlex.split(match["path"] + match["args"])
     if runner or args:  # A bare script path is a reference.
-        return path, args
+        return Path(path), args
     return None
 
 
@@ -135,6 +150,26 @@ def test_other_documented_script_exists(path):
 def test_misspelled_script_path_is_collected(runner, path):
     _, _, other_scripts = documented_usage([("example.md:1", f"{runner}{path} search")])
     assert [case.values[0] for case in other_scripts] == [Path(path)]
+
+
+def test_misspelled_python_runner_fails():
+    with pytest.raises(ValueError, match="Unrecognized script runner"):
+        command_parts("pyhton3 scripts/analyses_kb.py search")
+
+
+@pytest.mark.parametrize(
+    "suffix, args",
+    [
+        ("search # match title", ["search"]),
+        ("search#typo --country us", ["search#typo", "--country", "us"]),
+        ("search --contains '#tax'", ["search", "--contains", "#tax"]),
+        (r"search --contains \#tax", ["search", "--contains", "#tax"]),
+    ],
+)
+def test_documented_shell_comments(suffix, args):
+    assert command_parts(f"python3 scripts/analyses_kb.py {suffix}") == (
+        Path("scripts/analyses_kb.py"), args,
+    )
 
 
 @pytest.mark.parametrize("statement", IMPORTS)
