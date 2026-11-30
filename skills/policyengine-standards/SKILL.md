@@ -64,47 +64,69 @@ Result: PR stays in draft, user has to manually check CI and mark ready
 
 ### Solution: use the /create-pr command
 
-When creating PRs, use the `/create-pr` command. It creates the PR as draft, actually waits
-for CI (polls every 15 seconds), marks it ready when CI passes, and reports failures with
-details. It works because the command carries explicit polling logic that Claude executes, so
-it waits instead of giving up.
+When creating PRs, use the `/create-pr` command. It creates a draft and uses the same
+background CI wait and readiness checks as the steps below.
 
 ### If /create-pr is not available
 
-Implement the polling pattern directly:
+Create the PR as a draft and get its number:
 
 ```bash
 # 1. Create PR as draft. Create the branch ON the PolicyEngine repo, not a fork.
 gh pr create --repo PolicyEngine/policyengine-us --draft --title "Title" --body "Body"
-PR_NUMBER=$(gh pr view --json number --jq '.number')
+gh pr view --json number --jq '.number'
+```
 
+Run step 2 in your shell tool's background mode. In Claude Code, set `run_in_background`.
+In Codex, use a short `yield_time_ms` and poll the returned session ID. Set `PR_NUMBER`
+in that call to the number from step 1. Follow the background job through exit in this
+session. Use a `gh` version that supports `gh pr checks --json` and GNU `timeout`
+(`gtimeout` if installed under that name). The default budget is 90 minutes from the start
+of the wait, including time before checks appear.
+
+```bash
 # 2. Wait for CI (ACTUALLY WAIT - don't give up!)
-POLL_INTERVAL=15
-ELAPSED=0
+: "${PR_NUMBER:?Set PR_NUMBER to the draft PR number}"
+CI_WAIT_BUDGET=${CI_WAIT_BUDGET:-90m}
+timeout_cmd=timeout
+if command -v gtimeout >/dev/null; then
+  timeout_cmd=gtimeout
+fi
 
-while true; do  # No timeout - wait as long as needed
-  CHECKS=$(gh pr checks $PR_NUMBER --json status,conclusion)
-  TOTAL=$(echo "$CHECKS" | jq '. | length')
-  COMPLETED=$(echo "$CHECKS" | jq '[.[] | select(.status == "COMPLETED")] | length')
-
-  echo "[$ELAPSED s] CI: $COMPLETED/$TOTAL completed"
-
-  if [ "$COMPLETED" -eq "$TOTAL" ] && [ "$TOTAL" -gt 0 ]; then
-    FAILED=$(echo "$CHECKS" | jq '[.[] | select(.conclusion == "FAILURE")] | length')
-    if [ "$FAILED" -eq 0 ]; then
-      echo "All CI passed. Marking ready..."
-      gh pr ready $PR_NUMBER
-      break
-    else
-      echo "CI failed. PR remains draft."
-      gh pr checks $PR_NUMBER
-      break
+watch_status=0
+"$timeout_cmd" "$CI_WAIT_BUDGET" bash -c '
+  PR_NUMBER=$1
+  # gh watch exits immediately when GitHub has yet to report any checks.
+  while ! checks=$(gh pr checks "$PR_NUMBER" --json bucket 2>&1); do
+    if [[ "$checks" != *"no checks reported on the "* ]]; then
+      printf "%s\n" "$checks" >&2
+      exit 1
     fi
-  fi
+    sleep 10
+  done
+  exec gh pr checks "$PR_NUMBER" --watch --fail-fast
+' bash "$PR_NUMBER" || watch_status=$?
 
-  sleep $POLL_INTERVAL
-  ELAPSED=$((ELAPSED + POLL_INTERVAL))
-done
+if [ "$watch_status" -eq 124 ]; then
+  echo "CI is pending after $CI_WAIT_BUDGET. PR remains draft."
+  echo "Checks still running or queued:"
+  gh pr checks "$PR_NUMBER" --json name,bucket \
+    --jq '[.[] | select(.bucket=="pending") | .name] |
+      if length > 0 then .[] else "None reported." end'
+elif [ "$watch_status" -eq 0 ] &&
+  ci_passed=$(gh pr checks "$PR_NUMBER" --json bucket --jq 'any(.[]; .bucket=="pass") and all(.[]; .bucket=="pass" or .bucket=="skipping")') &&
+  [ "$ci_passed" = true ]; then
+  if mergeable=$(gh pr view "$PR_NUMBER" --json mergeable --jq .mergeable) &&
+    [ "$mergeable" = MERGEABLE ]; then
+    gh pr ready "$PR_NUMBER"
+  else
+    printf 'CI passed. PR remains draft. Mergeability: %s.\n' "${mergeable:-unavailable}"
+  fi
+else
+  echo "CI did not pass verification. PR remains draft."
+  gh pr checks "$PR_NUMBER" --json name,bucket,state,link \
+    --jq '.[] | select(.bucket=="fail" or .bucket=="cancel") | [.name, .state, .link] | @tsv'
+fi
 ```
 
 **Never say "I'll check back later"** — the chat session ends. Default to draft PRs; mark ready
