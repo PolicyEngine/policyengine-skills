@@ -2,7 +2,7 @@
   "name": "analysis-tools",
   "description": "Policy analysis and research - impact studies, dashboards, notebooks, and visualizations",
   "category": "analysis",
-  "version": "4.2.0",
+  "version": "4.3.0",
   "keywords": [
     "analysis",
     "research",
@@ -30,6 +30,7 @@
     "./skills/policyengine-writing",
     "./skills/policyengine-research-lookup",
     "./skills/policyengine-prior-scores",
+    "./skills/policyengine-paper-audit",
     "./skills/policyengine-calibration-diagnostics"
   ],
   "commands": [
