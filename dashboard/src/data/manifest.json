@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T00:22:00.393352Z",
+  "generated_at": "2026-11-30T00:23:24.800210Z",
   "counts": {
     "skill": 25,
     "agent": 36,
@@ -2129,7 +2129,8 @@
         "snap-bbce-repeal",
         "policyengine-uk",
         "policyengine-us",
-        "policyengine.py"
+        "policyengine.py",
+        "policyengine-app-v2"
       ],
       "functional_role": "dashboard:backend-builder",
       "functional_summary": "Builds dashboard data layer \u2014 precomputed JSON, policyengine-api client, or Modal gateway+worker.",
@@ -2280,7 +2281,8 @@
       "target_repos": [
         "policyengine-api",
         "policyengine-uk",
-        "policyengine-us"
+        "policyengine-us",
+        "policyengine-app-v2"
       ],
       "functional_role": "dashboard:integrator",
       "functional_summary": "Wires frontend components to backend \u2014 request builders, transforms, React Query hooks, states.",
@@ -3435,7 +3437,8 @@
         "south-carolina-2026-tax-changes",
         "policyengine-us",
         "ACA-Calc",
-        "CRM"
+        "CRM",
+        "policyengine-app-v2"
       ],
       "functional_role": "workflow:create-dashboard",
       "functional_summary": "Multi-agent workflow plan->scaffold->backend+frontend->integrate->validate to create a dashboard repo.",
@@ -17916,8 +17919,10 @@
       "agents": [
         "component-test-writer",
         "multizone-validator",
+        "backend-builder",
         "dashboard-architecture-validator",
         "dashboard-design-validator",
+        "dashboard-integrator",
         "dashboard-plan-validator",
         "dashboard-planner",
         "dashboard-scaffold",
@@ -17930,6 +17935,7 @@
         "analyze-policy",
         "audit-multizone",
         "audit-seo",
+        "create-dashboard",
         "create-new-component",
         "deploy-dashboard",
         "generate-content",
@@ -17937,7 +17943,7 @@
         "reform-pipeline",
         "write-tests"
       ],
-      "total": 31
+      "total": 34
     },
     {
       "name": "policyengine-canada",

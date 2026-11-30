@@ -13,10 +13,11 @@ body, so text added near the top of a long skill could drop a repo.
 
 These tests hold the rule that replaced it. A repo name or alias counts only
 where it stands as a whole token, and at each position the longest one
-standing there wins. A hyphen or a dot extends a repo name or a slug-like
-alias ("policyengine-us-data", "api.policyengine.org") but ends a word alias
-("SNAP-eligible" mentions SNAP). A repo name or alias in capitals counts
-only in capitals, and any other in any case. The whole body counts.
+standing there wins. A hyphen extends repo names and slug aliases.
+A dot before a slug extends it, and a dot followed by another hostname label
+extends a hostname alias. Hyphens still delimit word aliases ("SNAP-eligible"
+mentions SNAP). An all-capitals term requires its original case. Other terms
+ignore ASCII case. The whole body counts.
 """
 
 from __future__ import annotations
@@ -33,12 +34,14 @@ from hypothesis import strategies as st
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from scripts.build_manifest import (  # noqa: E402
+from scripts.build_manifest import (
     KNOWN_REPOS,
     REPO_ALIASES,
     REPO_MATCHER,
+    Artifact,
     RepoMatcher,
     infer_target_repos,
+    owner_for_artifact,
 )
 
 
@@ -61,7 +64,7 @@ NOT_A_MENTION = [
     "Use the assigned snapshot read-only.",
     # An acronym in lowercase is another word, or code.
     "uv pip install -e .",
-    "The 2030 snap-back ends the credit.",
+    "Describe the scheduled snap-back.",
     "Compile foo.cpp first.",
     "Filter by tag (`salt`, `ctc`, `eitc`).",
     "Edit crm.py first.",
@@ -74,6 +77,9 @@ NOT_A_MENTION = [
     # A hostname whose left side isn't one the aliases name.
     "The v2 alpha lives at v2.api.policyengine.org.",
     "Fetch blog.policyengine.org for narrative posts.",
+    "The link points to https://policyengine.org.example.com/",
+    "The link points to https://www.policyengine.org.example.com/",
+    "The link points to https://api.policyengine.org.example.com/",
     # A generic word is no longer an alias.
     "How to type the API contract for the frontend.",
 ]
@@ -113,6 +119,7 @@ MENTIONS = [
     ("Calculators such as `ri-ctc-calculator`.", ["ri-ctc-calculator"]),
     # The web-app and API aliases name the repos behind those hosts.
     ("Tools embed in policyengine.org.", ["policyengine-app-v2"]),
+    ("Call https://www.policyengine.org/api/policies.", ["policyengine-app-v2"]),
     ("Legacy UI libraries app-v2 no longer uses.", ["policyengine-app-v2"]),
     ("Call api.policyengine.org/calculate.", ["policyengine-api"]),
 ]
@@ -135,6 +142,23 @@ def test_name_description_and_category_count_too():
     assert infer_target_repos("policyengine-uk", "", "", "general") == ["policyengine-uk"]
     assert infer_target_repos("x", "Covers SSI.", "", "general") == ["policyengine-us"]
     assert infer_target_repos("x", "", "", "policyengine-canada") == ["policyengine-canada"]
+
+
+def test_country_model_category_keeps_its_owner_without_a_repo_mention():
+    worker = Artifact(
+        id="model-worker",
+        kind="agent",
+        name="model-worker",
+        description="Implement a model change.",
+        body="Follow the assigned plan.",
+        category="country-models",
+        path="targets/claude/agents/country-models/model-worker.md",
+    )
+    worker.target_repos = infer_target_repos(
+        worker.name, worker.description, worker.body, worker.category
+    )
+    assert worker.target_repos == []
+    assert owner_for_artifact(worker) == "Country model engineering"
 
 
 def test_named_repos_come_first_then_alias_only_repos():
@@ -248,9 +272,11 @@ def test_a_term_run_into_a_longer_token_never_counts(term_alias, data):
 
 @settings(deadline=None)
 @given(TERM, st.sampled_from(OPENERS), st.sampled_from(CLOSERS))
-def test_a_term_standing_alone_counts(term_alias, opener, closer):
+def test_common_delimiters_and_dot_suffixes(term_alias, opener, closer):
     term, alias = term_alias
     matcher, expected = one_term_matcher(term, alias)
+    if alias and "." in term and closer == ".git":
+        expected = []
     assert matcher(f"see {opener}{term}{closer} here") == expected
 
 
@@ -331,7 +357,7 @@ def test_line_order_never_changes_target_repos(lines, data):
 
 
 def reference_targets(text: str, repos: list[str], aliases: dict[str, list[str]]) -> list[str]:
-    """The documented rule again, by plain string comparison instead of a regex."""
+    """Apply the documented rule by scanning one character at a time."""
 
     def word_char(char: str) -> bool:  # what \w matches in a str pattern
         return char.isalnum() or char == "_"
@@ -359,6 +385,14 @@ def reference_targets(text: str, repos: list[str], aliases: dict[str, list[str]]
             if not same or word_char(before) or word_char(after):
                 continue
             if not word and (before in ("-", ".") or after == "-"):
+                continue
+            if (
+                alias
+                and "." in term
+                and after == "."
+                and end + 1 < len(text)
+                and (word_char(text[end + 1]) or text[end + 1] == "-")
+            ):
                 continue
             (implied if alias else named).add(repo)
             i = end

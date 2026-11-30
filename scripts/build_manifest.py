@@ -377,16 +377,15 @@ KNOWN_REPOS = [r for r, _ in KNOWN_REPO_KINDS]
 REPO_KIND_BY_NAME = {r: k for r, k in KNOWN_REPO_KINDS}
 
 
-# Routing slugs (in skill descriptions / categories) that don't literally
-# spell out the repo name but still imply it. An alias in capitals counts
-# only in capitals, and any other alias in any case (RepoTerm.ignores_case).
-# The web app at policyengine.org is policyengine-app-v2 (see the
-# policyengine-app skill), and api.policyengine.org serves policyengine-api.
+# Terms that imply a repo without spelling out its name. Capitalized
+# acronyms are case-sensitive (see RepoTerm.ignores_case).
+# The policyengine-app skill identifies the web app, and policyengine-api-access
+# identifies the dashboard API at www.policyengine.org as part of that app.
 REPO_ALIASES: dict[str, list[str]] = {
     "policyengine-us": ["TANF", "SNAP", "EITC", "CTC", "SSI", "WIC", "Section 8", "Medicaid"],
     "policyengine-uk": ["Universal Credit", "PIP", "DLA", "JSA", "ESA"],
     "policyengine-canada": ["CCB", "GIS", "OAS", "CPP", "CWB", "Canada Child Benefit"],
-    "policyengine-app-v2": ["policyengine.org", "app-v2"],
+    "policyengine-app-v2": ["policyengine.org", "www.policyengine.org", "app-v2"],
     "policyengine-api": ["api.policyengine.org", "REST API", "Flask"],
 }
 
@@ -411,12 +410,9 @@ class RepoTerm:
     def ignores_case(self) -> bool:
         """Whether this term counts whatever the case of its ASCII letters.
 
-        A term in capitals is an acronym and counts only in capitals: in
-        lowercase, "PIP" is the Python installer ("uv pip install"), "CPP" a
-        C++ file extension and "SNAP" the start of "snap-back". Any other term
-        counts in any case: GitHub resolves repo names in any case ("aca-calc"
-        is ACA-Calc), prose capitalizes them ("PolicyEngine-US"), and trigger
-        lists write phrases in lowercase ("universal credit").
+        All-capitals terms keep their case to avoid matches such as
+        "uv pip install", "foo.cpp" and "snap-back". Other terms ignore ASCII
+        case, including "aca-calc", "PolicyEngine-US" and "universal credit".
         """
         return not self.text.isupper()
 
@@ -427,6 +423,7 @@ class RepoTerm:
         Repo names are slugs, and so are aliases with a hyphen or a dot in
         them ("app-v2", "api.policyengine.org"): a hyphen next to one makes a
         longer slug, and a dot before one makes a hostname or a module path.
+        For a hostname alias, a following dot and label extend the hostname.
         Any other alias is a word or a phrase, which a hyphen joins into a
         compound ("SNAP-eligible", "non-SSI") that still names it.
         """
@@ -438,8 +435,16 @@ class RepoTerm:
         after = text[end] if end < len(text) else ""
         if continues_word(before) or continues_word(after):
             return False
-        # A dot may follow a slug (the end of a sentence, "policyengine-us.git").
-        return self.is_word or (before not in ("-", ".") and after != "-")
+        if self.is_word:
+            return True
+        if before in ("-", ".") or after == "-":
+            return False
+        # A hostname alias must end before any further hostname label. Repos
+        # and import names still allow suffixes such as .git and .variables.
+        if self.alias and "." in self.text and after == ".":
+            next_char = text[end + 1 : end + 2]
+            return not continues_word(next_char) and next_char != "-"
+        return True
 
     def spans(self, text: str, folded: str):
         """Yield ``(start, end)`` for each place this term stands alone in ``text``.
