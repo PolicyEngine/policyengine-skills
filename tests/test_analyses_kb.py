@@ -136,6 +136,9 @@ def test_detect_duplicates(archive):
         frozenset(("ca-ctc.md", "ca-salt.md")),
         frozenset(("ny-ctc.md", "ca-salt.md")),
     }
+    assert [score for _, _, score in pairs] == [1.0, 0.25, 0.25]
+    assert analyses_kb.detect_duplicates(threshold=0.25) == pairs
+    assert analyses_kb.detect_duplicates(threshold=0.26) == pairs[:1]
 
 
 @pytest.mark.parametrize(

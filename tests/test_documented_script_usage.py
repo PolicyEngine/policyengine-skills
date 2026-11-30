@@ -22,12 +22,11 @@ DOCS = (
     "presets/README.md",
 )
 SCRIPTS = {script.__name__.split(".")[-1]: script for script in (analyses_kb, presets, scorekeepers)}
-SCRIPT_NAMES = "|".join(SCRIPTS)
 COMMAND = re.compile(
-    rf"(?P<runner>(?:uv run )?python3?\s+)?(?:\./)?scripts/(?P<script>{SCRIPT_NAMES})\.py"
+    r"(?P<runner>(?:uv run )?python3?\s+)?(?:\./)?scripts/(?P<script>[\w-]+)\.py"
     r"(?=$|\s)(?P<args>.*)"
 )
-IMPORT = re.compile(rf"(?:from scripts\.(?:{SCRIPT_NAMES}) import |import scripts\.(?:{SCRIPT_NAMES})\b)")
+IMPORT = re.compile(r"(?:from scripts\.\w+\s+import\b|import scripts\.\w+\b)")
 
 
 def examples():
@@ -65,23 +64,27 @@ def argument_lists(script, args):
 
 
 def documented_usage():
-    commands, imports = [], []
+    commands, imports, other_scripts = [], [], []
     for location, snippet in examples():
         match = COMMAND.fullmatch(snippet.removeprefix("$ "))
         if match:
             args = shlex.split(match["args"], comments=True)
             if args or match["runner"]:  # A bare script path is a reference.
-                for argv in argument_lists(match["script"], args):
+                script = match["script"]
+                if script not in SCRIPTS:
+                    other_scripts.append(pytest.param(f"scripts/{script}.py", id=location))
+                    continue
+                for argv in argument_lists(script, args):
                     commands.append(pytest.param(
-                        match["script"], argv,
+                        script, argv,
                         id=f"{location} {' '.join(argv)}",
                     ))
         if IMPORT.match(snippet):
             imports.append(pytest.param(snippet, id=location))
-    return commands, imports
+    return commands, imports, other_scripts
 
 
-COMMANDS, IMPORTS = documented_usage()
+COMMANDS, IMPORTS, OTHER_SCRIPTS = documented_usage()
 
 
 def test_documented_usage_was_found():
@@ -92,11 +95,25 @@ def test_documented_usage_was_found():
 @pytest.mark.parametrize("script_name, argv", COMMANDS)
 def test_documented_command_parses(script_name, argv, monkeypatch):
     script = SCRIPTS[script_name]
-    # Run the real parser and replace the handlers so only the syntax is tested.
+    # Run the real parser without executing the commands.
     for name in vars(script):
         if name.startswith("_cli_"):
             monkeypatch.setattr(script, name, lambda args: 0)
+    if script is presets:
+        monkeypatch.setattr(script, "_cli_show", check_documented_preset)
     assert script.main(argv) == 0
+
+
+def check_documented_preset(args):
+    if not re.fullmatch(r"<[^>]+>", args.name):
+        presets.load_preset(args.name)
+    return 0
+
+
+@pytest.mark.parametrize("path", OTHER_SCRIPTS)
+def test_other_documented_script_exists(path):
+    # A typo in a documented command should fail even if the parser is out of scope.
+    assert (ROOT / path).is_file(), f"Documented script does not exist: {path}"
 
 
 @pytest.mark.parametrize("statement", IMPORTS)
