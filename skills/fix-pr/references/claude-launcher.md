@@ -16,12 +16,17 @@ operations onto Claude Code mechanics and adds nothing else.
   for fix roles — "fix ONLY the issues assigned to you in the fix plan" plus "DO NOT
   commit; fix-pusher handles all commits". Include `Load skills:` lines naming the
   role's skills from the canonical Roles table. For API, frontend, and app PRs, omit the
-  country-model skills and tell fix-ci and fix-verifier to use the repository's native
-  commands and conventions, as the canonical repository-type dispatch says.
+  country-model skills. Tell fix-ci, fix-verifier, and fix-pusher to use the
+  repository's native commands and conventions.
+- **Phase 4 formatting** → assign formatting-only issues to fix-pusher in both modes.
+  Tell it to run `make format` only if the repository defines that target, use the
+  documented formatter otherwise, or report the skip in one line. Pass the test
+  manifest so it can rerun affected checks after executable changes. The formatting
+  call ends before staging or committing.
 - **Guarded push** → pass fix-pusher the captured `PR_NUMBER`, `BASE_REPO_URL`,
-  `HEAD_REPO_URL`, `HEAD_BRANCH`, and pre-edit `EXPECTED_HEAD_SHA`. It fetches the base
-  branch from `BASE_REPO_URL` for the canonical rebase, must compare the live remote head
-  to that SHA after rebasing, and uses the canonical explicit `--force-with-lease` push.
+  `HEAD_REPO_URL`, `HEAD_BRANCH`, pre-edit `EXPECTED_HEAD_SHA`, and Phase 4 results.
+  Include the canonical instructions for the repository's changelog, rebase and
+  affected checks, live head comparison, and explicit `--force-with-lease` push.
 - **Namespacing** → plugin agents and skills are namespaced by the *installed plugin*
   (e.g. `complete:country-models:rules-engineer` under the complete bundle, but a
   different prefix under other bundles). Resolve every agent and skill name in this
@@ -52,5 +57,6 @@ Agent names below are unprefixed; resolve them per the namespacing rule above.
 | fix-ci (API, frontend, and app PRs) | `general-purpose` |
 | fix-verifier (country-model PRs) | `implementation-validator` |
 | fix-verifier (API, frontend, and app PRs) | `general-purpose` |
-| fix-pusher | `pr-pusher` |
+| fix-pusher (country-model PRs) | `pr-pusher` |
+| fix-pusher (API, frontend, and app PRs) | `general-purpose` |
 | comment-writer | `general-purpose` |

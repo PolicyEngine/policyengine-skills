@@ -128,14 +128,14 @@ in a separate Bash tool call with `PR_URL` set to the draft's full URL. Keep the
 snippet's explicit Bash invocation so it runs under Bash even in a zsh session.
 
 Set Bash `run_in_background: true` and set `timeout` above `CI_WAIT_BUDGET` with room
-for the final diagnostic read. For the default 90-minute budget, set `timeout: 5520000`.
+for termination and the ready call. For the default 90-minute budget, set `timeout: 5520000`.
 Follow the job through exit in this session and read its output.
 [Claude Code background command limits](https://code.claude.com/docs/en/tools-reference#time-limit-for-background-commands)
 
-The shared wait requires results for the base branch's required checks, at least one
-passing check, only passing or skipped checks, and `MERGEABLE` on the verified base and
-head. It names any requirement it cannot verify and keeps the draft.
-Report the wait's result and the listed checks or requirements.
+The shared wait watches GitHub's reported required checks, or all checks if GitHub
+reports none are required. The final snapshot must show at least one pass and only
+passing or skipped results. The PR head must still match and be `MERGEABLE`.
+Report the wait's result and the available check output.
 
 ## Step 6: Fix failed checks
 

@@ -71,7 +71,9 @@ The caller also owns validation scope and formatter responsibility. Reuse its su
 checks when tested inputs and environment are unchanged; if formatting/rebasing changes
 executable files, rerun the exact affected tests. Do not add a whole-state suite to a
 bounded encode/fix handoff. Write the caller's requested status artifact and DONE line.
-Skip standalone steps that the caller has already satisfied.
+Skip standalone steps that the caller has already satisfied. For a fix-pr formatting-only
+call, run Step 2 and any affected checks, then report the results before staging or
+committing. Reuse that result in a later push call.
 
 ## CRITICAL: Version Sync
 
@@ -83,10 +85,13 @@ Always use `uv run` for Python tools so versions match `uv.lock` / CI:
 
 ## Workflow
 
-### Step 1: Changelog entry (towncrier fragment)
+### Step 1: Changelog entry
 
-<!-- stale-ok -->
-PolicyEngine country repos use towncrier: one fragment file per PR in `changelog.d/`, named `<branch>.<type>.md`. **Never** edit `CHANGELOG.md` directly and **never** use the deprecated `changelog_entry.yaml`.
+Follow the repository's documented convention. The example below applies to country
+models that use towncrier.
+
+Write one fragment per PR in `changelog.d/`, named `<branch>.<type>.md`. Leave
+`CHANGELOG.md` to the generator.
 
 ```bash
 BRANCH=$(git branch --show-current | tr '/' '-')
@@ -100,14 +105,14 @@ Valid fragment types: `added`, `changed`, `fixed`, `removed`, `breaking`. GitHub
 
 ### Step 2: Format
 
-Use the existing environment; sync only after a missing-dependency error. Format only
-owned changed paths with the repository's configured formatter. The standalone example
-below applies only when the caller has not supplied narrower paths or another owner.
+Use the existing environment. Sync only after a missing-dependency error.
+Run `make format` only if the repository defines that target. Otherwise use the
+documented formatter on owned changed paths, or say in one line that the repository
+has no documented formatter and formatting was skipped. Rerun affected checks if
+formatting changes executable files. The standalone staging example below applies
+only when the caller has not supplied narrower paths or another owner.
 
 ```bash
-uv run ruff format
-uv run linecheck . --fix 2>/dev/null || true
-
 # Scoped staging — NEVER `git add -A` (would commit sources/working_references.md).
 # Stage the caller-named files instead of these default paths when supplied.
 git add policyengine_us/parameters/ policyengine_us/variables/ policyengine_us/tests/ \
@@ -134,6 +139,9 @@ specific exception; a warning message is not a passing check.
 
 ### Step 5: Final validation
 
+Use the caller's validation scope and the repository's conventions. Use the checks
+below for country-model Python paths that exist in the checkout.
+
 ```bash
 # No debug code / TODOs in committed source
 grep -r "pdb.set_trace\|import pdb\|TODO\|FIXME\|XXX" --include="*.py" \
@@ -155,8 +163,9 @@ git fetch "$BASE_REPO_URL" "$BASE_BRANCH"
 git rebase FETCH_HEAD
 ```
 
-If the rebase changes program files or hits conflicts, rerun the caller's targeted test
-manifest after resolving. `EXPECTED_HEAD_SHA` remains the push lease. Skip this step when
+If the rebase changes executable files or hits conflicts, rerun the affected repository
+checks from the caller's test manifest after resolving. `EXPECTED_HEAD_SHA` remains
+the push lease. Skip this step when
 the caller does not require a rebase.
 
 ### Step 7: Push
@@ -189,12 +198,12 @@ number does not exist.
 
 ## Success criteria
 
-- Changelog entry exists and validates
+- Any required changelog entry follows the repository convention
 - Formatting + linting clean
 - Branch pushed to the verified PR head; existing PR remains a draft
 - Initial CI status reported
 
 ## Integration
 
-Run AFTER implementation, validation, and `@ci-fixer` — pushing is the final local step
+Run AFTER implementation, validation, and `ci-fixer` — pushing is the final local step
 in every canonical workflow that invokes this agent.

@@ -80,310 +80,115 @@ printf 'Created draft PR: %s\n' "$PR_URL"
 ```
 
 Run step 2 as a separate background shell call with `PR_URL` set to the full URL from
-step 1. Paste the full Bash heredoc even when the calling shell is zsh. The URL scopes
-every PR call and supplies the repository for branch policy lookups.
+step 1. Paste the Bash heredoc even when the calling shell is zsh.
 
-- **Claude Code:** Set Bash `run_in_background: true` and a `timeout` in milliseconds
-  at least 20 seconds above `CI_WAIT_BUDGET` to allow for final diagnostics. Use
-  `timeout: 5520000` for the default 90-minute wait. Choose a budget that fits within
+- **Claude Code:** Set Bash `run_in_background: true`. Set the tool `timeout` in milliseconds
+  above `CI_WAIT_BUDGET` to leave room for termination and `gh pr ready`. Use
+  `timeout: 5520000` for the default 90-minute wait. Keep the tool timeout within
   the two-hour unattended Bash limit. Follow the task through exit and read its output.
   [Claude Code background command limits](https://code.claude.com/docs/en/tools-reference#time-limit-for-background-commands)
-- **Codex:** Use the interactive `exec_command` tool with a short `yield_time_ms`.
-  If it returns a session ID, poll with `write_stdin` and empty `chars` until exit.
+- **Codex:** Use interactive `exec_command` with a short `yield_time_ms`. If it returns
+  a session ID, poll with `write_stdin` and empty `chars` until exit.
 
-Use `jq`, a `gh` version that supports `gh pr checks --json` and `gh api --slurp`, and
-GNU `timeout` (or `gtimeout`). The budget includes policy lookups, check polling,
-verification, and the readiness call. If it expires, a final snapshot gets up to 10 seconds,
-plus up to two seconds for termination.
-Required checks come from [branch protection](https://docs.github.com/en/rest/branches/branches#get-a-branch)
-and [active branch rules](https://docs.github.com/en/rest/repos/rules#get-rules-for-a-branch).
-When the branch lists a required context without its source, the wait reads the
-[full status check protection](https://docs.github.com/en/rest/branches/branch-protection#get-status-checks-protection).
-App-specific requirements use [check runs for the head](https://docs.github.com/en/rest/checks/runs#list-check-runs-for-a-git-reference).
-The wait cannot verify required workflows, code scanning, or deployments, or results that GitHub
-reports on the [test merge commit](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks).
-If one applies, it names the requirement and keeps the draft.
+Use GNU `timeout` (or `gtimeout`), `jq`, and a GitHub CLI version with the check flags below
+(`gh` 2.106.0 supports them). The wait trusts GitHub's reported required-check list
+and does not inspect protection rules. It watches all checks if GitHub reports none
+are required. When no checks have appeared yet, it retries within the same budget.
+[GitHub CLI check watch](https://cli.github.com/manual/gh_pr_checks)
 
 ```bash
 # 2. Wait for CI and verify readiness.
 bash -s -- "${PR_URL:-}" "${CI_WAIT_BUDGET-90m}" <<'CI_WAIT'
-PR_URL=$1
-CI_WAIT_BUDGET=$2
-if [[ ! $PR_URL =~ ^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/[1-9][0-9]*$ ]]; then
+pr_url=$1 budget=$2
+if [[ ! $pr_url =~ ^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/[1-9][0-9]*$ ]]; then
   echo "Set PR_URL to the full GitHub pull request URL." >&2
   exit 2
 fi
-
-if [[ ! $CI_WAIT_BUDGET =~ ^([0-9]+([.][0-9]*)?|[.][0-9]+)[smhd]?$ || ! $CI_WAIT_BUDGET =~ [1-9] ]]; then
+if [[ ! $budget =~ ^([0-9]+([.][0-9]*)?|[.][0-9]+)[smhd]?$ || ! $budget =~ [1-9] ]]; then
   echo "Set CI_WAIT_BUDGET to a positive duration, such as 90m." >&2
   exit 2
 fi
-
-timeout_cmd=
-for candidate in timeout gtimeout; do
-  if [[ $("$candidate" --version 2>/dev/null) == *"GNU coreutils"* ]]; then
-    timeout_cmd=$candidate
-    break
-  fi
+for timer in timeout gtimeout; do
+  [[ $("$timer" --version 2>/dev/null) == *"GNU coreutils"* ]] && break
 done
-if [[ -z $timeout_cmd ]]; then
-  echo "Tool error: GNU timeout or gtimeout is required." >&2
-  exit 127
+if [[ $("$timer" --version 2>/dev/null) != *"GNU coreutils"* ]]; then
+  echo "GNU timeout or gtimeout is required. PR remains draft." >&2
+  exit 2
 fi
-for tool in gh jq; do
-  if ! command -v "$tool" >/dev/null; then
-    printf 'Tool error: %s is required.\n' "$tool" >&2
-    exit 127
-  fi
-done
 
-# Use the same Bash body for the wait and its final diagnostics.
-IFS= read -r -d '' ci_script <<'CI_SCRIPT' || :
-pr_url=$1
-mode=$2
-errors=$3
-repo=${pr_url#https://github.com/}
-repo=${repo%/pull/*}
-
-tool_error() {
-  printf 'Tool error: %s (exit %s).\n' "$1" "$2" >&2
-  if [[ -n ${3:-} ]]; then
-    printf '%s\n' "$3" >&2
-  fi
-  # Leave 124 and 137 to the deadline.
-  if [[ $2 == 124 || $2 == 137 ]]; then exit 1; fi
-  exit "$2"
-}
-
-# gh prints hints on stderr, so keep stderr out of the data.
-run_gh() {
-  local label=$1 result status=0
-  shift
-  result=$(gh "$@" 2> "$errors") || status=$?
-  if [[ $status != 0 ]]; then tool_error "$label" "$status" "$(< "$errors")"; fi
-  printf '%s\n' "$result"
-}
-
-read_api() {
-  local endpoint=$1
-  shift
-  run_gh "gh api $endpoint" api --hostname github.com "$@" "$endpoint"
-}
-
-# Print contexts that classic protection requires without naming their source.
-unsourced_contexts() {
-  jq -er '(.checks // []) as $checks
-    | [(.contexts // [])[] as $name | select(all($checks[]; .context != $name)) | $name] | join(", ")'
-}
-
-read_requirements() {
-  local branch protection classic unsourced rules
-  branch=$(jq -rn --arg branch "$1" '$branch | @uri') || tool_error "jq (base branch)" "$?"
-  protection=$(read_api "repos/$repo/branches/$branch") || exit "$?"
-  classic=$(jq -ce '.protection.required_status_checks // {}' <<< "$protection") ||
-    tool_error "jq (branch protection)" "$?"
-  unsourced=$(unsourced_contexts <<< "$classic") || tool_error "jq (branch protection)" "$?"
-  if [[ -n $unsourced ]]; then
-    classic=$(read_api "repos/$repo/branches/$branch/protection/required_status_checks") || exit "$?"
-    unsourced=$(unsourced_contexts <<< "$classic") || tool_error "jq (status check protection)" "$?"
-    if [[ -n $unsourced ]]; then
-      tool_error "the source of required checks on $1 is unavailable: $unsourced" 1
-    fi
-  fi
-  rules=$(read_api "repos/$repo/rules/branches/$branch?per_page=100" --paginate --slurp) || exit "$?"
-  printf '%s\n' "$protection" "$classic" "$rules" | jq -ces '
-    if length != 3 or any(.[0:2][]; type != "object") or (.[2] | type) != "array"
-      or any(.[2][]; type != "array") or (.[0].commit.sha | type) != "string"
-    then error("Expected a branch object, protection and rule pages") else . end
-    | {
-        base_sha: .[0].commit.sha,
-        checks: (
-          [(.[1].checks // [])[] | {name: .context, app: .app_id}]
-          + [.[2][][] | select(.type == "required_status_checks")
-             | .parameters.required_status_checks[] | {name: .context, app: .integration_id}]
-          | map(.app |= if type == "number" and . > 0 then . else null end)
-          | if any(.[]; (.name | type) != "string" or .name == "")
-            then error("Expected a required check name") else unique end
-        ),
-        unverified: (
-          [.[2][][]
-           | if .type == "workflows" then "workflow " + .parameters.workflows[].path
-             elif .type == "code_scanning" then "code scanning by " + .parameters.code_scanning_tools[].tool
-             elif .type == "required_deployments"
-               then "deployment to " + .parameters.required_deployment_environments[]
-             else empty end]
-          | unique
-        )
-      }
-  '
-}
-
-view_pr() {
-  run_gh "gh pr view (base, head SHA and mergeability)" \
-    pr view "$pr_url" --json baseRefName,headRefOid,mergeable,potentialMergeCommit \
-    --jq '[.baseRefName, .headRefOid, .mergeable, (.potentialMergeCommit.oid // "")] | @tsv'
-}
-
-final_error() {
-  printf 'Last CI snapshot: %s\n' "$report"
-  exit "$1"
-}
-
-# Compare the base branch, its SHA and rules, and the head with the values the check read used.
-read_final_view() {
-  local view
-  view=$(view_pr) || final_error "$?"
-  IFS=$'\t' read -r current_base current_head mergeable merge_commit <<< "$view"
-  [[ -n $current_base && -n $current_head ]] || tool_error "missing PR base or head SHA" 1
-  current_policy=$(read_requirements "$current_base") || final_error "$?"
-  [[ $head == "$current_head" && $base == "$current_base" && $policy == "$current_policy" ]]
-}
-
-# GitHub applies results on the test merge commit instead of results on the head.
-count_merge_results() {
-  local runs statuses
-  runs=$(read_api "repos/$repo/commits/$1/check-runs?per_page=1") || exit "$?"
-  statuses=$(read_api "repos/$repo/commits/$1/status?per_page=1") || exit "$?"
-  printf '%s\n' "$runs" "$statuses" | jq -es '
-    if length == 2 and all(.[]; (.total_count | type) == "number")
-    then map(.total_count) | add else error("Expected two result counts") end'
-}
-
-read_checks() {
-  local checks status message
-  if checks=$(gh pr checks "$pr_url" --json name,bucket,state,link 2> "$errors"); then
-    printf '%s\n' "$checks"
-  else
-    status=$?
-    message=$(< "$errors")
-    if [[ $status == 1 && $message == *'no checks reported on the '* ]]; then
-      echo '[]'
-    else
-      tool_error "gh pr checks" "$status" "$message"
-    fi
-  fi
-}
-
-read_app_runs() {
-  read_api "repos/$repo/commits/$1/check-runs?filter=latest&per_page=100" --paginate --slurp
-}
-
-report_checks() {
-  jq -ers --argjson required "$1" '
-    def bucket:
-      if .status != "completed" then "pending"
-      elif .conclusion == "success" then "pass"
-      elif .conclusion == "neutral" or .conclusion == "skipped" then "skipping"
-      else "fail" end;
-    if length != 2 or any(.[]; type != "array") then error("Expected check lists") else . end
-    | .[0] as $checks
-    | [.[1][].check_runs[] | . as $run
-       | select(any($required[]; .app != null and .app == $run.app.id and .name == $run.name))
-       | {name, app: .app.id, bucket: bucket, state: .conclusion, link: .html_url}] as $pinned
-    | [$required[] as $check
-       | if $check.app == null then select(all($checks[]; .name != $check.name))
-         else select(all($pinned[]; .name != $check.name or .app != $check.app)) end
-       | "Missing required check: " + $check.name
-         + (if $check.app == null then "" else " (GitHub App \($check.app))" end)] as $missing
-    | ($checks + $pinned) as $results
-    | if any($results[]; .bucket == "fail" or .bucket == "cancel") then "failed or cancelled"
-      elif ($checks | length) == 0 then "absent"
-      elif ($missing | length) > 0 or any($results[]; .bucket == "pending") then "pending"
-      elif any($results[]; .bucket != "pass" and .bucket != "skipping") then "reporting an unknown result"
-      elif any($checks[]; .bucket == "pass") then "passed"
-      else "without a passing result" end,
-      ([$results[] | select(.bucket == "fail" or .bucket == "cancel") | [.name, .state, .link] | @tsv] | unique[]),
-      ([$results[] | select(.bucket == "pending") | "Running or queued: " + .name] | unique[]),
-      $missing[]
-  '
-}
-
-while true; do
-  view=$(view_pr) || exit "$?"
-  IFS=$'\t' read -r base head _ <<< "$view"
-  [[ -n $base && -n $head ]] || tool_error "missing PR base or head SHA" 1
-  policy=$(read_requirements "$base") || exit "$?"
-  required=$(jq -ce .checks <<< "$policy") || tool_error "jq (required checks)" "$?"
-  if [[ $required == '[]' && ${no_requirements_base:-} != "$base" ]]; then
-    printf 'No required checks on %s. Waiting for the reported checks.\n' "$base"
-    no_requirements_base=$base
-  fi
-  checks=$(read_checks) || exit "$?"
-  app_runs='[]'
-  if [[ $checks != '[]' ]] && jq -e 'any(.[]; .app != null)' <<< "$required" >/dev/null; then
-    app_runs=$(read_app_runs "$head") || exit "$?"
-  fi
-  report=$(printf '%s\n' "$checks" "$app_runs" | report_checks "$required") ||
-    tool_error "jq (check verification)" "$?"
-  state=${report%%$'\n'*}
-  if [[ $mode == diagnostics ]]; then
-    if ! read_final_view; then
-      echo "The base or head changed while the final CI snapshot was read, so it could not be verified."
-      exit 0
-    fi
-    if [[ $state == absent ]]; then
-      echo "No checks were present in the final CI snapshot. Review the draft manually."
-      if [[ $report == *$'\n'* ]]; then printf '%s\n' "${report#*$'\n'}"; fi
-    else
-      printf 'Final CI snapshot: %s\n' "$report"
-    fi
-    exit 0
-  fi
-
-  case $state in
-    pending|absent) sleep 10; continue ;;
-  esac
-  if ! read_final_view; then
-    printf 'The base or head changed (%s@%s to %s@%s). Checking again.\n' \
-      "$base" "$head" "$current_base" "$current_head"
-    continue
-  fi
-  if [[ $state != passed ]]; then
-    printf 'CI result for %s: %s. PR remains draft.\n' "$head" "$state"
-    if [[ $report == *$'\n'* ]]; then
-      printf '%s\n' "${report#*$'\n'}"
-    fi
-    exit 1
-  fi
-  if [[ $mergeable != MERGEABLE ]]; then
-    printf 'CI passed. Mergeability: %s. PR remains draft.\n' "${mergeable:-unavailable}"
-    exit 1
-  fi
-  unverified=$(jq -r '.unverified[]' <<< "$policy") || tool_error "jq (required rules)" "$?"
-  if [[ -n $unverified ]]; then
-    printf 'The reported checks passed. The wait cannot verify these requirements. PR remains draft.\n%s\n' "$unverified"
-    exit 1
-  fi
-  if [[ -z $merge_commit ]]; then
-    echo "CI passed on the head. The test merge commit is unavailable. PR remains draft."
-    exit 1
-  fi
-  merge_results=$(count_merge_results "$merge_commit") || exit "$?"
-  if [[ $merge_results != 0 ]]; then
-    printf 'CI passed on the head. GitHub applies the results on the test merge commit %s. PR remains draft.\n' \
-      "$merge_commit"
-    exit 1
-  fi
-  gh pr ready "$pr_url" || tool_error "gh pr ready" "$?"
-  exit 0
-done
-CI_SCRIPT
-
-errors=$(mktemp) || exit $?
+errors=$(mktemp) || exit 2
 trap 'rm -f "$errors"' EXIT
-echo "Waiting for GitHub to report checks."
-wait_status=0
-"$timeout_cmd" --kill-after=2s "$CI_WAIT_BUDGET" bash -c "$ci_script" bash "$PR_URL" wait "$errors" || wait_status=$?
-if [[ $wait_status == 124 || $wait_status == 137 ]]; then
-  printf 'CI wait reached %s. Readiness was not confirmed.\n' "$CI_WAIT_BUDGET"
-  diagnostic_status=0
-  "$timeout_cmd" --kill-after=2s 10s bash -c "$ci_script" bash "$PR_URL" diagnostics "$errors" ||
-    diagnostic_status=$?
-  if [[ $diagnostic_status == 124 || $diagnostic_status == 137 ]]; then
-    printf 'Tool error: CI timeout diagnostics (exit %s).\n' "$diagnostic_status" >&2
+status=0
+"$timer" --kill-after=2s "$budget" bash -s -- "$pr_url" "$errors" <<'WATCH' || status=$?
+url=$1 errors=$2
+gh_error() {
+  printf 'GitHub CLI error while %s. PR remains draft.\n' "$1" >&2
+  exit 2
+}
+
+head=$(gh pr view "$url" --json headRefOid --jq .headRefOid) || gh_error "reading the starting head"
+[[ -n $head ]] || gh_error "reading the starting head"
+scope=(--required)
+scope_name=required
+while :; do
+  watch_status=0
+  gh pr checks "$url" "${scope[@]}" --watch --fail-fast --interval 10 2>"$errors" ||
+    watch_status=$?
+  watch_error=$(< "$errors")
+  if [[ $watch_status == 1 && $watch_error == "no required checks reported on the "* && $scope_name == required ]]; then
+    echo "No required checks reported. Watching all checks."
+    scope=()
+    scope_name=reported
+  elif [[ $watch_status == 1 && $watch_error == "no checks reported on the "* ]]; then
+    echo "No checks reported yet. Waiting for CI."
+    sleep 10
+    scope=(--required)
+    scope_name=required
+  elif [[ $watch_status == 0 || ( $watch_status == 1 && -z $watch_error ) ]]; then
+    break
+  else
+    printf '%s\n' "$watch_error" >&2
+    gh_error "watching CI (exit $watch_status)"
   fi
+done
+
+checks=$(gh pr checks "$url" "${scope[@]}" --json name,bucket,state,link) ||
+  gh_error "reading the final checks"
+view=$(gh pr view "$url" --json headRefOid,mergeable --jq '[.headRefOid, .mergeable] | @tsv') ||
+  gh_error "reading final mergeability and head"
+IFS=$'\t' read -r final_head mergeable <<< "$view"
+[[ -n $final_head ]] || gh_error "reading the final head"
+if [[ $head != "$final_head" ]]; then
+  printf 'PR head moved from %s to %s. PR remains draft.\n' "$head" "$final_head"
+  exit 1
 fi
-exit "$wait_status"
+printf 'Final CI snapshot for %s (%s checks):\n%s\n' "$head" "$scope_name" "$checks"
+if jq -e 'any(.[]; .bucket == "fail" or .bucket == "cancel")' <<< "$checks" >/dev/null; then
+  printf 'A %s check failed or was cancelled. PR remains draft.\n' "$scope_name"
+  exit 1
+fi
+if [[ $watch_status != 0 ]]; then
+  gh_error "watching CI (exit $watch_status)"
+fi
+if ! jq -e 'any(.[]; .bucket == "pass") and all(.[]; .bucket == "pass" or .bucket == "skipping")' \
+  <<< "$checks" >/dev/null; then
+  echo "Final checks need at least one pass and only passing or skipped results. PR remains draft."
+  exit 1
+fi
+if [[ $mergeable != MERGEABLE ]]; then
+  printf 'CI passed. Mergeability is %s. PR remains draft.\n' "${mergeable:-unavailable}"
+  exit 1
+fi
+WATCH
+case $status in
+  0) ;;
+  124|137) printf 'CI wait ran out of time (%s). PR remains draft.\n' "$budget"; exit "$status" ;;
+  *) exit "$status" ;;
+esac
+gh pr ready "$pr_url" || {
+  echo "GitHub CLI error while marking the PR ready. Confirm the draft status on GitHub." >&2
+  exit 2
+}
 CI_WAIT
 ```
 

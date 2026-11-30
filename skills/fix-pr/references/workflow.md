@@ -37,10 +37,10 @@ it never edits code directly — fix roles make all code changes.
 | fix-parameters | Fix parameter, reference, and legal-value issues from the plan | parameter files | policyengine-model-development (references/parameters.md) |
 | fix-variables | Fix formula, naming, entity, aggregation, and hard-coded-value issues from the plan | variable files | policyengine-model-development (references/variables.md, references/style.md) |
 | fix-tests | Add or repair tests from the plan | test files | policyengine-model-development (references/tests.md) |
-| fix-code | Fix planned non-CI issues in a non-country-model PR (API/frontend/app) — replaces the three roles above | source and test files named in the plan | — |
+| fix-code | Fix planned non-CI issues other than formatting in a non-country-model PR (API/frontend/app) | source and test files named in the plan | — |
 | fix-ci | Resolve approved CI failures and run targeted verification | files named in the plan and `{RUN_ROOT}/{PREFIX}-fix-pr-ci-result.md` | policyengine-model-development (references/tests.md, references/variables.md) — country-model PRs only |
 | fix-verifier | Verify every fix-plan item was applied; catch new issues | `{RUN_ROOT}/{PREFIX}-fix-pr-verification.md` | policyengine-model-development (references/variables.md, references/parameters.md, references/style.md) — country-model PRs only |
-| fix-pusher | Format once, stage intended files only, commit, rebase on the actual base, push | commit/push | policyengine-standards |
+| fix-pusher | Format in both modes. In push mode, follow the changelog convention, stage intended files, commit, rebase on the actual base, and push | approved formatting/changelog paths, commit/push | policyengine-standards |
 | comment-writer | Summarize actual fixes for GitHub from result files | `{RUN_ROOT}/{PREFIX}-fix-pr-comment.md` | — |
 
 Ownership: each fix role edits only the approved files that the plan names for its
@@ -97,41 +97,61 @@ gh pr view "$PR_NUMBER" \
 
 Derive `BASE_REPO_URL` from `PR_URL%/pull/*` (and `BASE_REPO` — its `owner/name`
 path — for repo-scoped `gh` calls), and derive `HEAD_REPO`, `HEAD_REPO_URL`,
-`HEAD_BRANCH`, and `EXPECTED_HEAD_SHA` from that response. In push mode,
+`HEAD_BRANCH`, and `PR_HEAD_SHA` from that response. In push mode,
 verify the authenticated user has push permission on `HEAD_REPO`; otherwise stop before
 editing. Never substitute the base repository or a convenient named remote for the PR's
 actual head repository.
 
-**Starting commit.** After checkout or branch match, and before gathering evidence,
-compare `git rev-parse HEAD` with `EXPECTED_HEAD_SHA` and read
-`git status --porcelain --untracked-files=no`:
-
-- If tracked files have changes, stop and report them. With `--resume`, changes from the
-  recorded run may stay only when `HEAD` equals its recorded SHA and that SHA is still
-  the PR head.
-- If `HEAD` equals `EXPECTED_HEAD_SHA`, continue.
-- If `HEAD` is an ancestor of it, fetch `HEAD_BRANCH` from `HEAD_REPO_URL`, run
-  `git merge --ff-only "$EXPECTED_HEAD_SHA"`, and check that `HEAD` now equals it.
-- Otherwise stop and report the unpushed commits or divergence.
-
-The verified SHA is the lease for this repair. Never change `EXPECTED_HEAD_SHA` without
-repeating this check.
-
-Then derive the prefix and initialize state:
+**Run state.** After checkout or branch match, derive the prefix:
 
 ```bash
 PREFIX=$(git branch --show-current | tr '/' '-')
 PREFIX=${PREFIX:-fix-pr}
+```
+
+For `--resume`, read `{RUN_ROOT}/{PREFIX}-fix-pr-run-state.md` before checking the
+starting commit.
+
+**Starting commit.** Compare `git rev-parse HEAD` with `PR_HEAD_SHA` and check for
+tracked changes with `git status --porcelain --untracked-files=no`.
+
+- For tracked changes, allow `--resume` only if the state matches this worktree and PR,
+  the recorded head SHA equals both local `HEAD` and the live PR head, and both tracked
+  diff hashes match the last recorded repair checkpoint. Stop and report dirty changes
+  when any required record or match is missing.
+- If the checkout is clean and the SHAs differ, fetch the exact branch with
+  `git fetch "$HEAD_REPO_URL" "refs/heads/$HEAD_BRANCH"`. Stop if the fetch fails.
+  Compare `git rev-parse FETCH_HEAD` with `PR_HEAD_SHA`. If they differ, reread the
+  PR head repository, ref, and SHA and repeat the starting-commit check.
+  Once they agree, run `git merge-base --is-ancestor HEAD FETCH_HEAD`. Stop on
+  divergence or an ancestry error. Fast-forward with `git merge --ff-only FETCH_HEAD`.
+
+Verify that local `HEAD` equals `PR_HEAD_SHA` before recording it as
+`EXPECTED_HEAD_SHA`, the lease for this repair. Repeat the starting-commit check
+before refreshing the lease.
+
+After that check, clear prior artifacts for a fresh run:
+
+```bash
 if [ "$RESUME" != "true" ]; then
   rm -f "$RUN_ROOT/${PREFIX}-fix-pr-"*.md "$RUN_ROOT/${PREFIX}-fix-pr-diff.txt"
 fi
 ```
 
-Record `WORKTREE_ROOT`, `WORKTREE_ID`, PR/head SHA, arguments, input hashes, completed
-phases, artifact paths, test commands, and elapsed time in
-`{RUN_ROOT}/{PREFIX}-fix-pr-run-state.md`. A resume may reuse an artifact only when its
-PR number/head SHA and input hashes still match; invalidate dependents when the diff or
-selected fix scope changed; refuse artifacts recorded by another worktree.
+Record `WORKTREE_ROOT`, `WORKTREE_ID`, PR/head SHA, arguments, input hashes, staged and
+unstaged tracked diff hashes, completed phases, artifact paths, test commands, and
+elapsed time in `{RUN_ROOT}/{PREFIX}-fix-pr-run-state.md`. On resume, reuse an artifact
+only when its worktree, PR number, head SHA, and input hashes still match. Invalidate
+dependent artifacts when the diff or selected fix scope changes.
+
+Record both diff hashes at the start and after each completed repair step, once edits
+have finished and their ownership is verified. Use the same commands on resume:
+
+```bash
+set -o pipefail
+STAGED_HASH=$(git diff --cached --no-ext-diff --no-textconv --binary HEAD | git hash-object --stdin) || exit 1
+UNSTAGED_HASH=$(git diff --no-ext-diff --no-textconv --binary | git hash-object --stdin) || exit 1
+```
 
 **Posting mode**: if `--local`, run local-only. Otherwise ask the user whether to push
 changes and post a summary to GitHub when complete (default: push and post).
@@ -250,10 +270,11 @@ through decisions:
    and `Skip — I'll handle this manually`.
 5. **Write the fix plan** to `{RUN_ROOT}/{PREFIX}-fix-pr-plan.md`: confirmed fixes with
    assigned roles and approved files, skipped issues with reasons, and the fix order
-   (parameters → variables → tests → CI; fix-code → CI for non-country-model PRs).
-   Assign fix-ci the approved CI failures with their evidence and verification commands,
-   plus repair of regressions caused by planned fixes within the approved files. Do not
-   edit before this file exists.
+   (parameters → variables → tests → CI → format; fix-code → CI → format for
+   non-country-model PRs). Assign formatting-only issues to Phase 4 in both modes,
+   including when CI reported the issue. Assign fix-ci the other approved CI failures
+   with their evidence and verification commands. Authorize fix-ci to repair
+   regressions from planned fixes within approved files. Do not edit before this file exists.
 
 ## Phase 3: Apply fixes
 
@@ -298,10 +319,18 @@ uses the same native commands and conventions.
    test pass — resolve semantic disagreements against the cited evidence and the
    approved plan. Do not format here; Phase 4 formats once. Write
    `{RUN_ROOT}/{PREFIX}-fix-pr-ci-result.md` (≤15 lines): PASS/FAIL with counts,
-   fixes applied, commands/test counts, targeted reruns, elapsed time. If still failing
+   fixes applied, commands/test counts, targeted reruns, elapsed time. Run checks that
+   require the formatter in Phase 4 after formatting. If CI fixes are still failing
    after 3 cycles, stop and report to the user.
 
 ## Phase 4: Verify and push
+
+**Formatting** (both modes, role: fix-pusher). Run `make format` once if the
+repository defines that target. Otherwise use its documented formatter on the approved
+changed files. If neither exists, record “Skipped formatting because the repository
+does not document a formatter.” Stop and report a failed formatting command. If
+formatting changes executable files, rerun affected checks from the repository's test
+manifest and record the results before verification.
 
 **Verification gate** (role: fix-verifier). Check every plan item was actually
 addressed. For country-model PRs, also check that there are no new hard-coded values, new
@@ -317,19 +346,20 @@ push known-bad fixes.
 **Local research safety** (always): `sources/` contains local research — never delete
 or stage it (`git status --short -- sources/working_references.md` to confirm).
 
-**Local-only mode**: run `make format`, then skip to Phase 5.
+**Local-only mode**: after verification, skip to Phase 5.
 
 **Push mode** (role: fix-pusher):
 
-- run `make format` once; if formatting changed executable files, rerun only their
-  affected tests
+- use the repository's changelog convention for any required entry. Reuse the
+  Phase 4 formatting and verification results
 - stage ONLY files in the approved fix plan plus formatting/changelog changes; confirm
   `sources/` is not staged
 - commit: `Fix issues from review: {brief summary}`
 - resolve the PR's actual base branch with `gh pr view`, fetch it from the PR's base
   repository by URL (`PR_URL%/pull/*` — not a named remote, which may be a fork), and
-  rebase the commit on it — never guess main/master; if the rebase changes program files
-  or hits conflicts, rerun the targeted test manifest after resolving
+  rebase the commit on it — never guess main/master. If rebasing changes executable
+  files or hits conflicts, rerun the affected checks from the repository's test
+  manifest after resolving. A failed check blocks the push
 - query `HEAD_REPO_URL` for `refs/heads/HEAD_BRANCH`; if its SHA no longer equals the
   pre-edit `EXPECTED_HEAD_SHA`, stop as stale and do not overwrite the newer remote work
 - push `HEAD` explicitly to the PR's head repository/branch with
@@ -361,9 +391,9 @@ reruns, and elapsed time in the run-state file.
 | Regulatory mismatch | 2 | fix-variables |
 | Pattern violation (`adds`, `add()`) / naming / entity | 2 | fix-variables |
 | Missing test | 3 | fix-tests |
-| CI failure | 4 | fix-ci |
-| Format issue | Phase 4 | fix-pusher |
-| Non-CI issue in a non-country-model PR | 1-3 | fix-code |
+| Other CI failure | 4 | fix-ci |
+| Formatting-only issue, including formatter CI failures | Phase 4 (both modes) | fix-pusher |
+| Other non-CI issue in a non-country-model PR | 1-3 | fix-code |
 
 ## Handoff artifacts
 
