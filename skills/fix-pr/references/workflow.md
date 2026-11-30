@@ -37,8 +37,8 @@ it never edits code directly — fix roles make all code changes.
 | fix-parameters | Fix parameter, reference, and legal-value issues from the plan | parameter files | policyengine-model-development (references/parameters.md) |
 | fix-variables | Fix formula, naming, entity, aggregation, and hard-coded-value issues from the plan | variable files | policyengine-model-development (references/variables.md, references/style.md) |
 | fix-tests | Add or repair tests from the plan | test files | policyengine-model-development (references/tests.md) |
-| fix-code | Fix ALL planned issues in a non-country-model PR (API/frontend/app) — replaces the three roles above | source and test files named in the plan | — |
-| fix-ci | Run the targeted test funnel and fix evidenced failures | `{RUN_ROOT}/{PREFIX}-fix-pr-ci-result.md` | policyengine-model-development (references/tests.md, references/variables.md) — country-model PRs only |
+| fix-code | Fix planned non-CI issues in a non-country-model PR (API/frontend/app) — replaces the three roles above | source and test files named in the plan | — |
+| fix-ci | Resolve approved CI failures and run targeted verification | files named in the plan and `{RUN_ROOT}/{PREFIX}-fix-pr-ci-result.md` | policyengine-model-development (references/tests.md, references/variables.md) — country-model PRs only |
 | fix-verifier | Verify every fix-plan item was applied; catch new issues | `{RUN_ROOT}/{PREFIX}-fix-pr-verification.md` | policyengine-model-development (references/variables.md, references/parameters.md, references/style.md) |
 | fix-pusher | Format once, stage intended files only, commit, rebase on the actual base, push | commit/push | policyengine-standards |
 | comment-writer | Summarize actual fixes for GitHub from result files | `{RUN_ROOT}/{PREFIX}-fix-pr-comment.md` | — |
@@ -46,7 +46,8 @@ it never edits code directly — fix roles make all code changes.
 Ownership: fix-parameters owns parameter YAMLs named in the plan; fix-variables owns
 variable Python files named in the plan; fix-tests owns test files named in the plan;
 fix-code (non-country-model PRs) owns every file named in the plan;
-fix-ci may edit files only to resolve failures arising from the planned fixes;
+fix-ci may edit files named in the approved plan to resolve CI failures assigned to it
+in the plan and regressions caused by planned fixes;
 fix-pusher owns formatting, staging, commit, rebase, and push — and must never delete or
 stage local research under `sources/`. No role commits except fix-pusher.
 
@@ -125,7 +126,7 @@ Run small structured commands only:
 
 ```bash
 gh pr view $PR_NUMBER --json title,body,author,baseRefName,headRefName
-gh pr checks $PR_NUMBER
+gh pr checks $PR_NUMBER --json name,state,bucket,link
 gh pr diff $PR_NUMBER > {RUN_ROOT}/{PREFIX}-fix-pr-diff.txt
 ```
 
@@ -149,8 +150,13 @@ treat any other report as historical context and use current review comments and
 diff as authoritative. Pass the concrete `LOCAL_REPORT` path (when set) to the
 context-gatherer and evidence extractors.
 
-**Delegate context gathering** (role: context-gatherer). It reads the saved diff, the
-local review files if present, and GitHub review data via:
+**Delegate context gathering** (role: context-gatherer). Pass the failing head SHA, check
+snapshot, and failed-job logs (or their paths). Use handoff evidence only if it matches
+`EXPECTED_HEAD_SHA`. Get missing logs from the linked jobs where accessible and save
+them unread under `RUN_ROOT`. Re-read the PR head after gathering the evidence and diff.
+If it moved, refresh the Phase 0 head state and gather context again for the new head.
+The context-gatherer reads that evidence, the saved diff, the local review files if
+present, and GitHub review data via:
 
 ```bash
 gh pr view $PR_NUMBER --json reviews --jq '.reviews[] | {author: .author.login, state: .state, submittedAt: .submittedAt, body: .body}'
@@ -188,6 +194,10 @@ detailed version) and classify each issue:
 - AMBIGUOUS: might be by design (regulatory mismatch, unusual pattern choice)
 - RESEARCH-NEEDED: requires review-report evidence before deciding
 
+Add actionable failures on the current head to the inventory even when there are no
+review findings. Classify each CI issue and record its head SHA, check name and link,
+log evidence, and failing command when known.
+
 Write `{RUN_ROOT}/{PREFIX}-fix-pr-issues.md` (≤50 lines): source summary (local report
 found?; comment counts by freshness class), the PR's repository type — `country-model`
 (parameter YAML / model variables / policy tests dominate the diff) or
@@ -195,11 +205,8 @@ found?; comment counts by freshness class), the PR's repository type — `countr
 Suggestions with `[CLASSIFICATION]` and `[POSSIBLY-FIXED]` tags and sources, and a
 totals summary. The coordinator reads only this file.
 
-Before deciding whether to stop, add failed checks for the current PR head to the
-issue inventory, even when there are no review findings. Use the job name, link, and
-log evidence from the handoff or the check results. Classify each CI issue and include
-actionable diagnoses in the fix plan. If the inventory is empty after checking all
-sources, report "nothing to fix" and stop.
+If the inventory is empty after checking all sources, report "nothing to fix" and
+stop. Suggest `review-program` if review evidence is absent.
 
 ## Phase 2: Fix plan (USER CHECKPOINT)
 
@@ -224,20 +231,22 @@ through decisions:
    (first, marked recommended), the alternative action when the evidence supports one,
    and `Skip — I'll handle this manually`.
 5. **Write the fix plan** to `{RUN_ROOT}/{PREFIX}-fix-pr-plan.md`: confirmed fixes with
-   assigned roles, skipped issues with reasons, and the fix order
-   (parameters → variables → tests → CI; fix-code → CI for non-country-model PRs). Do
-   not edit before this file exists.
+   assigned roles and approved files, skipped issues with reasons, and the fix order
+   (parameters → variables → tests → CI; fix-code → CI for non-country-model PRs).
+   Assign fix-ci the approved CI failures with their evidence and verification commands,
+   plus repair of regressions caused by planned fixes within the approved files. Do not
+   edit before this file exists.
 
 ## Phase 3: Apply fixes
 
-Fix ONLY issues listed in the plan, in dependency order. Skip any step with no assigned
-issues.
+Fix ONLY issues listed in the plan, in dependency order. Skip steps 1–3 with no assigned
+issues and always run Step 4.
 
 **Repository-type dispatch.** The role split and skill loads below apply to
 country-model PRs. When the issue inventory classifies the PR as `api/frontend/app`,
-assign every planned fix to a single fix-code role (steps 1-3 collapse into one; it
-loads no model skills and follows the target repository's own conventions), and fix-ci
-replaces the policyengine-core funnel with the repository's native test command —
+assign steps 1–3 to a single fix-code role (it loads no model skills and follows the
+target repository's own conventions), and fix-ci replaces the policyengine-core funnel
+with the repository's native test command —
 discovered from its CI workflow, Makefile, or package.json — under the same cycle
 budget, classification-before-editing, and no-expectation-changes rules.
 
@@ -249,8 +258,12 @@ budget, classification-before-editing, and no-expectation-changes rules.
 3. **Test fixes** (role: fix-tests) — after variables. Append new scenarios at the
    bottom of existing test files; never insert in the middle (it renumbers cases and
    creates noisy diffs).
-4. **CI fixes** (role: fix-ci) — after all of the above. Build an exact test manifest
-   from the PR diff plus the files touched in steps 1-3, then run the funnel:
+4. **CI fixes** (role: fix-ci) — after all of the above. Pass the failing head SHA,
+   check snapshot, and job logs (or paths) for approved CI failures. Reproduce each
+   planned failure with the failing job's command where possible and rerun the command
+   after applying the fix. Record any command that cannot run locally and why. Then
+   build an exact test manifest from the PR diff and files edited for the plan, then
+   run the funnel:
    1. run all affected test files together without `-v`
       (`policyengine-core test <files> -c policyengine_us`; adapt the package for
       UK/Canada PRs)
@@ -329,7 +342,7 @@ reruns, and elapsed time in the run-state file.
 | Missing test | 3 | fix-tests |
 | CI failure | 4 | fix-ci |
 | Format issue | Phase 4 | fix-pusher |
-| Any issue in a non-country-model PR | 1-3 | fix-code |
+| Non-CI issue in a non-country-model PR | 1-3 | fix-code |
 
 ## Handoff artifacts
 
