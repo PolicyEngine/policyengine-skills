@@ -23,8 +23,7 @@ DOCS = (
 )
 SCRIPTS = {script.__name__.split(".")[-1]: script for script in (analyses_kb, presets, scorekeepers)}
 COMMAND = re.compile(
-    r"(?P<runner>(?:uv run )?python3?\s+)?(?:\./)?scripts/(?P<script>[\w-]+)\.py"
-    r"(?=$|\s)(?P<args>.*)"
+    r"(?P<runner>(?:uv\s+run\s+)?python3?\s+)?(?P<path>\S+)(?P<args>.*)"
 )
 IMPORT = re.compile(r"(?:from scripts\.\w+\s+import\b|import scripts\.\w+\b)")
 
@@ -63,28 +62,43 @@ def argument_lists(script, args):
         yield list(argv)
 
 
-def documented_usage():
+def command_parts(snippet):
+    match = COMMAND.fullmatch(snippet.removeprefix("$ "))
+    if not match:
+        return None
+    path = Path(match["path"])
+    runner = match["runner"]
+    if path.name.startswith("-"):  # Python options such as -m are not script paths.
+        return None
+    if not (runner or path.parts[:1] == ("scripts",) or path.stem in SCRIPTS):
+        return None
+    args = shlex.split(match["args"], comments=True)
+    if runner or args:  # A bare script path is a reference.
+        return path, args
+    return None
+
+
+def documented_usage(snippets):
     commands, imports, other_scripts = [], [], []
-    for location, snippet in examples():
-        match = COMMAND.fullmatch(snippet.removeprefix("$ "))
-        if match:
-            args = shlex.split(match["args"], comments=True)
-            if args or match["runner"]:  # A bare script path is a reference.
-                script = match["script"]
-                if script not in SCRIPTS:
-                    other_scripts.append(pytest.param(f"scripts/{script}.py", id=location))
-                    continue
-                for argv in argument_lists(script, args):
-                    commands.append(pytest.param(
-                        script, argv,
-                        id=f"{location} {' '.join(argv)}",
-                    ))
+    for location, snippet in snippets:
+        command = command_parts(snippet)
+        if command:
+            path, args = command
+            script = path.stem
+            if path != Path("scripts") / f"{script}.py" or script not in SCRIPTS:
+                other_scripts.append(pytest.param(path, id=location))
+                continue
+            for argv in argument_lists(script, args):
+                commands.append(pytest.param(
+                    script, argv,
+                    id=f"{location} {' '.join(argv)}",
+                ))
         if IMPORT.match(snippet):
             imports.append(pytest.param(snippet, id=location))
     return commands, imports, other_scripts
 
 
-COMMANDS, IMPORTS, OTHER_SCRIPTS = documented_usage()
+COMMANDS, IMPORTS, OTHER_SCRIPTS = documented_usage(examples())
 
 
 def test_documented_usage_was_found():
@@ -114,6 +128,13 @@ def check_documented_preset(args):
 def test_other_documented_script_exists(path):
     # A typo in a documented command should fail even if the parser is out of scope.
     assert (ROOT / path).is_file(), f"Documented script does not exist: {path}"
+
+
+@pytest.mark.parametrize("runner", ["", "python3 "])
+@pytest.mark.parametrize("path", ["script/analyses_kb.py", "scripts/analyses_kb.pyy"])
+def test_misspelled_script_path_is_collected(runner, path):
+    _, _, other_scripts = documented_usage([("example.md:1", f"{runner}{path} search")])
+    assert [case.values[0] for case in other_scripts] == [Path(path)]
 
 
 @pytest.mark.parametrize("statement", IMPORTS)

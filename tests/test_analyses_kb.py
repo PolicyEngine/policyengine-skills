@@ -87,6 +87,17 @@ def test_find_similar_weights(archive):
     assert [score for _, score in hits] == pytest.approx([0.95, 0.625, 0.55, 0.5])
 
 
+def test_find_similar_matches_missing_states(tmp_path, monkeypatch):
+    target = analysis("target", "Federal CTC", 1, state=None, tags=("ctc",))
+    candidate = analysis("candidate", "Federal SALT", 2, state=None, tags=("salt",))
+    path = tmp_path / "manifest.json"
+    write_manifest(path, [target, candidate])
+    monkeypatch.setattr(analyses_kb, "MANIFEST_PATH", path)
+
+    assert analyses_kb.find_similar(target, threshold=0.5) == [(candidate, 0.5)]
+    assert analyses_kb.find_similar(target, threshold=0.51) == []
+
+
 @given(
     rows=st.lists(
         st.tuples(
