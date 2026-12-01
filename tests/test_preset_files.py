@@ -4,6 +4,7 @@ import re
 from datetime import date
 from itertools import pairwise
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 import pytest
 import yaml
@@ -12,14 +13,17 @@ ROOT = Path(__file__).resolve().parents[1]
 PRESETS = [
     path
     for category in ("reform", "baseline")
-    for path in sorted((ROOT / "presets" / f"{category}s").glob("*.yaml"))
+    for path in sorted((ROOT / "presets" / f"{category}s").glob("*"))
+    if path.is_file() and path.suffix.lower() in {".yaml", ".yml"}
 ]
 DATE_RANGE = re.compile(r"([0-9]{4}-[0-9]{2}-[0-9]{2})\.([0-9]{4}-[0-9]{2}-[0-9]{2})")
 NOTE_REFERENCE = re.compile(
-    r"[a-zA-Z][a-zA-Z0-9+.-]*://[^\s`<>)]+"
-    r"|\]\((?P<link_path>[\w./-]+)(?:#[^)]*)?\)"
+    r"""\[[^\]\n]*\]\([ \t]*(?:<(?P<angle_target>[^<>\n]+)>|(?P<target>[^\s<>()]+))"""
+    r"""(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\)))?[ \t]*\)"""
+    r"|[a-zA-Z][a-zA-Z0-9+.-]*://[^\s`<>)]+"
     r"|(?<![\w./@:-])(?P<plain_path>(?:\./)?(?:[\w.-]+/)*[\w.-]+\.[a-zA-Z][\w-]*)"
 )
+DOTTED_INITIALS = re.compile(r"(?:[a-zA-Z]\.)+[a-zA-Z]")
 
 
 class PresetLoader(yaml.SafeLoader):
@@ -49,6 +53,9 @@ def test_preset_name_and_category(preset_file):
 def test_preset_periods(preset_file):
     _, preset = preset_file
     for parameter, values in preset["reform_dict"].items():
+        assert isinstance(values, dict) and values, (
+            f"{parameter}: expected a nonempty period-to-value mapping"
+        )
         periods = []
         for key in values:
             match = DATE_RANGE.fullmatch(key) if isinstance(key, str) else None
@@ -61,10 +68,33 @@ def test_preset_periods(preset_file):
             assert previous_end < start, f"{parameter}: periods overlap at {start}"
 
 
+def note_file_references(note):
+    for match in NOTE_REFERENCE.finditer(note):
+        if target := match["angle_target"] or match["target"]:
+            url = urlsplit(target)
+            if not url.scheme and not url.netloc and url.path:
+                yield unquote(url.path)
+        elif (path := match["plain_path"]) and not DOTTED_INITIALS.fullmatch(path):
+            yield path
+
+
+@pytest.mark.parametrize(
+    ("note", "references"),
+    [
+        ("See U.S. law, e.g. P.L. 119-21.", []),
+        ("See docs/report.md and README.md.", ["docs/report.md", "README.md"]),
+        ('[report](docs/missing-file "Report")', ["docs/missing-file"]),
+        ("[report](<docs/report draft.md#intro>)", ["docs/report draft.md"]),
+        ("[file](https://example.org/report.md) and [intro](#intro)", []),
+    ],
+)
+def test_note_file_references(note, references):
+    assert list(note_file_references(note)) == references
+
+
 def test_preset_note_files_exist(preset_file):
     _, preset = preset_file
     for note in preset.get("notes", []):
-        for match in NOTE_REFERENCE.finditer(note):
-            if reference := match.group("link_path") or match.group("plain_path"):
-                path = (ROOT / reference).resolve()
-                assert path.is_relative_to(ROOT) and path.is_file(), reference
+        for reference in note_file_references(note):
+            path = (ROOT / reference).resolve()
+            assert path.is_relative_to(ROOT) and path.is_file(), reference

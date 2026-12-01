@@ -76,3 +76,20 @@ jobs:
 
       - name: Run fast skill examples
         run: uv run --no-project pytest tests/test_skill_examples.py -v
+
+  preset-households:
+    runs-on: ubuntu-latest
+    env:
+      HF_HUB_OFFLINE: "1"
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: astral-sh/setup-uv@v8.1.0
+      - name: Set up Python
+        run: uv python install 3.13
+
+      - name: Install the US model
+        run: uv venv --python 3.13 && uv pip install policyengine-us pytest
+
+      - name: Run synthetic preset tests
+        run: uv run --no-project python -m pytest tests/test_preset_households.py -v
