@@ -753,7 +753,7 @@
     {
       "id": "create-pr",
       "role": "workflow:create-pr",
-      "summary": "Create a draft PR, watch CI within a budget, check mergeability before marking ready, and hand failed checks to the fix workflow.",
+      "summary": "Create a draft PR, verify required CI results for the current candidate before marking ready, and hand failed checks to the fix workflow.",
       "scope_repos": [
         "all"
       ],

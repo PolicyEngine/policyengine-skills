@@ -19,12 +19,15 @@ operations onto Claude Code mechanics and adds nothing else.
   country-model skills. Tell fix-ci, fix-verifier, and fix-pusher to use the
   repository's native commands and conventions.
 - **Phase 4 formatting** → assign formatting-only issues to fix-pusher in both modes.
-  Tell it to run `make format` only if the repository defines that target, use the
-  documented formatter otherwise, or report the skip in one line. Pass the test
-  manifest so it can rerun affected checks after executable changes. The formatting
-  call ends before staging or committing.
+  Pass the approved paths and test manifest. Tell it to check the write scope of
+  `make format` and use the repository's formatter on approved paths if the target
+  would edit other files. Have it compare the diffs before and after formatting,
+  rerun the original formatting check and any native checks affected by executable
+  changes, and report the results before staging or committing.
 - **Guarded push** → pass fix-pusher the captured `PR_NUMBER`, `BASE_REPO_URL`,
   `HEAD_REPO_URL`, `HEAD_BRANCH`, pre-edit `EXPECTED_HEAD_SHA`, and Phase 4 results.
+  Pass the current approved plan and authorized formatting and changelog scope.
+  Instruct it to inspect the whole staged diff against that scope before any commit.
   Include the canonical instructions for the repository's changelog, rebase and
   affected checks, live head comparison, and explicit `--force-with-lease` push.
 - **Namespacing** → plugin agents and skills are namespaced by the *installed plugin*

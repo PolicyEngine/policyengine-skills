@@ -95,7 +95,7 @@ Based on the changes (read from git diff and commit history):
 
 ## Checklist
 - [ ] Tests pass locally
-- [ ] Code formatted (make format)
+- [ ] Code formatted with the repository’s formatter, if applicable
 - [ ] Changelog entry created (if applicable)
 
 ---
@@ -132,19 +132,17 @@ for termination and the ready call. For the default 90-minute budget, set `timeo
 Follow the job through exit in this session and read its output.
 [Claude Code background command limits](https://code.claude.com/docs/en/tools-reference#time-limit-for-background-commands)
 
-The shared wait watches GitHub's reported required checks, or all checks if GitHub
-reports none are required. The final snapshot must show at least one pass and only
-passing or skipped results. The PR head must still match and be `MERGEABLE`.
-Report the wait's result and the available check output.
+The shared wait checks the base branch's required checks and the test merge
+commit before requesting readiness. It verifies the observed head, base, and
+draft state after the request. Report the wait's result and final check snapshot,
+including the reason if the wait leaves the PR in draft.
 
 ## Step 6: Fix failed checks
 
-Hand failed checks to the installed `fix-pr` skill with the PR URL and failed job
-evidence. Pass the PR number as the skill's argument and supply the full URL, failing
-head SHA, check snapshot, and relevant job logs as context. Scope its GitHub commands to
-the base repository from the URL (set `GH_REPO` to that `OWNER/REPO`). Include
-actionable CI diagnoses in the fix plan even when there are no review findings.
-Follow its posting and fix plan approvals. If a fix is pushed, rerun Step 5.
+If the final snapshot confirms a failed or cancelled check, use the repair
+handoff in the standards skill. Pass the PR number to the installed `fix-pr`
+skill with the full PR URL, failing SHA, final snapshot, and available job
+logs. Follow its approvals. If a fix is pushed, rerun Step 5 on the same draft.
 
 ## Usage examples
 

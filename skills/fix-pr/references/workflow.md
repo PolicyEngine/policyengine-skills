@@ -144,6 +144,11 @@ elapsed time in `{RUN_ROOT}/{PREFIX}-fix-pr-run-state.md`. On resume, reuse an a
 only when its worktree, PR number, head SHA, and input hashes still match. Invalidate
 dependent artifacts when the diff or selected fix scope changes.
 
+After a plan change, compare the pending staged and unstaged diffs with the new
+approved plan. Identify edits the plan excludes and resolve their disposition with
+the user before repair continues. Preserve those edits separately or remove them
+from the repair worktree as agreed. Refresh the checkpoint after verifying ownership.
+
 Record both diff hashes at the start and after each completed repair step, once edits
 have finished and their ownership is verified. Use the same commands on resume:
 
@@ -274,7 +279,8 @@ through decisions:
    non-country-model PRs). Assign formatting-only issues to Phase 4 in both modes,
    including when CI reported the issue. Assign fix-ci the other approved CI failures
    with their evidence and verification commands. Authorize fix-ci to repair
-   regressions from planned fixes within approved files. Do not edit before this file exists.
+   regressions from planned fixes within approved files. For a resumed plan, resolve
+   excluded pending edits before assigning repairs. Do not edit before this file exists.
 
 ## Phase 3: Apply fixes
 
@@ -325,12 +331,15 @@ uses the same native commands and conventions.
 
 ## Phase 4: Verify and push
 
-**Formatting** (both modes, role: fix-pusher). Run `make format` once if the
-repository defines that target. Otherwise use its documented formatter on the approved
-changed files. If neither exists, record “Skipped formatting because the repository
-does not document a formatter.” Stop and report a failed formatting command. If
-formatting changes executable files, rerun affected checks from the repository's test
-manifest and record the results before verification.
+**Formatting** (both modes, role: fix-pusher). Inspect the write scope of
+`make format` if the repository defines it. Run it once if its write scope fits the
+approved plan. Otherwise run the repository's documented formatter on approved paths.
+If no formatter is documented, record the skip. If it cannot be scoped to the plan,
+stop and report the blocker. Compare the diffs before and after formatting. Resolve
+any out-of-plan edits before staging, and stop on a failed formatting command.
+Rerun the originally failing formatting check, if any. If formatting changes executable
+files, rerun the affected native checks from the test manifest. Record the results
+before verification.
 
 **Verification gate** (role: fix-verifier). Check every plan item was actually
 addressed. For country-model PRs, also check that there are no new hard-coded values, new
@@ -352,8 +361,11 @@ or stage it (`git status --short -- sources/working_references.md` to confirm).
 
 - use the repository's changelog convention for any required entry. Reuse the
   Phase 4 formatting and verification results
-- stage ONLY files in the approved fix plan plus formatting/changelog changes; confirm
-  `sources/` is not staged
+- stage only the approved changes and authorized formatting or changelog work
+- before committing, inspect the entire `git diff --cached`. Verify every staged
+  change against the current approved plan or authorized formatting and changelog
+  work, including edits already staged at resume. Stop if any staged edit is outside
+  that scope or under `sources/`
 - commit: `Fix issues from review: {brief summary}`
 - resolve the PR's actual base branch with `gh pr view`, fetch it from the PR's base
   repository by URL (`PR_URL%/pull/*` — not a named remote, which may be a fork), and

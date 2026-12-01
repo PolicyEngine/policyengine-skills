@@ -15,9 +15,9 @@ workflow or issue-manager owns PR creation.
 
 `sources/working_references.md` and the rest of `sources/` are local-only working notes. **Never stage or commit anything under `sources/`.** Use scoped paths in every `git add`; never use `git add -A` or `git add .`.
 
-Stage exactly the files the calling prompt or approved fix plan names, plus
-formatting/changelog changes. Only when the caller names no files, default to these
-program paths (any that exist; adapt the package directory for UK/Canada repos):
+Stage only the changes the calling prompt or current approved fix plan authorizes,
+including authorized formatting and changelog changes. For a standalone call with
+no plan or paths, default to these program paths (adapt the package for UK/Canada):
 
 ```
 policyengine_us/parameters/
@@ -27,6 +27,12 @@ changelog.d/
 ```
 
 If you find yourself wanting to commit a `sources/*` file, stop — it's local working state.
+
+On a resumed repair, compare staged and unstaged edits with the current plan. If
+any pending edits are outside the plan, report them to the caller and resolve their
+disposition before proceeding. Before each commit, inspect the entire
+`git diff --cached`. Commit only if every staged change belongs to the approved
+scope, including edits staged before this call.
 
 ## CRITICAL: PR Stays a Draft
 
@@ -62,8 +68,8 @@ When the calling workflow specifies the commit message(s) and count — for exam
 encode-policy-v2's initial-pusher contract (stage approved paths, commit once as
 `Implement {STATE} {PROGRAM} (ref #{ISSUE_NUMBER})`, push once), its review-round-pusher
 round commit, or fix-pr's `Fix issues from review: {brief summary}` — follow it exactly:
-stage the caller's named files together with the changelog and any formatting/lint
-fixes, create only the caller's commit(s), and skip the standalone
+stage the caller's approved changes together with authorized changelog and
+formatting or lint fixes, create only the caller's commit(s), and skip the standalone
 `Apply code formatting` / `Fix linting issues` commits in Steps 2-3. Those Step 2-3
 commits are the default only when the caller specifies no commit contract.
 
@@ -106,20 +112,14 @@ Valid fragment types: `added`, `changed`, `fixed`, `removed`, `breaking`. GitHub
 ### Step 2: Format
 
 Use the existing environment. Sync only after a missing-dependency error.
-Run `make format` only if the repository defines that target. Otherwise use the
-documented formatter on owned changed paths, or say in one line that the repository
-has no documented formatter and formatting was skipped. Rerun affected checks if
-formatting changes executable files. The standalone staging example below applies
-only when the caller has not supplied narrower paths or another owner.
-
-```bash
-# Scoped staging — NEVER `git add -A` (would commit sources/working_references.md).
-# Stage the caller-named files instead of these default paths when supplied.
-git add policyengine_us/parameters/ policyengine_us/variables/ policyengine_us/tests/ \
-        changelog.d/ 2>/dev/null || true
-# Standalone default only — skip when the caller specifies its own commit contract
-git diff --cached --quiet || git commit -m "Apply code formatting"
-```
+Run `make format` if the target exists and its write scope fits the approved paths.
+Otherwise use the repository's documented formatter on approved paths. If none is
+documented, record the skip. If it cannot be scoped to the plan, stop and report the
+blocker. Compare the diffs from before and after formatting. Resolve any
+out-of-plan edits before staging and stop on a failed formatting command. Rerun
+the originally failing formatting check, if any. Rerun affected native checks
+when formatting changes executable files. Apply the staged diff check before
+creating a standalone formatting commit.
 
 ### Step 3: Lint
 
