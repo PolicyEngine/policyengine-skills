@@ -315,7 +315,7 @@ def test_template_raises_a_refused_request_without_requesting_another_token() ->
     )
     for _ in range(3):
         with pytest.raises(urllib.error.HTTPError) as refusal:
-            token_module.call_public_api(tokens, "POST", "/us/calculate", {"household": {}})
+            token_module.call_public_api(tokens, "POST", "/v2/household-calculations", {"household": {}})
         assert refusal.value.code == 401
     assert len(opener.token_requests) == 1
     assert [header for _, _, header in opener.api_requests] == ["Bearer token-1"] * 3
@@ -485,10 +485,12 @@ def test_template_replaces_a_short_token_halfway_through_its_life() -> None:
 
 
 def test_skill_says_the_calculation_returns_only_the_variables_asked_for() -> None:
-    # The dashboard API's calculation is API v1's /{country}/calculate, which adds no
-    # omitted variables (add_missing=False): outputs are asked for with null.
-    text = skill_text()
-    assert "/{country}/calculate" in text
+    # The dashboard API's calculation is API v2's /v2/household-calculations
+    # (PolicyEngine/policyengine-app-v2#1615), which adds no omitted variables
+    # (add_missing_variables is false): outputs are asked for with null.
+    text = single_spaced(skill_text())
+    assert "`POST /api/household/calculate` calculates on API v2's `/v2/household-calculations`" in text
+    assert "is the Public API's `/{country}/calculate`" not in text
     assert "with `null` for the year" in text
 
 
@@ -751,13 +753,17 @@ def test_skill_says_what_a_dashboard_for_another_country_does() -> None:
     assert "`policyengine-canada`" in text
 
 
-def test_504_row_gives_the_household_calculation_its_750_second_wait() -> None:
-    # PolicyEngine/policyengine-app-v2#1560: HOUSEHOLD_CALCULATION_WAIT_MILLISECONDS
-    # is 750_000, the calculator route's wait; the other routes keep theirs.
+def test_504_row_gives_the_household_calculation_its_10_minute_wait() -> None:
+    # PolicyEngine/policyengine-app-v2#1615: the household route reads API v2's
+    # calculation for up to 10 minutes; the other routes keep their waits.
     row = error_table_row(skill_text(), "504", "Dashboard API")
-    assert "750 s for a household calculation" in row
+    assert "10 minutes for a household calculation" in row
     assert "40 s for a policy or a comparison read" in row and "60 s for metadata" in row
     assert "100 s" not in skill_text()
+    assert "750 s" not in skill_text()
+    integrator = (REPO_ROOT / "targets/claude/agents/dashboard/dashboard-integrator.md").read_text()
+    assert "750 s" not in integrator
+    assert "has already waited 10 minutes" in integrator
 
 
 # Changes from the dashboard-builder review's second round (2026-11-12).
@@ -919,3 +925,26 @@ def test_planner_custom_modal_example_gives_a_reason_step_4_allows() -> None:
     assert len(reasons) == 1, reasons
     assert "parameter" not in reasons[0], reasons[0]
     assert "model-version check" in reasons[0], reasons[0]
+
+
+# D3 · 8 of the API v2 migration: household calculations move from API v1's
+# /{country}/calculate to API v2's /v2/household-calculations.
+
+
+def test_template_example_submits_and_polls_api_v2_household_calculations() -> None:
+    # API v1's /{country}/calculate is being removed; servers submit an inline
+    # household to API v2 and read the calculation until it finishes.
+    template = TOKEN_TEMPLATE.read_text()
+    assert '"/us/calculate"' not in template
+    assert '"POST", "/v2/household-calculations"' in template
+    assert '"GET", f"/v2/household-calculations/{' in template
+    assert '"country_id": "us"' in template and '"year":' in template
+    assert '("succeeded", "failed")' in template
+
+
+def test_skill_says_which_households_the_dashboard_api_refuses() -> None:
+    # PolicyEngine/policyengine-app-v2#1615: API v2 calculates one year, so the
+    # route refuses a household whose values name several years or another period.
+    text = single_spaced(skill_text())
+    assert "values name several years" in text
+    assert "calculated for the current calendar year" in text
