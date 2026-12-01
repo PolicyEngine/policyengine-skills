@@ -110,12 +110,17 @@ const metadata = await policyengine.getMetadata("uk");
 - `policy` and `baseline` are policy IDs (whole numbers). `baseline` is current law's ID:
   2 for `us`, 1 for `uk` (`result.current_law_id` in the metadata). `year` is four digits;
   `region` is `us`, `uk` or a sub-national region such as `state/ca`, at most 200 characters.
-- The household and parameter shapes are the Public API's (`household` nests values by year;
-  read variable and parameter names from the metadata). See the policyengine-api skill.
+- `household` keys each value by its year (`age: { 2026: 40 }`), by months of that year
+  (`"2026-01"`), or by the eternity period (`ETERNITY`), as in the example above; read
+  variable and parameter names from the metadata. A household given only plain values names
+  no year and is calculated for the current calendar year, so a dashboard for a set year keys
+  its values by that year. `policy` gives each parameter's values by period.
 - `POST /api/household/calculate` calculates on API v2's `/v2/household-calculations`: the
   website's server submits the household and reads the calculation until it finishes, for up
-  to 10 minutes. It calculates one year, so a household whose values name several years, or a
-  period other than a year or a month, is refused with 400; one that names no year is
+  to 10 minutes. It calculates one year, so a household is refused with 400 when its values
+  name several years, a period other than a year, months of it or the eternity period,
+  periods of different kinds for one variable, or a year outside 1900 to 2200, or when a
+  period's value isn't a string, a number, a boolean or null; one that names no year is
   calculated for the current calendar year. It adds no
   variables the household leaves out: ask for each output by naming it on its entity
   with `null` for the year (`income_tax: { 2026: null }`). To vary an input for a chart, send
@@ -400,7 +405,7 @@ could be read), `message`, `body` and `retryAfterSeconds`. The dashboard API's o
 
 ## Related skills
 
-- policyengine-api — the Public API's endpoints, household and policy shapes, and the v2 alpha
+- policyengine-api — the Public API's endpoints, and API v2's household calculations
 - policyengine-tools — building and embedding a standalone tool; its data patterns
 - policyengine-app — policyengine.org itself, including `appZoneRoutes.ts`
 - policyengine-cloud-costs — Modal and Cloud Run settings and secrets for a backend

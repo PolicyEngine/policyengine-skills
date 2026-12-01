@@ -939,7 +939,8 @@ def test_template_example_submits_and_polls_api_v2_household_calculations() -> N
     assert '"POST", "/v2/household-calculations"' in template
     assert '"GET", f"/v2/household-calculations/{' in template
     assert '"country_id": "us"' in template and '"year":' in template
-    assert '("succeeded", "failed")' in template
+    assert 'calculation["status"] == "succeeded"' in template
+    assert 'calculation["status"] == "failed"' in template
 
 
 def test_skill_says_which_households_the_dashboard_api_refuses() -> None:

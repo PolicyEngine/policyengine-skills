@@ -45,13 +45,17 @@ Modal copies only the app's own module into containers, so the image adds this o
             {"country_id": "us", "year": 2026, "household": situation},
         )
         calculation_id = submitted["result"]["item"]["calculation_id"]
-        while True:
+        deadline = time.monotonic() + 600
+        while time.monotonic() < deadline:
             calculation = call_public_api(
                 tokens, "GET", f"/v2/household-calculations/{calculation_id}"
             )["result"]["item"]
-            if calculation["status"] in ("succeeded", "failed"):
-                return calculation
+            if calculation["status"] == "succeeded":
+                return calculation["result"]["household"]
+            if calculation["status"] == "failed":
+                raise RuntimeError(calculation["error"]["message"])
             time.sleep(2)
+        raise TimeoutError(f"household calculation {calculation_id} did not finish")
 
 Any object with ``get(key)`` and item assignment works as the shared store; a
 plain ``dict`` keeps the token for one process only. Only the token and when to
