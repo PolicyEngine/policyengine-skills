@@ -16,7 +16,6 @@ presets/
 │   └── ...
 └── baselines/   # named baseline policies
     ├── tcja-extension.yaml
-    ├── pre-obbba.yaml
     └── ...
 ```
 

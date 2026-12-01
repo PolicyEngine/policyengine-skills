@@ -66,8 +66,10 @@ def search_analyses(
 def find_similar(target: dict, *, threshold: float = 0.5) -> list[tuple[dict, float]]:
     """Find archived analyses similar to a target reform.
 
-    Similarity is a naive Jaccard over (country, state, tags).
-    Returns (analysis, score) sorted by score descending.
+    The score is 0.4 for a country match, plus 0.1 for a state match
+    (0.05 when states differ), plus 0.5 times the tags' Jaccard similarity
+    (zero for two empty tag sets). Two missing states count as a match.
+    Returns (analysis, score) pairs at or above threshold, highest first.
     """
     target_country = (target.get("jurisdiction") or {}).get("country")
     target_state = (target.get("jurisdiction") or {}).get("state")
@@ -94,7 +96,7 @@ def find_similar(target: dict, *, threshold: float = 0.5) -> list[tuple[dict, fl
 
 
 def detect_duplicates(threshold: float = 0.8) -> list[tuple[dict, dict, float]]:
-    """Detect near-duplicate archived runs (same reform scored more than once)."""
+    """Flag tagged same-country pairs whose tag Jaccard meets the threshold."""
     analyses = _load_analyses()
     pairs = []
     for i, a in enumerate(analyses):
