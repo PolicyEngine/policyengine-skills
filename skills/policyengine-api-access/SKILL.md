@@ -99,7 +99,7 @@ const metadata = await policyengine.getMetadata("uk");
 
 | Operation | Request | Answer |
 |---|---|---|
-| `POST /api/household/calculate` | JSON `{country, household, policy?}`; `policy` is parameter changes, current law when omitted | The Public API's `{status, message, result}`; `calculateHousehold` resolves with `result` |
+| `POST /api/household/calculate` | JSON `{country, household, policy?}`; `policy` is parameter changes, current law when omitted | `{status, message, result}`, as API v1's `/{country}/calculate` answered; `calculateHousehold` resolves with `result` |
 | `POST /api/policies` | JSON `{country, parameters}` | `{id}`: 201 for a new policy, 200 for an identical stored one; `createPolicy` resolves with the ID |
 | `GET /api/economy/compare` | Query `country`, `policy`, `baseline`, `region`, `year`, each exactly once | `{status: "computing" \| "ok" \| "error", result, …}`, never cached |
 | `GET /api/metadata/{country}` | — | `{status, message, result}`, cached by browsers for an hour (`max-age=3600`) |
@@ -112,7 +112,11 @@ const metadata = await policyengine.getMetadata("uk");
   `region` is `us`, `uk` or a sub-national region such as `state/ca`, at most 200 characters.
 - The household and parameter shapes are the Public API's (`household` nests values by year;
   read variable and parameter names from the metadata). See the policyengine-api skill.
-- `POST /api/household/calculate` is the Public API's `/{country}/calculate`, which adds no
+- `POST /api/household/calculate` calculates on API v2's `/v2/household-calculations`: the
+  website's server submits the household and reads the calculation until it finishes, for up
+  to 10 minutes. It calculates one year, so a household whose values name several years, or a
+  period other than a year or a month, is refused with 400; one that names no year is
+  calculated for the current calendar year. It adds no
   variables the household leaves out: ask for each output by naming it on its entity
   with `null` for the year (`income_tax: { 2026: null }`). To vary an input for a chart, send
   one household with `axes` (`[[{ name: "employment_income", period: "2026", min: 0, max:
@@ -227,7 +231,7 @@ def calculate_household(country: str, household: dict, policy: dict | None = Non
     if policy:
         body["policy"] = policy
     while True:
-        # The route waits up to 750 s for the Public API and runs for at most 800 s.
+        # The route waits up to 10 minutes for API v2's calculation and runs for at most 800 s.
         response = requests.post(HOUSEHOLD_CALCULATION, json=body, timeout=900)
         if response.status_code == 429:
             time.sleep(60)  # this minute's limit is used up; never retry at once
@@ -392,7 +396,7 @@ could be read), `message`, `body` and `retryAfterSeconds`. The dashboard API's o
 | 502 | Public API, economy comparison | `status: "error"` with `retry_after_seconds`: the comparison failed | Show the failure; do not ask again before `retry_after_seconds` |
 | 503 | Public API | `{"status":"error","message":"Authentication is unavailable"}`: it could not check the token (Auth0's signing keys unreachable, or its own settings) | Keep the token; retry with back-off. It is not a refusal of the client |
 | 503 | Dashboard API | Its own settings are missing or incomplete, for example on a website preview | Not retryable; report it to the website's maintainers |
-| 504 | Dashboard API | The Public API did not answer in time (750 s for a household calculation, 40 s for a policy or a comparison read, 60 s for metadata) | Retry later with back-off. A household calculation has already waited 750 s, so a page shows the failure instead of retrying it |
+| 504 | Dashboard API | The back end did not finish in time (10 minutes for a household calculation on API v2, 40 s for a policy or a comparison read, 60 s for metadata) | Retry later with back-off. A household calculation has already waited 10 minutes, so a page shows the failure instead of retrying it |
 
 ## Related skills
 

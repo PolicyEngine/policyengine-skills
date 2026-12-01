@@ -204,7 +204,7 @@ The patterns:
   and country metadata. The page calls www.policyengine.org's dashboard API
   (`POST /api/household/calculate`, `POST /api/policies`, `GET /api/economy/compare`,
   `GET /api/metadata/{country}`), whose server adds PolicyEngine's credential and forwards to
-  the Public API. Always up to date; network latency. Never call the Public API
+  the Public API (API v1), or, for household calculations, submits to and polls API v2. Always up to date; network latency. Never call the Public API
   (api.policyengine.org) from the page. See policyengine-api-access for the operations,
   polling, allowed origins and errors, and policyengine-api for the household shapes.
 - **C — Custom Modal backend**: number 4 above only, not structural reforms, which go into the
