@@ -993,9 +993,12 @@ def test_no_skill_describes_the_retired_v2_alpha() -> None:
         "docs/when-to-use.md",
         "targets/claude/agents/dashboard/dashboard-planner.md",
         "targets/codex/agents/policyengine-app-v2/AGENTS.md",
+        "targets/codex/agents/policyengine-api-v2/AGENTS.md",
+        "targets/claude/agents/dashboard/dashboard-scaffold.md",
+        "scripts/functional_tags.json",
     ):
-        text = (REPO_ROOT / relative).read_text()
-        for retired in ("v2 alpha", "api-v2 alpha", "v2 adapter", "remain on v1"):
+        text = (REPO_ROOT / relative).read_text().lower()
+        for retired in ("v2 alpha", "api-v2 alpha", "v2 adapter", "remain on v1", "v2 service architecture"):
             assert retired not in text, (relative, retired)
 
 
@@ -1003,3 +1006,25 @@ def test_template_example_stops_polling_after_a_deadline() -> None:
     template = TOKEN_TEMPLATE.read_text()
     assert "time.monotonic()" in template
     assert "raise TimeoutError" in template
+
+
+# Review round 2 of D3 · 8.
+
+
+def test_template_example_gives_modal_a_timeout_past_its_deadline() -> None:
+    # Modal stops a function after 300 s by default, before a 600 s deadline.
+    template = TOKEN_TEMPLATE.read_text()
+    assert "timeout=900" in template
+
+
+def test_app_skill_names_the_api_v2_clients_in_app_src_api() -> None:
+    app_skill = (REPO_ROOT / "skills/policyengine-app/SKILL.md").read_text()
+    assert "v2UserClient.ts" in app_skill
+    assert "| `app/src/api/` | API v1 fetchers |" not in app_skill
+
+
+def test_skill_says_a_plain_null_comes_back_uncalculated() -> None:
+    # PolicyEngine/policyengine-app-v2#1613 gives back a plain value as sent.
+    text = single_spaced(skill_text())
+    assert "a plain `null` comes back uncalculated" in text
+    assert "an empty period object" in text and "an axis `period` that isn't a year" in text
