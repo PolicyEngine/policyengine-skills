@@ -15,39 +15,35 @@ presets/
 │   ├── obbba-salt-bump.yaml
 │   └── ...
 └── baselines/   # named baseline policies
-    ├── tcja-extension.yaml
+    ├── tcja-salt-cap.yaml
     └── ...
 ```
 
 Each preset is a self-contained YAML file with metadata + a reform-dict block.
+Use repository-relative paths when citing files in `notes`. Use Markdown links for paths without a file extension.
 
 ## Preset shape
 
 ```yaml
 name: arpa-ctc-restoration            # kebab-case slug used to reference it
-description: "Reinstate ARPA-era CTC ($3,600 ages 0-5, $3,000 ages 6-17, fully refundable)"
+description: "Apply ARPA CTC amounts and eligibility on the model's current-law base credit."
 country: us
 category: reform                      # reform | baseline
 parameter_families: [ctc]             # tags for KB search + related-analysis linking
-published_scores:                     # optional: what external sources have scored this shape
-  - source: JCT
-    url: "..."
-    ten_year_billion: 1100
-  - source: TPC
-    url: "..."
-    ten_year_billion: 1200
 reform_dict:
   gov.irs.credits.ctc.amount.arpa[0].amount:
     "2026-01-01.2035-12-31": 3600
   gov.irs.credits.ctc.amount.arpa[1].amount:
     "2026-01-01.2035-12-31": 3000
+  gov.irs.credits.ctc.amount.base[1].threshold:
+    "2026-01-01.2035-12-31": 18
   gov.irs.credits.ctc.phase_out.arpa.in_effect:
     "2026-01-01.2035-12-31": true
   gov.irs.credits.ctc.refundable.fully_refundable:
     "2026-01-01.2035-12-31": true
 ```
 
-For baseline presets, `category: baseline` and the `reform_dict` describes the parameter overrides that construct the baseline (e.g., tcja-extension reverts SALT + std ded + AMT to TCJA-continued values).
+For baseline presets, set `category: baseline` and list the baseline overrides in `reform_dict`. The `tcja-salt-cap` preset overrides SALT only.
 
 ## Using presets
 
@@ -56,7 +52,6 @@ For baseline presets, `category: baseline` and the `reform_dict` describes the p
 ```
 /analyze-policy preset:arpa-ctc-restoration
 /analyze-policy preset:arpa-ctc-restoration --horizon 10
-/analyze-policy preset:arpa-ctc-restoration vs baseline:tcja-extension
 ```
 
 Under the hood: `policy-text-researcher` recognizes the `preset:<name>` syntax, loads the YAML, and skips the text-extraction stage entirely (the reform-dict is already structured).
@@ -78,17 +73,21 @@ reform_dict = preset["reform_dict"]
 
 1. Copy a nearby preset file, edit values.
 2. Add a `published_scores` block if any external source has scored this shape — this is what makes Stage 5.5 corroboration turn-key.
-3. Rebuild the manifest: `uv run python scripts/build_manifest.py`. Presets show up in the dashboard `Catalog` tab.
+3. Rebuild the manifest: `uv run python scripts/build_manifest.py`.
 4. When you use the preset in an analysis, cite it in the archive frontmatter: `preset: arpa-ctc-restoration`.
 
 ## Seed presets
 
-- **`arpa-ctc-restoration`** — Full ARPA CTC ($3,600 / $3,000, refundable, no phase-out).
-- **`obbba-salt-bump`** — OBBBA's 2025 SALT cap raise ($10K → $40K joint, $500K phase-out).
+- **`arpa-ctc-restoration`** — $3,600 for ages 0–5 and $3,000 for ages 6–17, fully refundable.
+  The expansion phases down toward the model's current-law base credit, subject to the ARPA
+  phase-down cap. The ordinary CTC phase-out also applies. With ARPA totals fixed in nominal
+  dollars, the difference from the indexed base amount ($2,200 in 2026 and $2,700 in 2035)
+  narrows from $1,400 to $900 for ages 0–5 and from $800 to $300 for ages 6–17.
+- **`obbba-salt-bump`** — OBBBA's SALT cap and phase-down. The cap and threshold start at $40,000 and $500,000 in 2025 and rise annually through 2029. Separate filers use half those amounts. The $10,000 floor ($5,000 if separate) becomes the cap in 2030.
 
 ## Seed baselines
 
-- **`tcja-extension`** — TCJA continued indefinitely: SALT $10K, standard deduction reverted, AMT reverted, tax rates continued. Required for corroborating any external score that used "TCJA extension" as its baseline (CRFB, TPC most-published SALT/CTC scores use this).
+- **`tcja-salt-cap`** — SALT-only baseline for 2026–2035 with a $10,000 cap ($5,000 if separate) and no phase-down. A full TCJA extension comparison still requires standard deduction, AMT, and tax bracket overrides.
 
 ### Wanted next (not yet authored)
 

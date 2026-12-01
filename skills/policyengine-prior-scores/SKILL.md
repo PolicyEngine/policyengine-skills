@@ -33,28 +33,28 @@ those never existed. The sections below point only at things that are actually o
 
 ## Real infrastructure in this repo
 
-### Presets — named reform-dicts with published scores
+### Presets — named reform-dicts and benchmark references
 
 `presets/reforms/*.yaml` and `presets/baselines/*.yaml` are callable-by-name reform/baseline
-dicts. A preset may carry a `published_scores` block recording what external sources scored that
-exact shape — which is what makes external corroboration turn-key.
+dicts. A preset may carry a `published_scores` block with external references. Check the
+reform shape and baseline before using a reference to corroborate a result.
 
 ```bash
 python3 scripts/presets.py list                 # all presets
 python3 scripts/presets.py list --category reform --country us
-python3 scripts/presets.py show arpa-ctc-restoration   # prints the reform_dict + published_scores
+python3 scripts/presets.py show obbba-salt-bump  # prints the reform_dict and benchmark references
 ```
 
 ```python
 from scripts.presets import load_preset
-preset = load_preset("arpa-ctc-restoration")
+preset = load_preset("obbba-salt-bump")
 preset["reform_dict"]        # ready to pass as a reform
-preset["published_scores"]   # [{source: JCT, ten_year_billion: 1100, ...}, ...]
+preset.get("published_scores", [])  # reference entries, when present
 ```
 
 Presets on disk today (verify with `python3 scripts/presets.py list` — `load_preset` raises
 on names that don't exist): reforms `arpa-ctc-restoration`, `obbba-salt-bump`; baseline
-`tcja-extension`. A `pre-obbba` baseline is wanted but not yet authored. Add a preset by copying
+`tcja-salt-cap`. A `pre-obbba` baseline is wanted but not yet authored. Add a preset by copying
 a nearby file and, if any external source scored the shape, filling in `published_scores` — see
 `presets/README.md`.
 
