@@ -156,7 +156,7 @@
     {
       "id": "policyengine-api",
       "role": "apps:api",
-      "summary": "Consuming and developing the PolicyEngine APIs: v1 production endpoints, api-v2 alpha.",
+      "summary": "Consuming and developing the PolicyEngine APIs: API v1 endpoints, API v2 household calculations.",
       "scope_repos": [
         "policyengine-api",
         "policyengine-api-v2"

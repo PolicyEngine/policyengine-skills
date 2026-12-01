@@ -119,11 +119,12 @@ const metadata = await policyengine.getMetadata("uk");
   website's server submits the household and reads the calculation until it finishes, for up
   to 10 minutes. It calculates one year, so a household is refused with 400 when its values
   name several years, a period other than a year, months of it or the eternity period,
-  periods of different kinds for one variable, or a year outside 1900 to 2200, or when a
-  period's value isn't a string, a number, a boolean or null; one that names no year is
+  periods of different kinds for one variable, an empty period object, an axis `period` that
+  isn't a year, or a year outside 1900 to 2200, or when a period's value isn't a string, a
+  number, a boolean or null; one that names no year is
   calculated for the current calendar year. It adds no
   variables the household leaves out: ask for each output by naming it on its entity
-  with `null` for the year (`income_tax: { 2026: null }`). To vary an input for a chart, send
+  with `null` for the year (`income_tax: { 2026: null }`); a plain `null` comes back uncalculated. To vary an input for a chart, send
   one household with `axes` (`[[{ name: "employment_income", period: "2026", min: 0, max:
   200000, count: 41 }]]`) and its value `null`; each output comes back as a list over the
   points. Never send one calculation per point: the limit is 30 a minute.

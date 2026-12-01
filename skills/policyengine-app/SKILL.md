@@ -112,8 +112,11 @@ each sits under `/api/policyengine`, for example `/api/policyengine/us/household
   (`app/src/api/budgetWindow.ts`) — budget impact for each year of a window, which the app
   polls the same way
 
-API v2 is `policyengine-api`'s `/v2/` routes, which calculate households
-asynchronously (submit, then poll), axes included. See the policyengine-api skill for both APIs.
+API v2 is `policyengine-api`'s `/v2/` routes. The app's API v2 clients are in `app/src/api/` too
+(`v2UserClient.ts`, `v2Me.ts`, `v2Associations.ts`, `v2Invitations.ts`,
+`flagshipReportStore.ts`: `/v2/me`, `/v2/user-*`, `/v2/shared-reports`). API v2 calculates
+households asynchronously (submit, then poll), axes included. See the policyengine-api skill for
+both APIs.
 
 ## Verification discipline
 
@@ -140,7 +143,7 @@ asynchronously (submit, then poll), axes included. See the policyengine-api skil
 | `app/src/libs/publicApiRoute/allowList.ts` | Operations app.policyengine.org's own route forwards to the Public API |
 | `website/src/app/api/` | The dashboard API dashboards call (policyengine-api-access) |
 | `packages/public-api-forwarding/` | Server-side forwarding both routes use: token cache, headers, errors |
-| `app/src/api/` | API v1 fetchers |
+| `app/src/api/` | API v1 fetchers and the API v2 clients (`v2*.ts`, `flagshipReportStore.ts`) |
 | `app/src/designTokens/` | Local JS token shim (re-exported by website) |
 | `vercel.json` (root) | Legacy config — do not add new zone rewrites here |
 

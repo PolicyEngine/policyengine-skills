@@ -35,7 +35,8 @@ Modal copies only the app's own module into containers, so the image adds this o
     def public_api_tokens() -> PublicApiTokenProvider:
         return PublicApiTokenProvider(PublicApiSettings.from_environment(), shared_store=TOKEN_STORE)
 
-    @app.function(image=image, secrets=[modal.Secret.from_name("TOOL_NAME-policyengine-api")])
+    # Modal stops a function after 300 s by default; this one may wait 10 minutes.
+    @app.function(image=image, secrets=[modal.Secret.from_name("TOOL_NAME-policyengine-api")], timeout=900)
     def household(situation: dict) -> dict:
         # API v2 calculates a household asynchronously: submit it, then read the
         # calculation until it finishes. `situation` holds plain values for 2026.

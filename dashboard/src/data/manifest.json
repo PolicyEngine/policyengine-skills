@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-01T20:05:01.311609Z",
+  "generated_at": "2026-12-01T20:10:00.512314Z",
   "counts": {
     "skill": 26,
     "agent": 36,
@@ -320,7 +320,7 @@
         "policyengine-app"
       ],
       "functional_role": "apps:api",
-      "functional_summary": "Consuming and developing the PolicyEngine APIs: v1 production endpoints, api-v2 alpha.",
+      "functional_summary": "Consuming and developing the PolicyEngine APIs: API v1 endpoints, API v2 household calculations.",
       "functional_scope": [
         "policyengine-api",
         "policyengine-api-v2"
@@ -332,7 +332,7 @@
       "registry_status": "recommended",
       "registry_owner": "Frontend & product",
       "recommended_for": [
-        "Load this skill for work involving: Consuming and developing the PolicyEngine APIs: v1 production endpoints, api-v2 alpha."
+        "Load this skill for work involving: Consuming and developing the PolicyEngine APIs: API v1 endpoints, API v2 household calculations."
       ],
       "use_instead": [],
       "registry_notes": "Recommended for the listed scope.",
@@ -375,7 +375,7 @@
       "use_instead": [],
       "registry_notes": "Recommended for the listed scope.",
       "references": {},
-      "body_length": 28008
+      "body_length": 28110
     },
     {
       "id": "policyengine-app",
@@ -416,7 +416,7 @@
       ],
       "registry_notes": "A newer artifact explicitly supersedes this one. Prefer the replacement.",
       "references": {},
-      "body_length": 7824
+      "body_length": 8082
     },
     {
       "id": "policyengine-calibration-diagnostics",
@@ -2547,7 +2547,7 @@
           "deploy-dashboard"
         ]
       },
-      "body_length": 26646
+      "body_length": 26668
     },
     {
       "id": "frontend-builder",
@@ -8276,11 +8276,11 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.2017,
+      "score": 0.2157,
       "shared_terms": [
         "api",
-        "dashboard",
         "client",
+        "dashboard",
         "org",
         "household",
         "public",
@@ -8486,7 +8486,7 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.3385,
+      "score": 0.3587,
       "shared_terms": [
         "api",
         "dashboard",
@@ -8495,7 +8495,7 @@
         "public",
         "page",
         "org",
-        "pattern"
+        "modal"
       ]
     },
     {
@@ -8696,7 +8696,7 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.1626,
+      "score": 0.1658,
       "shared_terms": [
         "api",
         "app",
@@ -10040,16 +10040,16 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.2576,
+      "score": 0.2616,
       "shared_terms": [
         "dashboard",
-        "kit",
         "api",
+        "kit",
         "css",
         "basepath",
         "backend",
-        "next",
-        "modal"
+        "modal",
+        "next"
       ]
     },
     {
@@ -10943,7 +10943,7 @@
         "kind": "command",
         "id": "write-tests"
       },
-      "score": 0.3858,
+      "score": 0.3857,
       "shared_terms": [
         "test",
         "tests",
@@ -12392,16 +12392,16 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.5124,
+      "score": 0.531,
       "shared_terms": [
         "api",
-        "dashboard",
         "custom",
+        "dashboard",
         "plan",
-        "backend",
         "modal",
+        "backend",
         "pattern",
-        "data"
+        "client"
       ]
     },
     {
@@ -12539,13 +12539,13 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.2282,
+      "score": 0.233,
       "shared_terms": [
         "backend",
         "css",
-        "dashboard",
-        "custom",
         "modal",
+        "custom",
+        "dashboard",
         "app",
         "kit",
         "tsx"
@@ -12665,7 +12665,7 @@
         "kind": "command",
         "id": "write-tests"
       },
-      "score": 0.1725,
+      "score": 0.1724,
       "shared_terms": [
         "test",
         "app",
@@ -12707,7 +12707,7 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.1598,
+      "score": 0.1601,
       "shared_terms": [
         "components",
         "tsx",
@@ -12715,8 +12715,8 @@
         "kit",
         "design",
         "app",
-        "css",
-        "custom"
+        "custom",
+        "css"
       ]
     },
     {
@@ -12833,7 +12833,7 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.3181,
+      "score": 0.3301,
       "shared_terms": [
         "api",
         "client",
@@ -12841,8 +12841,8 @@
         "dashboard",
         "data",
         "components",
-        "plan",
-        "structure"
+        "structure",
+        "plan"
       ]
     },
     {
@@ -12938,7 +12938,7 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.3134,
+      "score": 0.3057,
       "shared_terms": [
         "plan",
         "dashboard",
@@ -13043,16 +13043,16 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.3301,
+      "score": 0.3309,
       "shared_terms": [
         "dashboard",
-        "plan",
         "api",
+        "plan",
         "custom",
         "data",
+        "modal",
         "costs",
-        "design",
-        "step"
+        "design"
       ]
     },
     {
@@ -13148,7 +13148,7 @@
         "kind": "agent",
         "id": "frontend-builder"
       },
-      "score": 0.2523,
+      "score": 0.251,
       "shared_terms": [
         "kit",
         "plan",
@@ -13169,7 +13169,7 @@
         "kind": "command",
         "id": "create-dashboard"
       },
-      "score": 0.2964,
+      "score": 0.2939,
       "shared_terms": [
         "dashboard",
         "plan",
@@ -13190,7 +13190,7 @@
         "kind": "command",
         "id": "create-new-component"
       },
-      "score": 0.1625,
+      "score": 0.1616,
       "shared_terms": [
         "kit",
         "dashboard",
@@ -13211,14 +13211,14 @@
         "kind": "command",
         "id": "deploy-dashboard"
       },
-      "score": 0.3119,
+      "score": 0.3252,
       "shared_terms": [
         "dashboard",
         "modal",
         "custom",
         "plan",
-        "pattern",
         "main",
+        "pattern",
         "host",
         "step"
       ]
@@ -13232,7 +13232,7 @@
         "kind": "command",
         "id": "new-tool"
       },
-      "score": 0.341,
+      "score": 0.3454,
       "shared_terms": [
         "dashboard",
         "api",
