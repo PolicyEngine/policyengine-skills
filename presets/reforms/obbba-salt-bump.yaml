@@ -16,45 +16,50 @@ published_scores:
     url: "https://www.jct.gov/publications/2025/jcx-37-25/"
     note: >-
       JCT estimated the act as enacted against present law at the time, under which the
-      $10,000 cap expired after 2025. JCT's SALT line therefore uses a different baseline
-      from the comparison of this preset against tcja-salt-cap, which continues the $10,000 cap.
+      $10,000 cap expired after 2025. For 2026–2035, this preset paired with tcja-salt-cap
+      uses a different baseline that continues the $10,000 cap. A 2025 comparison inherits
+      the model's current law because tcja-salt-cap starts in 2026.
     reform_shape_exact_match: false
+notes:
+  - >-
+    The 2027–2029 amounts are exact statutory amounts. Section 70120(b) of P.L. 119-21
+    sets each year at 101 percent of the prior year's amount and states no rounding rule.
 tags: [salt, itemized-deductions, obbba, federal]
 reform_dict:
   "gov.irs.deductions.itemized.salt_and_real_estate.cap.JOINT":
     "2025-01-01.2025-12-31": 40000
     "2026-01-01.2026-12-31": 40400
     "2027-01-01.2027-12-31": 40804
-    "2028-01-01.2028-12-31": 41212
-    "2029-01-01.2029-12-31": 41624
+    "2028-01-01.2028-12-31": 41212.04
+    "2029-01-01.2029-12-31": 41624.1604
     "2030-01-01.2035-12-31": 10000
   "gov.irs.deductions.itemized.salt_and_real_estate.cap.SINGLE":
     "2025-01-01.2025-12-31": 40000
     "2026-01-01.2026-12-31": 40400
     "2027-01-01.2027-12-31": 40804
-    "2028-01-01.2028-12-31": 41212
-    "2029-01-01.2029-12-31": 41624
+    "2028-01-01.2028-12-31": 41212.04
+    "2029-01-01.2029-12-31": 41624.1604
     "2030-01-01.2035-12-31": 10000
   "gov.irs.deductions.itemized.salt_and_real_estate.cap.HEAD_OF_HOUSEHOLD":
     "2025-01-01.2025-12-31": 40000
     "2026-01-01.2026-12-31": 40400
     "2027-01-01.2027-12-31": 40804
-    "2028-01-01.2028-12-31": 41212
-    "2029-01-01.2029-12-31": 41624
+    "2028-01-01.2028-12-31": 41212.04
+    "2029-01-01.2029-12-31": 41624.1604
     "2030-01-01.2035-12-31": 10000
   "gov.irs.deductions.itemized.salt_and_real_estate.cap.SURVIVING_SPOUSE":
     "2025-01-01.2025-12-31": 40000
     "2026-01-01.2026-12-31": 40400
     "2027-01-01.2027-12-31": 40804
-    "2028-01-01.2028-12-31": 41212
-    "2029-01-01.2029-12-31": 41624
+    "2028-01-01.2028-12-31": 41212.04
+    "2029-01-01.2029-12-31": 41624.1604
     "2030-01-01.2035-12-31": 10000
   "gov.irs.deductions.itemized.salt_and_real_estate.cap.SEPARATE":
     "2025-01-01.2025-12-31": 20000
     "2026-01-01.2026-12-31": 20200
     "2027-01-01.2027-12-31": 20402
-    "2028-01-01.2028-12-31": 20606
-    "2029-01-01.2029-12-31": 20812
+    "2028-01-01.2028-12-31": 20606.02
+    "2029-01-01.2029-12-31": 20812.0802
     "2030-01-01.2035-12-31": 5000
   "gov.irs.deductions.itemized.salt_and_real_estate.phase_out.in_effect":
     "2025-01-01.2029-12-31": true
@@ -63,32 +68,32 @@ reform_dict:
     "2025-01-01.2025-12-31": 500000
     "2026-01-01.2026-12-31": 505000
     "2027-01-01.2027-12-31": 510050
-    "2028-01-01.2028-12-31": 515151
-    "2029-01-01.2029-12-31": 520302
+    "2028-01-01.2028-12-31": 515150.5
+    "2029-01-01.2029-12-31": 520302.005
   "gov.irs.deductions.itemized.salt_and_real_estate.phase_out.threshold.SINGLE":
     "2025-01-01.2025-12-31": 500000
     "2026-01-01.2026-12-31": 505000
     "2027-01-01.2027-12-31": 510050
-    "2028-01-01.2028-12-31": 515151
-    "2029-01-01.2029-12-31": 520302
+    "2028-01-01.2028-12-31": 515150.5
+    "2029-01-01.2029-12-31": 520302.005
   "gov.irs.deductions.itemized.salt_and_real_estate.phase_out.threshold.HEAD_OF_HOUSEHOLD":
     "2025-01-01.2025-12-31": 500000
     "2026-01-01.2026-12-31": 505000
     "2027-01-01.2027-12-31": 510050
-    "2028-01-01.2028-12-31": 515151
-    "2029-01-01.2029-12-31": 520302
+    "2028-01-01.2028-12-31": 515150.5
+    "2029-01-01.2029-12-31": 520302.005
   "gov.irs.deductions.itemized.salt_and_real_estate.phase_out.threshold.SURVIVING_SPOUSE":
     "2025-01-01.2025-12-31": 500000
     "2026-01-01.2026-12-31": 505000
     "2027-01-01.2027-12-31": 510050
-    "2028-01-01.2028-12-31": 515151
-    "2029-01-01.2029-12-31": 520302
+    "2028-01-01.2028-12-31": 515150.5
+    "2029-01-01.2029-12-31": 520302.005
   "gov.irs.deductions.itemized.salt_and_real_estate.phase_out.threshold.SEPARATE":
     "2025-01-01.2025-12-31": 250000
     "2026-01-01.2026-12-31": 252500
     "2027-01-01.2027-12-31": 255025
-    "2028-01-01.2028-12-31": 257575
-    "2029-01-01.2029-12-31": 260151
+    "2028-01-01.2028-12-31": 257575.25
+    "2029-01-01.2029-12-31": 260151.0025
   "gov.irs.deductions.itemized.salt_and_real_estate.phase_out.rate":
     "2025-01-01.2029-12-31": 0.30
   "gov.irs.deductions.itemized.salt_and_real_estate.phase_out.separate_fraction":

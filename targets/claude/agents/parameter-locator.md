@@ -264,12 +264,12 @@ The `[N]` index always corresponds to the YAML's `brackets:` list order. **Verif
     "gov.irs.credits.ctc.amount.arpa[1].amount": {"2026-01-01.2035-12-31": 3000},
     "gov.irs.credits.ctc.refundable.fully_refundable": {"2026-01-01.2035-12-31": true},
     "gov.irs.credits.ctc.phase_out.arpa.in_effect": {"2026-01-01.2035-12-31": true},
-    "gov.irs.credits.ctc.refundable.individual_max": {"2026-01-01.2035-12-31": 99999}
+    "gov.irs.credits.ctc.amount.base[1].threshold": {"2026-01-01.2035-12-31": 18}
   }
 }
 ```
 
-Without the `phase_out.arpa.in_effect` switch, the formula reads `base.yaml` amounts even though the reform changed `arpa.yaml`. Without `fully_refundable: true`, the standard refundability cap and earnings phase-in still apply. **Always check the formula file** (`policyengine_us/variables/gov/irs/credits/ctc/ctc.py` or equivalent) to find which switches gate the parameter family. The locator's output must include every switch the formula reads, or the microsim returns plausible-but-wrong numbers.
+Without the `phase_out.arpa.in_effect` switch, the formula reads `base.yaml` amounts even though the reform changed `arpa.yaml`. The upper age threshold of 18 extends ARPA CTC eligibility through age 17. Full refundability bypasses both the earnings phase-in and the individual refundable cap. **Always check the formula file** (`policyengine_us/variables/gov/irs/credits/ctc/ctc.py` or equivalent) to find which switches gate the parameter family. The locator's output must include every switch the formula reads, or the microsim returns plausible-but-wrong numbers.
 
 **Verification step:** before declaring the reform-snippet complete, do a sanity check — search the formula file for any `in_effect`, `if_year`, or similar conditional that controls whether the parametric value is read. Cite the switch path and which line of the formula reads it.
 

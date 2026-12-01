@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-01T07:57:03.868973Z",
+  "generated_at": "2026-12-01T15:11:29.800628Z",
   "counts": {
     "skill": 26,
     "agent": 36,
@@ -2814,7 +2814,7 @@
           "policyengine-us"
         ]
       },
-      "body_length": 17777
+      "body_length": 17838
     },
     {
       "id": "policy-text-researcher",
