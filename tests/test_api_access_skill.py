@@ -1028,3 +1028,18 @@ def test_skill_says_a_plain_null_comes_back_uncalculated() -> None:
     text = single_spaced(skill_text())
     assert "a plain `null` comes back uncalculated" in text
     assert "an empty period object" in text and "an axis `period` that isn't a year" in text
+
+
+# Review round 3 of D3 · 8.
+
+
+def test_app_skill_names_every_kind_of_api_v2_client() -> None:
+    app_skill = (REPO_ROOT / "skills/policyengine-app/SKILL.md").read_text()
+    for client_files in ("`v2*.ts`", "`flagship*Store.ts`", "`reformStore.ts`"):
+        assert app_skill.count(client_files) == 2, client_files
+
+
+def test_scaffold_structure_applies_to_every_data_pattern() -> None:
+    scaffold = (REPO_ROOT / "targets/claude/agents/dashboard/dashboard-scaffold.md").read_text()
+    assert "#### For patterns with an API client" not in scaffold
+    assert "# API stub client" not in scaffold
