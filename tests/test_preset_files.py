@@ -18,12 +18,13 @@ PRESETS = [
 ]
 DATE_RANGE = re.compile(r"([0-9]{4}-[0-9]{2}-[0-9]{2})\.([0-9]{4}-[0-9]{2}-[0-9]{2})")
 NOTE_REFERENCE = re.compile(
-    r"""\[[^\]\n]*\]\([ \t]*(?:<(?P<angle_target>[^<>\n]+)>|(?P<target>[^\s<>()]+))"""
+    r"""\[[^\]\n]*\]\([ \t]*(?:<(?P<angle_target>[^<>\n]+)>"""
+    r"""|(?P<target>(?:[^\s<>()]|\([^\s<>()]*\))+))"""
     r"""(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\)))?[ \t]*\)"""
     r"|[a-zA-Z][a-zA-Z0-9+.-]*://[^\s`<>)]+"
     r"|(?<![\w./@:-])(?P<plain_path>(?:\./)?(?:[\w.-]+/)*[\w.-]+\.[a-zA-Z][\w-]*)"
 )
-DOTTED_INITIALS = re.compile(r"(?:[a-zA-Z]\.)+[a-zA-Z]")
+DOTTED_INITIALS = re.compile(r"(?:[a-zA-Z]{1,2}\.)+[a-zA-Z]")
 
 
 class PresetLoader(yaml.SafeLoader):
@@ -52,7 +53,11 @@ def test_preset_name_and_category(preset_file):
 
 def test_preset_periods(preset_file):
     _, preset = preset_file
-    for parameter, values in preset["reform_dict"].items():
+    reform_dict = preset["reform_dict"]
+    assert isinstance(reform_dict, dict) and reform_dict, (
+        "reform_dict must be a nonempty parameter-to-period mapping"
+    )
+    for parameter, values in reform_dict.items():
         assert isinstance(values, dict) and values, (
             f"{parameter}: expected a nonempty period-to-value mapping"
         )
@@ -74,16 +79,19 @@ def note_file_references(note):
             url = urlsplit(target)
             if not url.scheme and not url.netloc and url.path:
                 yield unquote(url.path)
-        elif (path := match["plain_path"]) and not DOTTED_INITIALS.fullmatch(path):
-            yield path
+        elif path := match["plain_path"]:
+            abbreviation = note.startswith(".", match.end()) and DOTTED_INITIALS.fullmatch(path)
+            if not abbreviation:
+                yield path
 
 
 @pytest.mark.parametrize(
     ("note", "references"),
     [
-        ("See U.S. law, e.g. P.L. 119-21.", []),
-        ("See docs/report.md and README.md.", ["docs/report.md", "README.md"]),
+        ("See U.S. law, e.g. P.L. 119-21, and the Ph.D. research.", []),
+        ("See docs/report.md, README.md, and `a.c`.", ["docs/report.md", "README.md", "a.c"]),
         ('[report](docs/missing-file "Report")', ["docs/missing-file"]),
+        ('[report](docs/report(draft) "Report")', ["docs/report(draft)"]),
         ("[report](<docs/report draft.md#intro>)", ["docs/report draft.md"]),
         ("[file](https://example.org/report.md) and [intro](#intro)", []),
     ],

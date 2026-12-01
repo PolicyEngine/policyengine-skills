@@ -85,7 +85,7 @@ reform_dict = preset["reform_dict"]
 
 ## Seed presets
 
-- **`arpa-ctc-restoration`** — $3,600 for ages 0–5 and $3,000 for ages 6–17, fully refundable. The ARPA expansion phase-out and ordinary CTC phase-out both apply.
+- **`arpa-ctc-restoration`** — $3,600 for ages 0–5 and $3,000 for ages 6–17, fully refundable. The ARPA expansion phases down to the model's current-law base credit, and the ordinary CTC phase-out also applies. The listed benchmark matches have not been verified against this baseline.
 - **`obbba-salt-bump`** — OBBBA's SALT cap and phase-down. The cap and threshold start at $40,000 and $500,000 in 2025 and rise annually through 2029. Separate filers use half those amounts. The $10,000 floor ($5,000 if separate) becomes the cap in 2030.
 
 ## Seed baselines

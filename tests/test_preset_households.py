@@ -45,7 +45,11 @@ def separate_salt_reform():
     baseline = Reform.from_dict(
         {
             f"{salt}.cap.SEPARATE": {period: 25_000},
-            f"{salt}.phase_out.in_effect": {period: False},
+            f"{salt}.phase_out.in_effect": {
+                "2026-01-01.2029-12-31": False,
+                "2030-01-01.2030-12-31": True,
+            },
+            f"{salt}.phase_out.rate": {period: 0.40},
             f"{salt}.phase_out.threshold.SEPARATE": {period: 300_000},
             f"{salt}.phase_out.separate_fraction": {period: 1.0},
             f"{salt}.phase_out.floor.applies": {period: False},
