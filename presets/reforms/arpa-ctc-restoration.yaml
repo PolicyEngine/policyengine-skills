@@ -1,10 +1,10 @@
 name: arpa-ctc-restoration
 description: >-
   Apply the ARPA Child Tax Credit amounts of $3,600 for ages 0–5 and $3,000 for ages 6–17,
-  with full refundability and no earnings phase-in. The ARPA expansion phases down to the
-  model's current-law base credit. With ARPA totals fixed in nominal dollars, the difference
-  from the indexed base amount ($2,200 in 2026 and $2,700 in 2035) narrows from $1,400 to
-  $900 for ages 0–5 and from $800 to $300 for ages 6–17.
+  with full refundability and no earnings phase-in. The expansion phases down toward the
+  model's current-law base credit, subject to the ARPA phase-down cap. With ARPA totals fixed
+  in nominal dollars, the difference from the indexed base amount ($2,200 in 2026 and $2,700
+  in 2035) narrows from $1,400 to $900 for ages 0–5 and from $800 to $300 for ages 6–17.
 country: us
 category: reform
 parameter_families: [ctc, refundability]
