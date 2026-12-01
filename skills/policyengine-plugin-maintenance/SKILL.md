@@ -122,6 +122,11 @@ rm -rf ~/.claude/plugins/cache/policyengine-claude
 To publish for everyone: open a PR to `policyengine-skills` main; on merge, the sync workflow
 pushes the wrapper to `policyengine-claude`; users clear their cache and restart to pick it up.
 
+Codex reads skills through symlinks in `~/.codex/skills` (or `$CODEX_HOME/skills` when
+`CODEX_HOME` is set). Fast-forward the linked checkout. Rerun `scripts/install_codex.sh` when
+skills are added or renamed. Codex detects changes automatically. Restart it if the update
+does not appear.
+
 ## Updating examples (e.g. annual year bump)
 
 Because examples are executable and CI-checked, update them by editing and re-running, not by

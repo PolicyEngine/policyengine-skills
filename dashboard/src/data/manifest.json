@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T19:11:28.376992Z",
+  "generated_at": "2026-12-01T07:22:19.077776Z",
   "counts": {
     "skill": 26,
     "agent": 36,
@@ -419,7 +419,7 @@
       ],
       "registry_notes": "A newer artifact explicitly supersedes this one. Prefer the replacement.",
       "references": {},
-      "body_length": 8065
+      "body_length": 8146
     },
     {
       "id": "policyengine-calibration-diagnostics",
@@ -915,7 +915,7 @@
       "use_instead": [],
       "registry_notes": "Recommended for the listed scope.",
       "references": {},
-      "body_length": 6973
+      "body_length": 7263
     },
     {
       "id": "policyengine-prior-scores",
@@ -1069,7 +1069,7 @@
       "use_instead": [],
       "registry_notes": "Recommended for the listed scope.",
       "references": {},
-      "body_length": 11295
+      "body_length": 23229
     },
     {
       "id": "policyengine-tools",
@@ -1118,7 +1118,7 @@
       "use_instead": [],
       "registry_notes": "Recommended for the listed scope.",
       "references": {},
-      "body_length": 19807
+      "body_length": 19947
     },
     {
       "id": "policyengine-uk",
@@ -1585,7 +1585,7 @@
           "policyengine-model-development"
         ]
       },
-      "body_length": 10442
+      "body_length": 10692
     },
     {
       "id": "document-collector",
@@ -1876,8 +1876,6 @@
         "country-models"
       ],
       "target_repos": [
-        "policyengine-core",
-        "linecheck",
         "policyengine-us"
       ],
       "functional_role": "orchestrate:pr-pusher",
@@ -1906,7 +1904,7 @@
           "policyengine-standards"
         ]
       },
-      "body_length": 8403
+      "body_length": 9028
     },
     {
       "id": "program-reviewer",
@@ -3595,7 +3593,7 @@
       "id": "create-pr",
       "kind": "command",
       "name": "create-pr",
-      "description": "Create PR as draft, wait for CI to pass, then mark ready for review (solves the \"I'll check back later\" problem)",
+      "description": "Create a draft PR, wait for CI within a budget, and mark it ready after checks pass and GitHub reports it mergeable",
       "category": "command",
       "path": "targets/claude/commands/create-pr.md",
       "tools": [],
@@ -3614,7 +3612,7 @@
         "policyengine-us"
       ],
       "functional_role": "workflow:create-pr",
-      "functional_summary": "Creates draft PR, polls CI to completion, marks ready on success or auto-triggers /fix-pr on failure.",
+      "functional_summary": "Create a draft PR, verify required CI results for the current candidate before marking ready, and hand failed checks to the fix workflow.",
       "functional_scope": [
         "all"
       ],
@@ -3622,7 +3620,7 @@
       "registry_status": "recommended",
       "registry_owner": "PolicyEngine",
       "recommended_for": [
-        "Use this command when you need to creates draft PR, polls CI to completion, marks ready on success or auto-triggers /fix-pr on failure."
+        "Use this command when you need to create a draft PR, verify required CI results for the current candidate before marking ready, and hand failed checks to the fix workflow."
       ],
       "use_instead": [],
       "registry_notes": "Recommended for the listed scope.",
@@ -3632,6 +3630,7 @@
           "fix-pr",
           "policyengine-api",
           "policyengine-app",
+          "policyengine-standards",
           "policyengine-uk",
           "policyengine-us",
           "review-program"
@@ -3640,7 +3639,7 @@
           "create-pr"
         ]
       },
-      "body_length": 9186
+      "body_length": 5933
     },
     {
       "id": "deploy-dashboard",
@@ -4829,6 +4828,12 @@
       "source": "create-pr",
       "target_kind": "skill",
       "target": "policyengine-app"
+    },
+    {
+      "source_kind": "command",
+      "source": "create-pr",
+      "target_kind": "skill",
+      "target": "policyengine-standards"
     },
     {
       "source_kind": "command",
@@ -7481,7 +7486,7 @@
         "kind": "skill",
         "id": "fix-pr"
       },
-      "score": 0.5022,
+      "score": 0.501,
       "shared_terms": [
         "review",
         "claude",
@@ -7502,7 +7507,7 @@
         "kind": "skill",
         "id": "policyengine-plugin-maintenance"
       },
-      "score": 0.187,
+      "score": 0.1849,
       "shared_terms": [
         "claude",
         "codex",
@@ -7523,7 +7528,7 @@
         "kind": "skill",
         "id": "review-program"
       },
-      "score": 0.5891,
+      "score": 0.5885,
       "shared_terms": [
         "review",
         "canonical",
@@ -7544,7 +7549,7 @@
         "kind": "agent",
         "id": "ci-fixer"
       },
-      "score": 0.2158,
+      "score": 0.2069,
       "shared_terms": [
         "review",
         "contract",
@@ -7553,7 +7558,7 @@
         "tests",
         "fix",
         "run",
-        "implementation"
+        "scope"
       ]
     },
     {
@@ -7565,7 +7570,7 @@
         "kind": "agent",
         "id": "edge-case-generator"
       },
-      "score": 0.1706,
+      "score": 0.171,
       "shared_terms": [
         "tests",
         "review",
@@ -7586,7 +7591,7 @@
         "kind": "agent",
         "id": "implementation-validator"
       },
-      "score": 0.2535,
+      "score": 0.2545,
       "shared_terms": [
         "review",
         "fix",
@@ -7607,7 +7612,7 @@
         "kind": "agent",
         "id": "model-worker"
       },
-      "score": 0.3504,
+      "score": 0.3499,
       "shared_terms": [
         "encode",
         "coordinator",
@@ -7628,16 +7633,16 @@
         "kind": "agent",
         "id": "pr-pusher"
       },
-      "score": 0.2275,
+      "score": 0.2386,
       "shared_terms": [
         "review",
         "push",
+        "approved",
         "contract",
         "tests",
         "encode",
-        "draft",
         "commit",
-        "approved"
+        "draft"
       ]
     },
     {
@@ -7649,7 +7654,7 @@
         "kind": "agent",
         "id": "program-reviewer"
       },
-      "score": 0.2149,
+      "score": 0.2158,
       "shared_terms": [
         "review",
         "program",
@@ -7670,15 +7675,15 @@
         "kind": "agent",
         "id": "review-worker"
       },
-      "score": 0.3605,
+      "score": 0.3616,
       "shared_terms": [
         "review",
         "canonical",
-        "delegation",
         "program",
+        "delegation",
         "coordinator",
-        "source",
         "completion",
+        "source",
         "independent"
       ]
     },
@@ -7691,7 +7696,7 @@
         "kind": "agent",
         "id": "test-creator"
       },
-      "score": 0.181,
+      "score": 0.1813,
       "shared_terms": [
         "tests",
         "test",
@@ -7712,7 +7717,7 @@
         "kind": "command",
         "id": "backdate-program"
       },
-      "score": 0.2127,
+      "score": 0.2138,
       "shared_terms": [
         "program",
         "review",
@@ -7733,7 +7738,7 @@
         "kind": "command",
         "id": "write-tests"
       },
-      "score": 0.1656,
+      "score": 0.1655,
       "shared_terms": [
         "tests",
         "test",
@@ -7754,7 +7759,7 @@
         "kind": "skill",
         "id": "policyengine-plugin-maintenance"
       },
-      "score": 0.1815,
+      "score": 0.1797,
       "shared_terms": [
         "claude",
         "codex",
@@ -7775,15 +7780,15 @@
         "kind": "skill",
         "id": "review-program"
       },
-      "score": 0.5684,
+      "score": 0.5678,
       "shared_terms": [
         "review",
         "canonical",
         "workflow",
         "roles",
         "claude",
-        "codex",
         "subagent",
+        "codex",
         "launcher"
       ]
     },
@@ -7796,7 +7801,7 @@
         "kind": "agent",
         "id": "ci-fixer"
       },
-      "score": 0.2231,
+      "score": 0.2201,
       "shared_terms": [
         "fix",
         "failures",
@@ -7804,7 +7809,7 @@
         "workflow",
         "review",
         "worktree",
-        "root",
+        "local",
         "fixes"
       ]
     },
@@ -7825,8 +7830,8 @@
         "mode",
         "role",
         "code",
-        "only",
-        "verification"
+        "verification",
+        "only"
       ]
     },
     {
@@ -7838,7 +7843,7 @@
         "kind": "agent",
         "id": "model-worker"
       },
-      "score": 0.1591,
+      "score": 0.1587,
       "shared_terms": [
         "role",
         "canonical",
@@ -7859,16 +7864,16 @@
         "kind": "agent",
         "id": "pr-pusher"
       },
-      "score": 0.1828,
+      "score": 0.1974,
       "shared_terms": [
         "fix",
         "review",
         "push",
         "workflow",
+        "edits",
         "pusher",
-        "files",
-        "local",
-        "never"
+        "authorized",
+        "local"
       ]
     },
     {
@@ -7880,7 +7885,7 @@
         "kind": "agent",
         "id": "review-worker"
       },
-      "score": 0.2987,
+      "score": 0.2985,
       "shared_terms": [
         "review",
         "canonical",
@@ -7901,7 +7906,7 @@
         "kind": "command",
         "id": "backdate-program"
       },
-      "score": 0.1891,
+      "score": 0.1895,
       "shared_terms": [
         "review",
         "files",
@@ -7922,7 +7927,7 @@
         "kind": "skill",
         "id": "policyengine-api"
       },
-      "score": 0.2225,
+      "score": 0.2226,
       "shared_terms": [
         "household",
         "api",
@@ -7964,7 +7969,7 @@
         "kind": "skill",
         "id": "policyengine-model-development"
       },
-      "score": 0.1722,
+      "score": 0.1725,
       "shared_terms": [
         "household",
         "model",
@@ -7985,7 +7990,7 @@
         "kind": "skill",
         "id": "policyengine-uk"
       },
-      "score": 0.4067,
+      "score": 0.407,
       "shared_terms": [
         "household",
         "unit",
@@ -8006,15 +8011,15 @@
         "kind": "skill",
         "id": "policyengine-us"
       },
-      "score": 0.3316,
+      "score": 0.3318,
       "shared_terms": [
         "unit",
         "tax",
         "household",
         "income",
         "poverty",
-        "eitc",
         "model",
+        "eitc",
         "snap"
       ]
     },
@@ -8048,7 +8053,7 @@
         "kind": "agent",
         "id": "calibration-diagnostics"
       },
-      "score": 0.1507,
+      "score": 0.1506,
       "shared_terms": [
         "state",
         "microcosm",
@@ -8090,7 +8095,7 @@
         "kind": "agent",
         "id": "microsim-runner"
       },
-      "score": 0.2338,
+      "score": 0.234,
       "shared_terms": [
         "dataset",
         "runs",
@@ -8111,7 +8116,7 @@
         "kind": "agent",
         "id": "parameter-locator"
       },
-      "score": 0.1886,
+      "score": 0.1892,
       "shared_terms": [
         "tax",
         "income",
@@ -8153,7 +8158,7 @@
         "kind": "command",
         "id": "household-calc"
       },
-      "score": 0.259,
+      "score": 0.2589,
       "shared_terms": [
         "household",
         "microsimulation",
@@ -8174,7 +8179,7 @@
         "kind": "skill",
         "id": "policyengine-api-access"
       },
-      "score": 0.5693,
+      "score": 0.5694,
       "shared_terms": [
         "api",
         "client",
@@ -8195,7 +8200,7 @@
         "kind": "skill",
         "id": "policyengine-app"
       },
-      "score": 0.161,
+      "score": 0.1604,
       "shared_terms": [
         "api",
         "server",
@@ -8216,7 +8221,7 @@
         "kind": "agent",
         "id": "backend-builder"
       },
-      "score": 0.3216,
+      "score": 0.3217,
       "shared_terms": [
         "api",
         "public",
@@ -8237,7 +8242,7 @@
         "kind": "agent",
         "id": "dashboard-integrator"
       },
-      "score": 0.3624,
+      "score": 0.3627,
       "shared_terms": [
         "api",
         "household",
@@ -8258,7 +8263,7 @@
         "kind": "agent",
         "id": "dashboard-planner"
       },
-      "score": 0.1769,
+      "score": 0.177,
       "shared_terms": [
         "api",
         "dashboard",
@@ -8279,7 +8284,7 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.2006,
+      "score": 0.2009,
       "shared_terms": [
         "api",
         "client",
@@ -8300,7 +8305,7 @@
         "kind": "agent",
         "id": "microsim-runner"
       },
-      "score": 0.357,
+      "score": 0.3571,
       "shared_terms": [
         "api",
         "country",
@@ -8308,8 +8313,8 @@
         "region",
         "baseline",
         "org",
-        "dataset",
-        "version"
+        "version",
+        "dataset"
       ]
     },
     {
@@ -8321,15 +8326,15 @@
         "kind": "command",
         "id": "analyze-policy"
       },
-      "score": 0.2033,
+      "score": 0.202,
       "shared_terms": [
         "api",
         "window",
         "economy",
         "year",
         "years",
-        "budget",
         "endpoint",
+        "budget",
         "server"
       ]
     },
@@ -8363,7 +8368,7 @@
         "kind": "command",
         "id": "new-tool"
       },
-      "score": 0.2174,
+      "score": 0.2171,
       "shared_terms": [
         "api",
         "window",
@@ -8384,7 +8389,7 @@
         "kind": "skill",
         "id": "policyengine-app"
       },
-      "score": 0.2334,
+      "score": 0.2335,
       "shared_terms": [
         "api",
         "app",
@@ -8405,7 +8410,7 @@
         "kind": "skill",
         "id": "policyengine-tools"
       },
-      "score": 0.2208,
+      "score": 0.2217,
       "shared_terms": [
         "api",
         "org",
@@ -8426,7 +8431,7 @@
         "kind": "agent",
         "id": "backend-builder"
       },
-      "score": 0.4842,
+      "score": 0.4847,
       "shared_terms": [
         "api",
         "dashboard",
@@ -8447,7 +8452,7 @@
         "kind": "agent",
         "id": "dashboard-integrator"
       },
-      "score": 0.4205,
+      "score": 0.4207,
       "shared_terms": [
         "api",
         "client",
@@ -8468,7 +8473,7 @@
         "kind": "agent",
         "id": "dashboard-planner"
       },
-      "score": 0.2457,
+      "score": 0.2458,
       "shared_terms": [
         "dashboard",
         "api",
@@ -8489,7 +8494,7 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.3388,
+      "score": 0.3393,
       "shared_terms": [
         "api",
         "dashboard",
@@ -8510,7 +8515,7 @@
         "kind": "agent",
         "id": "microsim-runner"
       },
-      "score": 0.1923,
+      "score": 0.1917,
       "shared_terms": [
         "api",
         "org",
@@ -8518,8 +8523,8 @@
         "runs",
         "local",
         "economy",
-        "call",
-        "run"
+        "run",
+        "url"
       ]
     },
     {
@@ -8531,7 +8536,7 @@
         "kind": "command",
         "id": "create-dashboard"
       },
-      "score": 0.2095,
+      "score": 0.2096,
       "shared_terms": [
         "dashboard",
         "page",
@@ -8552,7 +8557,7 @@
         "kind": "command",
         "id": "deploy-dashboard"
       },
-      "score": 0.1792,
+      "score": 0.1801,
       "shared_terms": [
         "dashboard",
         "modal",
@@ -8573,7 +8578,7 @@
         "kind": "command",
         "id": "new-tool"
       },
-      "score": 0.2955,
+      "score": 0.2959,
       "shared_terms": [
         "api",
         "dashboard",
@@ -8594,7 +8599,7 @@
         "kind": "skill",
         "id": "policyengine-design"
       },
-      "score": 0.1665,
+      "score": 0.167,
       "shared_terms": [
         "app",
         "tailwindcss",
@@ -8615,14 +8620,14 @@
         "kind": "skill",
         "id": "policyengine-tools"
       },
-      "score": 0.4744,
+      "score": 0.4756,
       "shared_terms": [
         "app",
         "next",
         "bun",
         "vite",
-        "multizone",
         "host",
+        "multizone",
         "router",
         "vercel"
       ]
@@ -8636,7 +8641,7 @@
         "kind": "agent",
         "id": "multizone-validator"
       },
-      "score": 0.2272,
+      "score": 0.2281,
       "shared_terms": [
         "app",
         "host",
@@ -8657,7 +8662,7 @@
         "kind": "agent",
         "id": "dashboard-architecture-validator"
       },
-      "score": 0.2833,
+      "score": 0.2852,
       "shared_terms": [
         "app",
         "router",
@@ -8678,7 +8683,7 @@
         "kind": "agent",
         "id": "dashboard-design-validator"
       },
-      "score": 0.1636,
+      "score": 0.1642,
       "shared_terms": [
         "app",
         "tsx",
@@ -8699,7 +8704,7 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.1627,
+      "score": 0.163,
       "shared_terms": [
         "api",
         "app",
@@ -8720,7 +8725,7 @@
         "kind": "agent",
         "id": "frontend-builder"
       },
-      "score": 0.2619,
+      "score": 0.2643,
       "shared_terms": [
         "app",
         "kit",
@@ -8741,7 +8746,7 @@
         "kind": "command",
         "id": "audit-multizone"
       },
-      "score": 0.2423,
+      "score": 0.2442,
       "shared_terms": [
         "app",
         "host",
@@ -8762,7 +8767,7 @@
         "kind": "command",
         "id": "create-new-component"
       },
-      "score": 0.2531,
+      "score": 0.2551,
       "shared_terms": [
         "app",
         "component",
@@ -8783,7 +8788,7 @@
         "kind": "command",
         "id": "deploy-dashboard"
       },
-      "score": 0.2339,
+      "score": 0.2357,
       "shared_terms": [
         "app",
         "host",
@@ -8804,7 +8809,7 @@
         "kind": "command",
         "id": "new-tool"
       },
-      "score": 0.2834,
+      "score": 0.2849,
       "shared_terms": [
         "app",
         "calculator",
@@ -8846,7 +8851,7 @@
         "kind": "agent",
         "id": "calibration-diagnostics"
       },
-      "score": 0.5199,
+      "score": 0.5198,
       "shared_terms": [
         "calibration",
         "microcosm",
@@ -8888,7 +8893,7 @@
         "kind": "skill",
         "id": "policyengine-uk"
       },
-      "score": 0.2762,
+      "score": 0.2764,
       "shared_terms": [
         "household",
         "canada",
@@ -8909,7 +8914,7 @@
         "kind": "skill",
         "id": "policyengine-us"
       },
-      "score": 0.1801,
+      "score": 0.1804,
       "shared_terms": [
         "tax",
         "household",
@@ -8930,7 +8935,7 @@
         "kind": "skill",
         "id": "policyengine-user-guide"
       },
-      "score": 0.1619,
+      "score": 0.1617,
       "shared_terms": [
         "household",
         "income",
@@ -8951,7 +8956,7 @@
         "kind": "command",
         "id": "household-calc"
       },
-      "score": 0.2302,
+      "score": 0.2303,
       "shared_terms": [
         "household",
         "canada",
@@ -8972,7 +8977,7 @@
         "kind": "agent",
         "id": "backend-builder"
       },
-      "score": 0.1989,
+      "score": 0.1987,
       "shared_terms": [
         "modal",
         "backend",
@@ -8993,7 +8998,7 @@
         "kind": "command",
         "id": "deploy-dashboard"
       },
-      "score": 0.2352,
+      "score": 0.236,
       "shared_terms": [
         "modal",
         "deploy",
@@ -9014,7 +9019,7 @@
         "kind": "skill",
         "id": "policyengine-design"
       },
-      "score": 0.2543,
+      "score": 0.2544,
       "shared_terms": [
         "theme",
         "css",
@@ -9035,15 +9040,15 @@
         "kind": "skill",
         "id": "policyengine-research-lookup"
       },
-      "score": 0.1506,
+      "score": 0.1507,
       "shared_terms": [
         "post",
         "blog",
         "image",
         "published",
         "title",
-        "import",
         "app",
+        "import",
         "about"
       ]
     },
@@ -9064,8 +9069,8 @@
         "copy",
         "writing",
         "chart",
-        "content",
-        "make"
+        "make",
+        "content"
       ]
     },
     {
@@ -9098,7 +9103,7 @@
         "kind": "command",
         "id": "generate-content"
       },
-      "score": 0.5911,
+      "score": 0.5912,
       "shared_terms": [
         "social",
         "content",
@@ -9119,7 +9124,7 @@
         "kind": "skill",
         "id": "policyengine-uk"
       },
-      "score": 0.1518,
+      "score": 0.1516,
       "shared_terms": [
         "microcosm",
         "data",
@@ -9140,7 +9145,7 @@
         "kind": "agent",
         "id": "calibration-diagnostics"
       },
-      "score": 0.2815,
+      "score": 0.2817,
       "shared_terms": [
         "microcosm",
         "calibration",
@@ -9161,7 +9166,7 @@
         "kind": "agent",
         "id": "microsim-runner"
       },
-      "score": 0.175,
+      "score": 0.1751,
       "shared_terms": [
         "microcosm",
         "dataset",
@@ -9182,7 +9187,7 @@
         "kind": "agent",
         "id": "report-logger"
       },
-      "score": 0.1578,
+      "score": 0.1579,
       "shared_terms": [
         "microcosm",
         "data",
@@ -9203,7 +9208,7 @@
         "kind": "skill",
         "id": "policyengine-tools"
       },
-      "score": 0.3037,
+      "score": 0.3041,
       "shared_terms": [
         "css",
         "theme",
@@ -9224,7 +9229,7 @@
         "kind": "agent",
         "id": "dashboard-architecture-validator"
       },
-      "score": 0.2716,
+      "score": 0.2708,
       "shared_terms": [
         "css",
         "postcss",
@@ -9245,7 +9250,7 @@
         "kind": "agent",
         "id": "dashboard-design-validator"
       },
-      "score": 0.1565,
+      "score": 0.1555,
       "shared_terms": [
         "kit",
         "css",
@@ -9266,7 +9271,7 @@
         "kind": "agent",
         "id": "frontend-builder"
       },
-      "score": 0.3841,
+      "score": 0.3845,
       "shared_terms": [
         "kit",
         "chart",
@@ -9287,7 +9292,7 @@
         "kind": "command",
         "id": "create-new-component"
       },
-      "score": 0.2096,
+      "score": 0.21,
       "shared_terms": [
         "kit",
         "design",
@@ -9308,7 +9313,7 @@
         "kind": "command",
         "id": "new-tool"
       },
-      "score": 0.2861,
+      "score": 0.2866,
       "shared_terms": [
         "css",
         "theme",
@@ -9329,7 +9334,7 @@
         "kind": "skill",
         "id": "policyengine-uk"
       },
-      "score": 0.229,
+      "score": 0.2291,
       "shared_terms": [
         "household",
         "income",
@@ -9350,7 +9355,7 @@
         "kind": "skill",
         "id": "policyengine-us"
       },
-      "score": 0.3183,
+      "score": 0.3184,
       "shared_terms": [
         "unit",
         "tax",
@@ -9371,7 +9376,7 @@
         "kind": "command",
         "id": "household-calc"
       },
-      "score": 0.1772,
+      "score": 0.1771,
       "shared_terms": [
         "household",
         "income",
@@ -9392,7 +9397,7 @@
         "kind": "skill",
         "id": "policyengine-uk"
       },
-      "score": 0.1567,
+      "score": 0.1568,
       "shared_terms": [
         "household",
         "entity",
@@ -9453,30 +9458,9 @@
       },
       "b": {
         "kind": "agent",
-        "id": "pr-pusher"
-      },
-      "score": 0.1516,
-      "shared_terms": [
-        "changelog",
-        "tests",
-        "add",
-        "never",
-        "branch",
-        "run",
-        "repo",
-        "references"
-      ]
-    },
-    {
-      "a": {
-        "kind": "skill",
-        "id": "policyengine-model-development"
-      },
-      "b": {
-        "kind": "agent",
         "id": "structural-implementer"
       },
-      "score": 0.1514,
+      "score": 0.1515,
       "shared_terms": [
         "tests",
         "parameter",
@@ -9497,7 +9481,7 @@
         "kind": "agent",
         "id": "test-creator"
       },
-      "score": 0.3087,
+      "score": 0.3085,
       "shared_terms": [
         "tests",
         "variable",
@@ -9518,7 +9502,7 @@
         "kind": "agent",
         "id": "parameter-locator"
       },
-      "score": 0.1985,
+      "score": 0.1988,
       "shared_terms": [
         "gov",
         "parameter",
@@ -9539,7 +9523,7 @@
         "kind": "command",
         "id": "implement-structural"
       },
-      "score": 0.1846,
+      "score": 0.1847,
       "shared_terms": [
         "formula",
         "contrib",
@@ -9560,12 +9544,12 @@
         "kind": "command",
         "id": "write-tests"
       },
-      "score": 0.1763,
+      "score": 0.1774,
       "shared_terms": [
         "tests",
         "test",
-        "write",
         "pytest",
+        "write",
         "run",
         "repo",
         "conventions",
@@ -9581,15 +9565,15 @@
         "kind": "skill",
         "id": "policyengine-uk"
       },
-      "score": 0.1504,
+      "score": 0.1506,
       "shared_terms": [
         "tax",
         "unit",
         "income",
         "household",
         "poverty",
-        "person",
         "model",
+        "person",
         "year"
       ]
     },
@@ -9602,7 +9586,7 @@
         "kind": "skill",
         "id": "policyengine-us"
       },
-      "score": 0.2345,
+      "score": 0.2346,
       "shared_terms": [
         "tax",
         "unit",
@@ -9623,7 +9607,7 @@
         "kind": "command",
         "id": "audit-state-tax"
       },
-      "score": 0.186,
+      "score": 0.1859,
       "shared_terms": [
         "audit",
         "tax",
@@ -9631,8 +9615,29 @@
         "year",
         "phase",
         "state",
-        "income",
-        "check"
+        "number",
+        "income"
+      ]
+    },
+    {
+      "a": {
+        "kind": "skill",
+        "id": "policyengine-plugin-maintenance"
+      },
+      "b": {
+        "kind": "skill",
+        "id": "policyengine-standards"
+      },
+      "score": 0.1555,
+      "shared_terms": [
+        "claude",
+        "repo",
+        "venv",
+        "run",
+        "failing",
+        "pytest",
+        "changelog",
+        "build"
       ]
     },
     {
@@ -9644,7 +9649,7 @@
         "kind": "command",
         "id": "write-tests"
       },
-      "score": 0.1964,
+      "score": 0.197,
       "shared_terms": [
         "test",
         "tests",
@@ -9686,7 +9691,7 @@
         "kind": "agent",
         "id": "prior-scores-finder"
       },
-      "score": 0.4789,
+      "score": 0.4792,
       "shared_terms": [
         "prior",
         "tier",
@@ -9707,7 +9712,7 @@
         "kind": "agent",
         "id": "reform-comparator"
       },
-      "score": 0.2542,
+      "score": 0.2539,
       "shared_terms": [
         "prior",
         "anchor",
@@ -9728,7 +9733,7 @@
         "kind": "command",
         "id": "household-calc"
       },
-      "score": 0.1819,
+      "score": 0.1818,
       "shared_terms": [
         "reform",
         "preset",
@@ -9749,7 +9754,7 @@
         "kind": "command",
         "id": "prior-analysis"
       },
-      "score": 0.248,
+      "score": 0.2479,
       "shared_terms": [
         "prior",
         "scripts",
@@ -9770,7 +9775,7 @@
         "kind": "command",
         "id": "prior-scores"
       },
-      "score": 0.5999,
+      "score": 0.6006,
       "shared_terms": [
         "scorekeepers",
         "scores",
@@ -9791,7 +9796,7 @@
         "kind": "command",
         "id": "text-to-reform"
       },
-      "score": 0.2501,
+      "score": 0.2503,
       "shared_terms": [
         "reform",
         "preset",
@@ -9833,7 +9838,7 @@
         "kind": "agent",
         "id": "report-logger"
       },
-      "score": 0.1983,
+      "score": 0.1986,
       "shared_terms": [
         "posts",
         "articles",
@@ -9875,16 +9880,16 @@
         "kind": "agent",
         "id": "issue-manager"
       },
-      "score": 0.1633,
+      "score": 0.2033,
       "shared_terms": [
         "repo",
-        "number",
+        "branch",
         "create",
+        "base",
+        "url",
         "repository",
-        "draft",
-        "issue",
-        "title",
-        "never"
+        "selected",
+        "draft"
       ]
     },
     {
@@ -9896,16 +9901,16 @@
         "kind": "agent",
         "id": "pr-pusher"
       },
-      "score": 0.2888,
+      "score": 0.2265,
       "shared_terms": [
         "changelog",
         "repo",
         "draft",
         "formatting",
         "linting",
-        "towncrier",
-        "ruff",
-        "committing"
+        "committing",
+        "branch",
+        "standards"
       ]
     },
     {
@@ -9917,15 +9922,15 @@
         "kind": "agent",
         "id": "structural-implementer"
       },
-      "score": 0.1545,
+      "score": 0.1533,
       "shared_terms": [
         "draft",
-        "changelog",
         "repo",
+        "changelog",
         "venv",
-        "ready",
         "issue",
         "committing",
+        "branch",
         "body"
       ]
     },
@@ -9938,16 +9943,16 @@
         "kind": "command",
         "id": "create-pr"
       },
-      "score": 0.4049,
+      "score": 0.344,
       "shared_terms": [
-        "echo",
+        "repo",
+        "branch",
         "wait",
-        "create",
-        "checks",
         "draft",
-        "elapsed",
-        "number",
-        "poll"
+        "base",
+        "create",
+        "exit",
+        "repository"
       ]
     },
     {
@@ -9959,7 +9964,7 @@
         "kind": "agent",
         "id": "multizone-validator"
       },
-      "score": 0.4049,
+      "score": 0.4053,
       "shared_terms": [
         "zone",
         "basepath",
@@ -9980,7 +9985,7 @@
         "kind": "agent",
         "id": "backend-builder"
       },
-      "score": 0.1748,
+      "score": 0.1747,
       "shared_terms": [
         "modal",
         "backend",
@@ -9989,7 +9994,7 @@
         "public",
         "custom",
         "pattern",
-        "required"
+        "access"
       ]
     },
     {
@@ -10001,7 +10006,7 @@
         "kind": "agent",
         "id": "dashboard-architecture-validator"
       },
-      "score": 0.4279,
+      "score": 0.4272,
       "shared_terms": [
         "app",
         "postcss",
@@ -10022,7 +10027,7 @@
         "kind": "agent",
         "id": "dashboard-design-validator"
       },
-      "score": 0.1878,
+      "score": 0.1869,
       "shared_terms": [
         "kit",
         "app",
@@ -10031,7 +10036,7 @@
         "tsx",
         "design",
         "dashboard",
-        "required"
+        "config"
       ]
     },
     {
@@ -10043,7 +10048,7 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.2579,
+      "score": 0.2581,
       "shared_terms": [
         "dashboard",
         "kit",
@@ -10064,7 +10069,7 @@
         "kind": "agent",
         "id": "frontend-builder"
       },
-      "score": 0.2789,
+      "score": 0.2799,
       "shared_terms": [
         "kit",
         "app",
@@ -10085,7 +10090,7 @@
         "kind": "command",
         "id": "audit-multizone"
       },
-      "score": 0.3417,
+      "score": 0.343,
       "shared_terms": [
         "zone",
         "next",
@@ -10106,7 +10111,7 @@
         "kind": "command",
         "id": "audit-seo"
       },
-      "score": 0.1926,
+      "score": 0.193,
       "shared_terms": [
         "vercel",
         "seo",
@@ -10127,7 +10132,7 @@
         "kind": "command",
         "id": "create-new-component"
       },
-      "score": 0.2146,
+      "score": 0.2158,
       "shared_terms": [
         "kit",
         "app",
@@ -10148,7 +10153,7 @@
         "kind": "command",
         "id": "deploy-dashboard"
       },
-      "score": 0.3248,
+      "score": 0.3262,
       "shared_terms": [
         "modal",
         "host",
@@ -10169,7 +10174,7 @@
         "kind": "command",
         "id": "new-tool"
       },
-      "score": 0.3503,
+      "score": 0.3509,
       "shared_terms": [
         "kit",
         "css",
@@ -10211,7 +10216,7 @@
         "kind": "skill",
         "id": "policyengine-user-guide"
       },
-      "score": 0.2767,
+      "score": 0.2765,
       "shared_terms": [
         "household",
         "income",
@@ -10232,7 +10237,7 @@
         "kind": "agent",
         "id": "calibration-diagnostics"
       },
-      "score": 0.1526,
+      "score": 0.1525,
       "shared_terms": [
         "microcosm",
         "unit",
@@ -10274,7 +10279,7 @@
         "kind": "agent",
         "id": "parameter-locator"
       },
-      "score": 0.1872,
+      "score": 0.1876,
       "shared_terms": [
         "income",
         "tax",
@@ -10295,7 +10300,7 @@
         "kind": "command",
         "id": "household-calc"
       },
-      "score": 0.2973,
+      "score": 0.2971,
       "shared_terms": [
         "household",
         "income",
@@ -10316,7 +10321,7 @@
         "kind": "skill",
         "id": "policyengine-user-guide"
       },
-      "score": 0.2235,
+      "score": 0.2239,
       "shared_terms": [
         "household",
         "tax",
@@ -10358,7 +10363,7 @@
         "kind": "agent",
         "id": "dashboard-integrator"
       },
-      "score": 0.1736,
+      "score": 0.1735,
       "shared_terms": [
         "household",
         "unit",
@@ -10379,7 +10384,7 @@
         "kind": "agent",
         "id": "parameter-locator"
       },
-      "score": 0.3052,
+      "score": 0.3058,
       "shared_terms": [
         "tax",
         "income",
@@ -10400,7 +10405,7 @@
         "kind": "command",
         "id": "audit-state-tax"
       },
-      "score": 0.2113,
+      "score": 0.2116,
       "shared_terms": [
         "tax",
         "state",
@@ -10421,7 +10426,7 @@
         "kind": "command",
         "id": "household-calc"
       },
-      "score": 0.263,
+      "score": 0.2628,
       "shared_terms": [
         "household",
         "tax",
@@ -10463,7 +10468,7 @@
         "kind": "agent",
         "id": "parameter-locator"
       },
-      "score": 0.1893,
+      "score": 0.1895,
       "shared_terms": [
         "reform",
         "income",
@@ -10505,7 +10510,7 @@
         "kind": "command",
         "id": "household-calc"
       },
-      "score": 0.3259,
+      "score": 0.3254,
       "shared_terms": [
         "household",
         "reform",
@@ -10526,7 +10531,7 @@
         "kind": "command",
         "id": "text-to-reform"
       },
-      "score": 0.1678,
+      "score": 0.1677,
       "shared_terms": [
         "reform",
         "impact",
@@ -10547,7 +10552,7 @@
         "kind": "agent",
         "id": "content-orchestrator"
       },
-      "score": 0.1683,
+      "score": 0.1682,
       "shared_terms": [
         "social",
         "blog",
@@ -10555,8 +10560,8 @@
         "copy",
         "content",
         "post",
-        "keep",
-        "audience"
+        "audience",
+        "keep"
       ]
     },
     {
@@ -10589,7 +10594,7 @@
         "kind": "agent",
         "id": "neutrality-reviewer"
       },
-      "score": 0.2088,
+      "score": 0.209,
       "shared_terms": [
         "neutral",
         "blog",
@@ -10610,7 +10615,7 @@
         "kind": "command",
         "id": "generate-content"
       },
-      "score": 0.2226,
+      "score": 0.2227,
       "shared_terms": [
         "social",
         "blog",
@@ -10631,16 +10636,16 @@
         "kind": "agent",
         "id": "ci-fixer"
       },
-      "score": 0.2086,
+      "score": 0.197,
       "shared_terms": [
-        "root",
         "review",
-        "prefix",
+        "root",
         "workflow",
+        "prefix",
         "test",
-        "run",
         "read",
-        "local"
+        "local",
+        "run"
       ]
     },
     {
@@ -10652,12 +10657,12 @@
         "kind": "agent",
         "id": "implementation-validator"
       },
-      "score": 0.2712,
+      "score": 0.2722,
       "shared_terms": [
         "review",
         "root",
-        "read",
         "program",
+        "read",
         "prefix",
         "pdf",
         "only",
@@ -10673,7 +10678,7 @@
         "kind": "agent",
         "id": "model-worker"
       },
-      "score": 0.2498,
+      "score": 0.2499,
       "shared_terms": [
         "canonical",
         "delegation",
@@ -10692,9 +10697,30 @@
       },
       "b": {
         "kind": "agent",
+        "id": "pr-pusher"
+      },
+      "score": 0.1542,
+      "shared_terms": [
+        "review",
+        "workflow",
+        "local",
+        "only",
+        "authorized",
+        "including",
+        "contract",
+        "validation"
+      ]
+    },
+    {
+      "a": {
+        "kind": "skill",
+        "id": "review-program"
+      },
+      "b": {
+        "kind": "agent",
         "id": "program-reviewer"
       },
-      "score": 0.2112,
+      "score": 0.2121,
       "shared_terms": [
         "review",
         "program",
@@ -10715,7 +10741,7 @@
         "kind": "agent",
         "id": "review-worker"
       },
-      "score": 0.481,
+      "score": 0.483,
       "shared_terms": [
         "review",
         "canonical",
@@ -10736,7 +10762,7 @@
         "kind": "agent",
         "id": "reference-validator"
       },
-      "score": 0.1614,
+      "score": 0.1624,
       "shared_terms": [
         "pdf",
         "review",
@@ -10757,7 +10783,7 @@
         "kind": "command",
         "id": "audit-state-tax"
       },
-      "score": 0.1801,
+      "score": 0.1789,
       "shared_terms": [
         "pdf",
         "audit",
@@ -10778,7 +10804,7 @@
         "kind": "command",
         "id": "backdate-program"
       },
-      "score": 0.2542,
+      "score": 0.2558,
       "shared_terms": [
         "review",
         "program",
@@ -10799,7 +10825,7 @@
         "kind": "agent",
         "id": "edge-case-generator"
       },
-      "score": 0.1937,
+      "score": 0.194,
       "shared_terms": [
         "test",
         "tests",
@@ -10820,7 +10846,7 @@
         "kind": "agent",
         "id": "test-creator"
       },
-      "score": 0.2386,
+      "score": 0.2388,
       "shared_terms": [
         "test",
         "tests",
@@ -10841,7 +10867,7 @@
         "kind": "agent",
         "id": "dashboard-architecture-validator"
       },
-      "score": 0.1679,
+      "score": 0.168,
       "shared_terms": [
         "test",
         "app",
@@ -10862,7 +10888,7 @@
         "kind": "agent",
         "id": "dashboard-design-validator"
       },
-      "score": 0.193,
+      "score": 0.1919,
       "shared_terms": [
         "tsx",
         "components",
@@ -10883,7 +10909,7 @@
         "kind": "agent",
         "id": "dashboard-plan-validator"
       },
-      "score": 0.154,
+      "score": 0.1544,
       "shared_terms": [
         "component",
         "tsx",
@@ -10904,7 +10930,7 @@
         "kind": "agent",
         "id": "frontend-builder"
       },
-      "score": 0.2271,
+      "score": 0.2274,
       "shared_terms": [
         "component",
         "button",
@@ -10925,7 +10951,7 @@
         "kind": "command",
         "id": "create-new-component"
       },
-      "score": 0.3295,
+      "score": 0.3289,
       "shared_terms": [
         "component",
         "tsx",
@@ -10946,7 +10972,7 @@
         "kind": "command",
         "id": "write-tests"
       },
-      "score": 0.3858,
+      "score": 0.3862,
       "shared_terms": [
         "test",
         "tests",
@@ -10967,7 +10993,7 @@
         "kind": "agent",
         "id": "dashboard-plan-validator"
       },
-      "score": 0.2207,
+      "score": 0.2209,
       "shared_terms": [
         "zone",
         "path",
@@ -10988,7 +11014,7 @@
         "kind": "command",
         "id": "audit-multizone"
       },
-      "score": 0.581,
+      "score": 0.582,
       "shared_terms": [
         "zone",
         "path",
@@ -11009,7 +11035,7 @@
         "kind": "command",
         "id": "audit-seo"
       },
-      "score": 0.1934,
+      "score": 0.1939,
       "shared_terms": [
         "zone",
         "repo",
@@ -11030,7 +11056,7 @@
         "kind": "command",
         "id": "deploy-dashboard"
       },
-      "score": 0.221,
+      "score": 0.2217,
       "shared_terms": [
         "host",
         "zone",
@@ -11051,7 +11077,7 @@
         "kind": "agent",
         "id": "microsim-runner"
       },
-      "score": 0.1788,
+      "score": 0.1787,
       "shared_terms": [
         "dataset",
         "microcosm",
@@ -11072,7 +11098,7 @@
         "kind": "agent",
         "id": "model-corroborator"
       },
-      "score": 0.1686,
+      "score": 0.1684,
       "shared_terms": [
         "calibration",
         "reform",
@@ -11093,7 +11119,7 @@
         "kind": "agent",
         "id": "parameter-locator"
       },
-      "score": 0.1733,
+      "score": 0.1734,
       "shared_terms": [
         "state",
         "income",
@@ -11114,7 +11140,7 @@
         "kind": "agent",
         "id": "reform-comparator"
       },
-      "score": 0.1959,
+      "score": 0.1955,
       "shared_terms": [
         "dataset",
         "microsim",
@@ -11144,7 +11170,7 @@
         "hypothesis",
         "cost",
         "prior",
-        "default"
+        "frs"
       ]
     },
     {
@@ -11156,7 +11182,7 @@
         "kind": "command",
         "id": "generate-content"
       },
-      "score": 0.6256,
+      "score": 0.6257,
       "shared_terms": [
         "social",
         "content",
@@ -11177,13 +11203,13 @@
         "kind": "agent",
         "id": "edge-case-generator"
       },
-      "score": 0.2364,
+      "score": 0.2234,
       "shared_terms": [
         "test",
         "files",
         "case",
-        "cases",
         "tests",
+        "cases",
         "root",
         "fix",
         "read"
@@ -11198,16 +11224,37 @@
         "kind": "agent",
         "id": "implementation-validator"
       },
-      "score": 0.3474,
+      "score": 0.3257,
       "shared_terms": [
         "fix",
         "root",
         "worktree",
         "run",
-        "prefix",
         "review",
         "read",
-        "fixes"
+        "fixes",
+        "only"
+      ]
+    },
+    {
+      "a": {
+        "kind": "agent",
+        "id": "ci-fixer"
+      },
+      "b": {
+        "kind": "agent",
+        "id": "issue-manager"
+      },
+      "score": 0.16,
+      "shared_terms": [
+        "blocked",
+        "repository",
+        "worktree",
+        "git",
+        "root",
+        "branch",
+        "invoking",
+        "scope"
       ]
     },
     {
@@ -11219,7 +11266,7 @@
         "kind": "agent",
         "id": "model-worker"
       },
-      "score": 0.2054,
+      "score": 0.1953,
       "shared_terms": [
         "test",
         "root",
@@ -11227,8 +11274,8 @@
         "role",
         "contract",
         "blocked",
-        "manifest",
-        "encode"
+        "encode",
+        "owned"
       ]
     },
     {
@@ -11240,16 +11287,16 @@
         "kind": "agent",
         "id": "pr-pusher"
       },
-      "score": 0.2601,
+      "score": 0.2659,
       "shared_terms": [
         "caller",
         "fix",
         "git",
         "formatting",
-        "files",
-        "run",
-        "sources",
-        "commit"
+        "commit",
+        "contract",
+        "tests",
+        "repository"
       ]
     },
     {
@@ -11261,15 +11308,15 @@
         "kind": "agent",
         "id": "review-worker"
       },
-      "score": 0.1616,
+      "score": 0.1568,
       "shared_terms": [
         "test",
         "review",
         "blocked",
-        "root",
         "role",
+        "root",
         "read",
-        "program",
+        "workflow",
         "evidence"
       ]
     },
@@ -11282,15 +11329,15 @@
         "kind": "agent",
         "id": "test-creator"
       },
-      "score": 0.2752,
+      "score": 0.2617,
       "shared_terms": [
         "test",
         "tests",
         "files",
         "variable",
-        "cases",
         "not",
         "fix",
+        "caller",
         "aggregation"
       ]
     },
@@ -11303,37 +11350,16 @@
         "kind": "command",
         "id": "backdate-program"
       },
-      "score": 0.2753,
+      "score": 0.2501,
       "shared_terms": [
         "worktree",
         "root",
         "files",
-        "prefix",
-        "program",
         "git",
-        "read",
-        "run"
-      ]
-    },
-    {
-      "a": {
-        "kind": "agent",
-        "id": "ci-fixer"
-      },
-      "b": {
-        "kind": "command",
-        "id": "encode-reform"
-      },
-      "score": 0.1518,
-      "shared_terms": [
         "prefix",
-        "test",
-        "fixer",
-        "files",
-        "orchestrator",
-        "spec",
-        "encode",
-        "impl"
+        "read",
+        "review",
+        "run"
       ]
     },
     {
@@ -11345,7 +11371,7 @@
         "kind": "command",
         "id": "write-tests"
       },
-      "score": 0.2631,
+      "score": 0.2605,
       "shared_terms": [
         "test",
         "tests",
@@ -11366,11 +11392,11 @@
         "kind": "agent",
         "id": "program-reviewer"
       },
-      "score": 0.2312,
+      "score": 0.2315,
       "shared_terms": [
         "implementations",
-        "regulations",
         "program",
+        "regulations",
         "income",
         "government",
         "disregards",
@@ -11387,7 +11413,7 @@
         "kind": "agent",
         "id": "test-creator"
       },
-      "score": 0.162,
+      "score": 0.1616,
       "shared_terms": [
         "month",
         "months",
@@ -11408,7 +11434,7 @@
         "kind": "agent",
         "id": "reference-validator"
       },
-      "score": 0.1795,
+      "score": 0.1793,
       "shared_terms": [
         "pdf",
         "citation",
@@ -11429,7 +11455,7 @@
         "kind": "command",
         "id": "audit-state-tax"
       },
-      "score": 0.2048,
+      "score": 0.205,
       "shared_terms": [
         "pdf",
         "state",
@@ -11450,7 +11476,7 @@
         "kind": "agent",
         "id": "implementation-validator"
       },
-      "score": 0.2895,
+      "score": 0.2897,
       "shared_terms": [
         "mode",
         "review",
@@ -11471,7 +11497,7 @@
         "kind": "agent",
         "id": "program-reviewer"
       },
-      "score": 0.2224,
+      "score": 0.2226,
       "shared_terms": [
         "income",
         "tests",
@@ -11492,7 +11518,7 @@
         "kind": "agent",
         "id": "review-worker"
       },
-      "score": 0.1603,
+      "score": 0.1604,
       "shared_terms": [
         "test",
         "review",
@@ -11534,7 +11560,7 @@
         "kind": "command",
         "id": "backdate-program"
       },
-      "score": 0.1649,
+      "score": 0.1651,
       "shared_terms": [
         "files",
         "program",
@@ -11555,7 +11581,7 @@
         "kind": "command",
         "id": "write-tests"
       },
-      "score": 0.3756,
+      "score": 0.3748,
       "shared_terms": [
         "test",
         "tests",
@@ -11576,16 +11602,16 @@
         "kind": "agent",
         "id": "pr-pusher"
       },
-      "score": 0.1648,
+      "score": 0.1716,
       "shared_terms": [
         "fix",
         "review",
-        "run",
         "only",
+        "plan",
         "git",
         "issues",
         "caller",
-        "program"
+        "formatting"
       ]
     },
     {
@@ -11597,14 +11623,14 @@
         "kind": "agent",
         "id": "program-reviewer"
       },
-      "score": 0.214,
+      "score": 0.2143,
       "shared_terms": [
-        "mode",
         "program",
+        "mode",
         "review",
         "code",
-        "findings",
         "read",
+        "findings",
         "reviewer",
         "pattern"
       ]
@@ -11626,8 +11652,8 @@
         "read",
         "code",
         "root",
-        "only",
-        "verification"
+        "verification",
+        "only"
       ]
     },
     {
@@ -11639,15 +11665,15 @@
         "kind": "agent",
         "id": "test-creator"
       },
-      "score": 0.1638,
+      "score": 0.1641,
       "shared_terms": [
         "fix",
         "program",
         "test",
         "read",
         "not",
-        "findings",
         "variable",
+        "findings",
         "only"
       ]
     },
@@ -11660,7 +11686,7 @@
         "kind": "agent",
         "id": "reference-validator"
       },
-      "score": 0.1571,
+      "score": 0.1577,
       "shared_terms": [
         "reference",
         "pdf",
@@ -11681,7 +11707,7 @@
         "kind": "command",
         "id": "backdate-program"
       },
-      "score": 0.3006,
+      "score": 0.3008,
       "shared_terms": [
         "program",
         "worktree",
@@ -11702,7 +11728,7 @@
         "kind": "command",
         "id": "implement-structural"
       },
-      "score": 0.1719,
+      "score": 0.1717,
       "shared_terms": [
         "structural",
         "mode",
@@ -11723,13 +11749,13 @@
         "kind": "agent",
         "id": "pr-pusher"
       },
-      "score": 0.3155,
+      "score": 0.3109,
       "shared_terms": [
         "repo",
-        "branch",
         "push",
-        "head",
+        "branch",
         "issue",
+        "head",
         "number",
         "base",
         "repository"
@@ -11744,7 +11770,7 @@
         "kind": "agent",
         "id": "structural-implementer"
       },
-      "score": 0.1925,
+      "score": 0.193,
       "shared_terms": [
         "issue",
         "repo",
@@ -11765,7 +11791,7 @@
         "kind": "agent",
         "id": "report-logger"
       },
-      "score": 0.1978,
+      "score": 0.198,
       "shared_terms": [
         "issue",
         "repo",
@@ -11774,7 +11800,7 @@
         "has",
         "github",
         "url",
-        "git"
+        "run"
       ]
     },
     {
@@ -11786,7 +11812,7 @@
         "kind": "command",
         "id": "audit-seo"
       },
-      "score": 0.1827,
+      "score": 0.182,
       "shared_terms": [
         "url",
         "repo",
@@ -11807,7 +11833,7 @@
         "kind": "command",
         "id": "audit-state-tax"
       },
-      "score": 0.1531,
+      "score": 0.1549,
       "shared_terms": [
         "state",
         "number",
@@ -11828,16 +11854,16 @@
         "kind": "command",
         "id": "create-pr"
       },
-      "score": 0.2625,
+      "score": 0.4401,
       "shared_terms": [
-        "branch",
-        "number",
         "base",
-        "git",
-        "create",
+        "branch",
         "repo",
-        "title",
-        "head"
+        "repository",
+        "head",
+        "git",
+        "url",
+        "selected"
       ]
     },
     {
@@ -11849,7 +11875,7 @@
         "kind": "agent",
         "id": "review-worker"
       },
-      "score": 0.619,
+      "score": 0.6198,
       "shared_terms": [
         "your",
         "assigned",
@@ -11870,7 +11896,7 @@
         "kind": "agent",
         "id": "test-creator"
       },
-      "score": 0.1796,
+      "score": 0.1791,
       "shared_terms": [
         "test",
         "tests",
@@ -11891,7 +11917,7 @@
         "kind": "command",
         "id": "write-tests"
       },
-      "score": 0.1698,
+      "score": 0.1694,
       "shared_terms": [
         "test",
         "tests",
@@ -11912,12 +11938,12 @@
         "kind": "agent",
         "id": "structural-implementer"
       },
-      "score": 0.1988,
+      "score": 0.1913,
       "shared_terms": [
-        "changelog",
         "issue",
-        "draft",
         "commit",
+        "draft",
+        "changelog",
         "push",
         "tests",
         "caller",
@@ -11930,40 +11956,19 @@
         "id": "pr-pusher"
       },
       "b": {
-        "kind": "agent",
-        "id": "test-creator"
-      },
-      "score": 0.1617,
-      "shared_terms": [
-        "tests",
-        "commit",
-        "caller",
-        "pusher",
-        "files",
-        "fix",
-        "contract",
-        "create"
-      ]
-    },
-    {
-      "a": {
-        "kind": "agent",
-        "id": "pr-pusher"
-      },
-      "b": {
         "kind": "command",
         "id": "create-pr"
       },
-      "score": 0.2475,
+      "score": 0.3201,
       "shared_terms": [
         "branch",
-        "git",
-        "draft",
-        "commit",
-        "number",
-        "create",
+        "base",
         "head",
-        "base"
+        "git",
+        "repo",
+        "draft",
+        "repository",
+        "push"
       ]
     },
     {
@@ -11975,7 +11980,7 @@
         "kind": "agent",
         "id": "review-worker"
       },
-      "score": 0.2217,
+      "score": 0.2221,
       "shared_terms": [
         "review",
         "program",
@@ -11996,7 +12001,7 @@
         "kind": "agent",
         "id": "rules-engineer"
       },
-      "score": 0.1826,
+      "score": 0.1833,
       "shared_terms": [
         "program",
         "tanf",
@@ -12017,7 +12022,7 @@
         "kind": "agent",
         "id": "test-creator"
       },
-      "score": 0.2452,
+      "score": 0.2449,
       "shared_terms": [
         "tests",
         "test",
@@ -12038,7 +12043,7 @@
         "kind": "agent",
         "id": "parameter-locator"
       },
-      "score": 0.1724,
+      "score": 0.1726,
       "shared_terms": [
         "income",
         "state",
@@ -12059,14 +12064,14 @@
         "kind": "agent",
         "id": "reference-validator"
       },
-      "score": 0.198,
+      "score": 0.1982,
       "shared_terms": [
         "requirements",
         "program",
         "income",
         "correct",
-        "missing",
         "reference",
+        "missing",
         "review",
         "implementations"
       ]
@@ -12080,7 +12085,7 @@
         "kind": "command",
         "id": "backdate-program"
       },
-      "score": 0.1776,
+      "score": 0.1789,
       "shared_terms": [
         "program",
         "review",
@@ -12122,7 +12127,7 @@
         "kind": "command",
         "id": "backdate-program"
       },
-      "score": 0.1675,
+      "score": 0.1678,
       "shared_terms": [
         "program",
         "review",
@@ -12143,7 +12148,7 @@
         "kind": "agent",
         "id": "reference-validator"
       },
-      "score": 0.3654,
+      "score": 0.3656,
       "shared_terms": [
         "href",
         "page",
@@ -12185,7 +12190,7 @@
         "kind": "command",
         "id": "backdate-program"
       },
-      "score": 0.1778,
+      "score": 0.179,
       "shared_terms": [
         "program",
         "page",
@@ -12206,7 +12211,7 @@
         "kind": "agent",
         "id": "policy-text-researcher"
       },
-      "score": 0.1663,
+      "score": 0.1661,
       "shared_terms": [
         "enacted",
         "effective",
@@ -12248,7 +12253,7 @@
         "kind": "agent",
         "id": "report-logger"
       },
-      "score": 0.2039,
+      "score": 0.2032,
       "shared_terms": [
         "issue",
         "draft",
@@ -12269,7 +12274,7 @@
         "kind": "command",
         "id": "implement-structural"
       },
-      "score": 0.6507,
+      "score": 0.6513,
       "shared_terms": [
         "structural",
         "backlog",
@@ -12290,7 +12295,7 @@
         "kind": "command",
         "id": "write-tests"
       },
-      "score": 0.3968,
+      "score": 0.3956,
       "shared_terms": [
         "test",
         "tests",
@@ -12311,7 +12316,7 @@
         "kind": "agent",
         "id": "dashboard-architecture-validator"
       },
-      "score": 0.2095,
+      "score": 0.2079,
       "shared_terms": [
         "modal",
         "backend",
@@ -12341,7 +12346,7 @@
         "client",
         "dashboard",
         "builder",
-        "plan"
+        "custom"
       ]
     },
     {
@@ -12353,7 +12358,7 @@
         "kind": "agent",
         "id": "dashboard-plan-validator"
       },
-      "score": 0.2068,
+      "score": 0.2039,
       "shared_terms": [
         "plan",
         "api",
@@ -12374,12 +12379,12 @@
         "kind": "agent",
         "id": "dashboard-planner"
       },
-      "score": 0.3364,
+      "score": 0.3352,
       "shared_terms": [
         "dashboard",
         "api",
-        "plan",
         "data",
+        "plan",
         "modal",
         "custom",
         "pattern",
@@ -12395,7 +12400,7 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.5128,
+      "score": 0.5112,
       "shared_terms": [
         "api",
         "dashboard",
@@ -12416,7 +12421,7 @@
         "kind": "agent",
         "id": "microsim-runner"
       },
-      "score": 0.1835,
+      "score": 0.1836,
       "shared_terms": [
         "api",
         "data",
@@ -12437,7 +12442,7 @@
         "kind": "command",
         "id": "create-dashboard"
       },
-      "score": 0.2034,
+      "score": 0.2028,
       "shared_terms": [
         "dashboard",
         "plan",
@@ -12458,7 +12463,7 @@
         "kind": "command",
         "id": "deploy-dashboard"
       },
-      "score": 0.3941,
+      "score": 0.3945,
       "shared_terms": [
         "modal",
         "dashboard",
@@ -12479,7 +12484,7 @@
         "kind": "command",
         "id": "new-tool"
       },
-      "score": 0.2197,
+      "score": 0.2198,
       "shared_terms": [
         "api",
         "dashboard",
@@ -12500,7 +12505,7 @@
         "kind": "agent",
         "id": "dashboard-design-validator"
       },
-      "score": 0.4126,
+      "score": 0.4169,
       "shared_terms": [
         "grep",
         "app",
@@ -12521,7 +12526,7 @@
         "kind": "agent",
         "id": "dashboard-plan-validator"
       },
-      "score": 0.2763,
+      "score": 0.28,
       "shared_terms": [
         "grep",
         "app",
@@ -12542,7 +12547,7 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.2285,
+      "score": 0.2275,
       "shared_terms": [
         "backend",
         "css",
@@ -12563,7 +12568,7 @@
         "kind": "agent",
         "id": "frontend-builder"
       },
-      "score": 0.2581,
+      "score": 0.2584,
       "shared_terms": [
         "app",
         "kit",
@@ -12584,7 +12589,7 @@
         "kind": "command",
         "id": "audit-multizone"
       },
-      "score": 0.1796,
+      "score": 0.1808,
       "shared_terms": [
         "app",
         "config",
@@ -12593,7 +12598,7 @@
         "bash",
         "package",
         "json",
-        "validator"
+        "echo"
       ]
     },
     {
@@ -12605,7 +12610,7 @@
         "kind": "command",
         "id": "create-new-component"
       },
-      "score": 0.211,
+      "score": 0.2128,
       "shared_terms": [
         "app",
         "kit",
@@ -12626,7 +12631,7 @@
         "kind": "command",
         "id": "deploy-dashboard"
       },
-      "score": 0.2154,
+      "score": 0.2158,
       "shared_terms": [
         "modal",
         "app",
@@ -12647,7 +12652,7 @@
         "kind": "command",
         "id": "new-tool"
       },
-      "score": 0.2582,
+      "score": 0.2579,
       "shared_terms": [
         "css",
         "app",
@@ -12668,7 +12673,7 @@
         "kind": "command",
         "id": "write-tests"
       },
-      "score": 0.1725,
+      "score": 0.1715,
       "shared_terms": [
         "test",
         "app",
@@ -12689,7 +12694,7 @@
         "kind": "agent",
         "id": "dashboard-plan-validator"
       },
-      "score": 0.4605,
+      "score": 0.4659,
       "shared_terms": [
         "grep",
         "components",
@@ -12710,7 +12715,7 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.1599,
+      "score": 0.1588,
       "shared_terms": [
         "components",
         "tsx",
@@ -12731,7 +12736,7 @@
         "kind": "agent",
         "id": "frontend-builder"
       },
-      "score": 0.3528,
+      "score": 0.3506,
       "shared_terms": [
         "kit",
         "components",
@@ -12752,7 +12757,7 @@
         "kind": "command",
         "id": "create-new-component"
       },
-      "score": 0.3469,
+      "score": 0.347,
       "shared_terms": [
         "components",
         "kit",
@@ -12773,7 +12778,7 @@
         "kind": "command",
         "id": "new-tool"
       },
-      "score": 0.1634,
+      "score": 0.1629,
       "shared_terms": [
         "kit",
         "app",
@@ -12794,7 +12799,7 @@
         "kind": "agent",
         "id": "dashboard-plan-validator"
       },
-      "score": 0.2213,
+      "score": 0.221,
       "shared_terms": [
         "api",
         "components",
@@ -12815,7 +12820,7 @@
         "kind": "agent",
         "id": "dashboard-planner"
       },
-      "score": 0.1872,
+      "score": 0.1868,
       "shared_terms": [
         "api",
         "data",
@@ -12836,7 +12841,7 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.3186,
+      "score": 0.3183,
       "shared_terms": [
         "api",
         "client",
@@ -12857,7 +12862,7 @@
         "kind": "agent",
         "id": "frontend-builder"
       },
-      "score": 0.1766,
+      "score": 0.1762,
       "shared_terms": [
         "components",
         "builder",
@@ -12878,7 +12883,7 @@
         "kind": "agent",
         "id": "microsim-runner"
       },
-      "score": 0.2146,
+      "score": 0.2148,
       "shared_terms": [
         "api",
         "data",
@@ -12899,14 +12904,14 @@
         "kind": "command",
         "id": "new-tool"
       },
-      "score": 0.1762,
+      "score": 0.1759,
       "shared_terms": [
         "api",
         "client",
         "dashboard",
         "import",
-        "head",
         "function",
+        "head",
         "step",
         "return"
       ]
@@ -12920,7 +12925,7 @@
         "kind": "agent",
         "id": "dashboard-planner"
       },
-      "score": 0.2097,
+      "score": 0.207,
       "shared_terms": [
         "plan",
         "dashboard",
@@ -12941,7 +12946,7 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.3138,
+      "score": 0.3094,
       "shared_terms": [
         "plan",
         "dashboard",
@@ -12962,7 +12967,7 @@
         "kind": "agent",
         "id": "frontend-builder"
       },
-      "score": 0.2539,
+      "score": 0.253,
       "shared_terms": [
         "component",
         "plan",
@@ -12983,7 +12988,7 @@
         "kind": "command",
         "id": "audit-multizone"
       },
-      "score": 0.2396,
+      "score": 0.2403,
       "shared_terms": [
         "zone",
         "path",
@@ -12992,7 +12997,7 @@
         "app",
         "fail",
         "validator",
-        "report"
+        "dashboard"
       ]
     },
     {
@@ -13004,7 +13009,7 @@
         "kind": "command",
         "id": "create-new-component"
       },
-      "score": 0.2153,
+      "score": 0.217,
       "shared_terms": [
         "component",
         "components",
@@ -13025,7 +13030,7 @@
         "kind": "command",
         "id": "new-tool"
       },
-      "score": 0.1532,
+      "score": 0.1533,
       "shared_terms": [
         "dashboard",
         "api",
@@ -13046,7 +13051,7 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.3274,
+      "score": 0.3257,
       "shared_terms": [
         "dashboard",
         "plan",
@@ -13055,7 +13060,7 @@
         "data",
         "costs",
         "design",
-        "step"
+        "directory"
       ]
     },
     {
@@ -13067,7 +13072,7 @@
         "kind": "command",
         "id": "create-dashboard"
       },
-      "score": 0.3514,
+      "score": 0.3508,
       "shared_terms": [
         "dashboard",
         "planner",
@@ -13088,13 +13093,13 @@
         "kind": "command",
         "id": "deploy-dashboard"
       },
-      "score": 0.1894,
+      "score": 0.1891,
       "shared_terms": [
         "dashboard",
         "modal",
         "step",
-        "plan",
         "custom",
+        "plan",
         "pattern",
         "data",
         "needs"
@@ -13109,15 +13114,15 @@
         "kind": "command",
         "id": "new-tool"
       },
-      "score": 0.1644,
+      "score": 0.1643,
       "shared_terms": [
         "dashboard",
         "api",
         "description",
         "step",
         "design",
-        "plan",
         "page",
+        "plan",
         "embedding"
       ]
     },
@@ -13130,7 +13135,7 @@
         "kind": "command",
         "id": "text-to-reform"
       },
-      "score": 0.1551,
+      "score": 0.1553,
       "shared_terms": [
         "natural",
         "description",
@@ -13151,14 +13156,14 @@
         "kind": "agent",
         "id": "frontend-builder"
       },
-      "score": 0.2526,
+      "score": 0.2518,
       "shared_terms": [
         "kit",
         "plan",
         "design",
         "components",
-        "css",
         "app",
+        "css",
         "component",
         "api"
       ]
@@ -13172,7 +13177,7 @@
         "kind": "command",
         "id": "create-dashboard"
       },
-      "score": 0.2968,
+      "score": 0.2958,
       "shared_terms": [
         "dashboard",
         "plan",
@@ -13193,7 +13198,7 @@
         "kind": "command",
         "id": "create-new-component"
       },
-      "score": 0.1628,
+      "score": 0.1634,
       "shared_terms": [
         "kit",
         "dashboard",
@@ -13214,7 +13219,7 @@
         "kind": "command",
         "id": "deploy-dashboard"
       },
-      "score": 0.3121,
+      "score": 0.3118,
       "shared_terms": [
         "dashboard",
         "modal",
@@ -13235,7 +13240,7 @@
         "kind": "command",
         "id": "new-tool"
       },
-      "score": 0.3414,
+      "score": 0.3419,
       "shared_terms": [
         "dashboard",
         "api",
@@ -13256,7 +13261,7 @@
         "kind": "command",
         "id": "create-new-component"
       },
-      "score": 0.4598,
+      "score": 0.4603,
       "shared_terms": [
         "component",
         "kit",
@@ -13277,11 +13282,11 @@
         "kind": "command",
         "id": "new-tool"
       },
-      "score": 0.2956,
+      "score": 0.2963,
       "shared_terms": [
         "kit",
-        "tailwind",
         "app",
+        "tailwind",
         "font",
         "css",
         "import",
@@ -13298,7 +13303,7 @@
         "kind": "agent",
         "id": "parameter-locator"
       },
-      "score": 0.1734,
+      "score": 0.1733,
       "shared_terms": [
         "api",
         "state",
@@ -13319,7 +13324,7 @@
         "kind": "agent",
         "id": "reform-comparator"
       },
-      "score": 0.2798,
+      "score": 0.2806,
       "shared_terms": [
         "dataset",
         "year",
@@ -13340,7 +13345,7 @@
         "kind": "agent",
         "id": "report-logger"
       },
-      "score": 0.1984,
+      "score": 0.1982,
       "shared_terms": [
         "dataset",
         "local",
@@ -13361,13 +13366,13 @@
         "kind": "command",
         "id": "analyze-policy"
       },
-      "score": 0.2988,
+      "score": 0.2986,
       "shared_terms": [
         "dataset",
         "api",
         "year",
-        "default",
         "region",
+        "default",
         "baseline",
         "local",
         "microsim"
@@ -13389,9 +13394,9 @@
         "level",
         "dict",
         "api",
-        "current",
         "microsimulation",
-        "version"
+        "version",
+        "current"
       ]
     },
     {
@@ -13403,7 +13408,7 @@
         "kind": "command",
         "id": "text-to-reform"
       },
-      "score": 0.1784,
+      "score": 0.178,
       "shared_terms": [
         "reform",
         "dict",
@@ -13445,7 +13450,7 @@
         "kind": "agent",
         "id": "prior-scores-finder"
       },
-      "score": 0.2329,
+      "score": 0.233,
       "shared_terms": [
         "external",
         "reform",
@@ -13466,7 +13471,7 @@
         "kind": "agent",
         "id": "reform-classifier"
       },
-      "score": 0.1605,
+      "score": 0.1609,
       "shared_terms": [
         "reform",
         "parameter",
@@ -13487,7 +13492,7 @@
         "kind": "agent",
         "id": "reform-comparator"
       },
-      "score": 0.2373,
+      "score": 0.2365,
       "shared_terms": [
         "our",
         "microsim",
@@ -13508,7 +13513,7 @@
         "kind": "command",
         "id": "household-calc"
       },
-      "score": 0.1864,
+      "score": 0.186,
       "shared_terms": [
         "reform",
         "dict",
@@ -13529,7 +13534,7 @@
         "kind": "command",
         "id": "implement-structural"
       },
-      "score": 0.1553,
+      "score": 0.1559,
       "shared_terms": [
         "reform",
         "original",
@@ -13550,7 +13555,7 @@
         "kind": "command",
         "id": "prior-scores"
       },
-      "score": 0.2836,
+      "score": 0.2843,
       "shared_terms": [
         "shape",
         "external",
@@ -13571,7 +13576,7 @@
         "kind": "command",
         "id": "text-to-reform"
       },
-      "score": 0.2621,
+      "score": 0.2625,
       "shared_terms": [
         "reform",
         "dict",
@@ -13592,7 +13597,7 @@
         "kind": "agent",
         "id": "prior-scores-finder"
       },
-      "score": 0.1909,
+      "score": 0.1906,
       "shared_terms": [
         "analyses",
         "comparator",
@@ -13601,7 +13606,7 @@
         "scores",
         "blind",
         "magnitude",
-        "you"
+        "provisions"
       ]
     },
     {
@@ -13613,7 +13618,7 @@
         "kind": "agent",
         "id": "policy-text-researcher"
       },
-      "score": 0.255,
+      "score": 0.2555,
       "shared_terms": [
         "gov",
         "state",
@@ -13634,7 +13639,7 @@
         "kind": "agent",
         "id": "reform-classifier"
       },
-      "score": 0.4492,
+      "score": 0.4501,
       "shared_terms": [
         "gov",
         "parameter",
@@ -13655,7 +13660,7 @@
         "kind": "agent",
         "id": "reform-describer"
       },
-      "score": 0.3439,
+      "score": 0.3444,
       "shared_terms": [
         "parameter",
         "reform",
@@ -13676,7 +13681,7 @@
         "kind": "command",
         "id": "audit-state-tax"
       },
-      "score": 0.295,
+      "score": 0.2956,
       "shared_terms": [
         "state",
         "tax",
@@ -13697,7 +13702,7 @@
         "kind": "command",
         "id": "encode-reform"
       },
-      "score": 0.1681,
+      "score": 0.1685,
       "shared_terms": [
         "reform",
         "gov",
@@ -13739,7 +13744,7 @@
         "kind": "command",
         "id": "implement-structural"
       },
-      "score": 0.2035,
+      "score": 0.2036,
       "shared_terms": [
         "gov",
         "reform",
@@ -13760,7 +13765,7 @@
         "kind": "command",
         "id": "text-to-reform"
       },
-      "score": 0.2938,
+      "score": 0.2947,
       "shared_terms": [
         "reform",
         "dict",
@@ -13802,16 +13807,16 @@
         "kind": "command",
         "id": "analyze-policy"
       },
-      "score": 0.1533,
+      "score": 0.1535,
       "shared_terms": [
         "bill",
         "year",
         "arpa",
         "federal",
         "ctc",
+        "number",
         "reform",
-        "phase",
-        "description"
+        "phase"
       ]
     },
     {
@@ -13823,7 +13828,7 @@
         "kind": "command",
         "id": "encode-reform"
       },
-      "score": 0.3313,
+      "score": 0.3317,
       "shared_terms": [
         "bill",
         "reform",
@@ -13844,7 +13849,7 @@
         "kind": "command",
         "id": "implement-structural"
       },
-      "score": 0.166,
+      "score": 0.1659,
       "shared_terms": [
         "enacted",
         "gov",
@@ -13886,7 +13891,7 @@
         "kind": "command",
         "id": "text-to-reform"
       },
-      "score": 0.354,
+      "score": 0.3539,
       "shared_terms": [
         "bill",
         "reform",
@@ -13907,7 +13912,7 @@
         "kind": "agent",
         "id": "reform-comparator"
       },
-      "score": 0.282,
+      "score": 0.2816,
       "shared_terms": [
         "year",
         "prior",
@@ -13928,7 +13933,7 @@
         "kind": "agent",
         "id": "report-logger"
       },
-      "score": 0.1524,
+      "score": 0.1521,
       "shared_terms": [
         "analyses",
         "archive",
@@ -13949,7 +13954,7 @@
         "kind": "command",
         "id": "analyze-policy"
       },
-      "score": 0.1744,
+      "score": 0.174,
       "shared_terms": [
         "year",
         "microsim",
@@ -13970,7 +13975,7 @@
         "kind": "command",
         "id": "prior-analysis"
       },
-      "score": 0.3988,
+      "score": 0.3992,
       "shared_terms": [
         "analyses",
         "prior",
@@ -13991,7 +13996,7 @@
         "kind": "command",
         "id": "prior-scores"
       },
-      "score": 0.4005,
+      "score": 0.4012,
       "shared_terms": [
         "tier",
         "prior",
@@ -14020,8 +14025,8 @@
         "bill",
         "reforms",
         "scores",
-        "same",
-        "external"
+        "external",
+        "not"
       ]
     },
     {
@@ -14033,12 +14038,12 @@
         "kind": "command",
         "id": "audit-state-tax"
       },
-      "score": 0.24,
+      "score": 0.2406,
       "shared_terms": [
         "pdf",
         "reference",
-        "source",
         "number",
+        "source",
         "full",
         "page",
         "parameter",
@@ -14054,12 +14059,12 @@
         "kind": "command",
         "id": "backdate-program"
       },
-      "score": 0.1569,
+      "score": 0.1577,
       "shared_terms": [
         "reference",
         "pdf",
-        "page",
         "program",
+        "page",
         "review",
         "href",
         "phase",
@@ -14096,14 +14101,14 @@
         "kind": "command",
         "id": "implement-structural"
       },
-      "score": 0.2688,
+      "score": 0.269,
       "shared_terms": [
         "structural",
         "backlog",
         "reform",
+        "model",
         "gov",
         "deployed",
-        "model",
         "formula",
         "verdict"
       ]
@@ -14117,7 +14122,7 @@
         "kind": "command",
         "id": "text-to-reform"
       },
-      "score": 0.3707,
+      "score": 0.3708,
       "shared_terms": [
         "reform",
         "provision",
@@ -14138,7 +14143,7 @@
         "kind": "command",
         "id": "analyze-policy"
       },
-      "score": 0.3599,
+      "score": 0.3596,
       "shared_terms": [
         "year",
         "microsim",
@@ -14201,7 +14206,7 @@
         "kind": "command",
         "id": "household-calc"
       },
-      "score": 0.1644,
+      "score": 0.1643,
       "shared_terms": [
         "reform",
         "description",
@@ -14222,7 +14227,7 @@
         "kind": "command",
         "id": "text-to-reform"
       },
-      "score": 0.2328,
+      "score": 0.2329,
       "shared_terms": [
         "reform",
         "description",
@@ -14243,7 +14248,7 @@
         "kind": "command",
         "id": "analyze-policy"
       },
-      "score": 0.2937,
+      "score": 0.2939,
       "shared_terms": [
         "log",
         "archive",
@@ -14264,7 +14269,7 @@
         "kind": "command",
         "id": "audit-seo"
       },
-      "score": 0.1518,
+      "score": 0.1509,
       "shared_terms": [
         "issue",
         "repo",
@@ -14285,7 +14290,7 @@
         "kind": "command",
         "id": "implement-structural"
       },
-      "score": 0.2035,
+      "score": 0.2029,
       "shared_terms": [
         "issue",
         "structural",
@@ -14306,7 +14311,7 @@
         "kind": "command",
         "id": "prior-analysis"
       },
-      "score": 0.2491,
+      "score": 0.2488,
       "shared_terms": [
         "archive",
         "analyses",
@@ -14327,7 +14332,7 @@
         "kind": "command",
         "id": "create-dashboard"
       },
-      "score": 0.1677,
+      "score": 0.1671,
       "shared_terms": [
         "auto",
         "horizon",
@@ -14369,7 +14374,7 @@
         "kind": "command",
         "id": "reform-pipeline"
       },
-      "score": 0.2226,
+      "score": 0.2225,
       "shared_terms": [
         "bill",
         "auto",
@@ -14378,7 +14383,7 @@
         "pipeline",
         "reform",
         "phase",
-        "default"
+        "api"
       ]
     },
     {
@@ -14390,7 +14395,7 @@
         "kind": "command",
         "id": "text-to-reform"
       },
-      "score": 0.2193,
+      "score": 0.2191,
       "shared_terms": [
         "bill",
         "microsim",
@@ -14411,7 +14416,7 @@
         "kind": "command",
         "id": "audit-seo"
       },
-      "score": 0.2876,
+      "score": 0.288,
       "shared_terms": [
         "audit",
         "zone",
@@ -14432,7 +14437,7 @@
         "kind": "command",
         "id": "create-dashboard"
       },
-      "score": 0.1868,
+      "score": 0.1869,
       "shared_terms": [
         "repo",
         "multi",
@@ -14453,15 +14458,15 @@
         "kind": "command",
         "id": "deploy-dashboard"
       },
-      "score": 0.3276,
+      "score": 0.3279,
       "shared_terms": [
         "host",
         "zone",
         "app",
         "path",
         "dashboard",
-        "git",
         "config",
+        "git",
         "modal"
       ]
     },
@@ -14474,7 +14479,7 @@
         "kind": "command",
         "id": "write-tests"
       },
-      "score": 0.1531,
+      "score": 0.1534,
       "shared_terms": [
         "path",
         "target",
@@ -14495,16 +14500,16 @@
         "kind": "command",
         "id": "audit-state-tax"
       },
-      "score": 0.1812,
+      "score": 0.18,
       "shared_terms": [
         "audit",
         "url",
         "github",
         "body",
-        "step",
         "local",
+        "step",
         "state",
-        "findings"
+        "present"
       ]
     },
     {
@@ -14516,7 +14521,7 @@
         "kind": "command",
         "id": "deploy-dashboard"
       },
-      "score": 0.1566,
+      "score": 0.1565,
       "shared_terms": [
         "vercel",
         "deploy",
@@ -14537,7 +14542,7 @@
         "kind": "command",
         "id": "backdate-program"
       },
-      "score": 0.194,
+      "score": 0.1943,
       "shared_terms": [
         "pdf",
         "state",
@@ -14558,7 +14563,7 @@
         "kind": "command",
         "id": "encode-reform"
       },
-      "score": 0.1769,
+      "score": 0.1772,
       "shared_terms": [
         "pdf",
         "state",
@@ -14567,7 +14572,7 @@
         "tax",
         "full",
         "phase",
-        "audit"
+        "number"
       ]
     },
     {
@@ -14579,7 +14584,7 @@
         "kind": "command",
         "id": "encode-reform"
       },
-      "score": 0.2534,
+      "score": 0.2531,
       "shared_terms": [
         "prefix",
         "arguments",
@@ -14600,7 +14605,7 @@
         "kind": "command",
         "id": "deploy-dashboard"
       },
-      "score": 0.1949,
+      "score": 0.1946,
       "shared_terms": [
         "dashboard",
         "repo",
@@ -14621,13 +14626,13 @@
         "kind": "command",
         "id": "encode-reform"
       },
-      "score": 0.1539,
+      "score": 0.1547,
       "shared_terms": [
         "reform",
         "page",
         "multi",
-        "arguments",
         "implement",
+        "arguments",
         "phase",
         "skip",
         "workflow"
@@ -14642,7 +14647,7 @@
         "kind": "command",
         "id": "household-calc"
       },
-      "score": 0.1665,
+      "score": 0.1664,
       "shared_terms": [
         "reform",
         "household",
@@ -14663,7 +14668,7 @@
         "kind": "command",
         "id": "new-tool"
       },
-      "score": 0.3103,
+      "score": 0.3104,
       "shared_terms": [
         "dashboard",
         "create",
@@ -14684,7 +14689,7 @@
         "kind": "command",
         "id": "reform-pipeline"
       },
-      "score": 0.2216,
+      "score": 0.2213,
       "shared_terms": [
         "dashboard",
         "reform",
@@ -14705,7 +14710,7 @@
         "kind": "command",
         "id": "new-tool"
       },
-      "score": 0.2144,
+      "score": 0.2154,
       "shared_terms": [
         "kit",
         "app",
@@ -14726,15 +14731,15 @@
         "kind": "command",
         "id": "deploy-dashboard"
       },
-      "score": 0.1848,
+      "score": 0.181,
       "shared_terms": [
         "branch",
         "git",
-        "main",
-        "check",
+        "repo",
         "step",
         "bash",
-        "json",
+        "url",
+        "current",
         "feature"
       ]
     },
@@ -14747,13 +14752,13 @@
         "kind": "command",
         "id": "new-tool"
       },
-      "score": 0.1549,
+      "score": 0.1557,
       "shared_terms": [
         "dashboard",
         "app",
         "modal",
-        "step",
         "bash",
+        "step",
         "embedding",
         "bun",
         "next"
@@ -14768,7 +14773,7 @@
         "kind": "command",
         "id": "household-calc"
       },
-      "score": 0.1508,
+      "score": 0.1509,
       "shared_terms": [
         "reform",
         "level",
@@ -14789,7 +14794,7 @@
         "kind": "command",
         "id": "implement-structural"
       },
-      "score": 0.1806,
+      "score": 0.1816,
       "shared_terms": [
         "reform",
         "contrib",
@@ -14810,7 +14815,7 @@
         "kind": "command",
         "id": "reform-pipeline"
       },
-      "score": 0.3158,
+      "score": 0.3161,
       "shared_terms": [
         "bill",
         "reform",
@@ -14831,14 +14836,14 @@
         "kind": "command",
         "id": "text-to-reform"
       },
-      "score": 0.3151,
+      "score": 0.3154,
       "shared_terms": [
         "bill",
         "reform",
         "reforms",
         "federal",
-        "full",
         "arguments",
+        "full",
         "analyze",
         "description"
       ]
@@ -14852,7 +14857,7 @@
         "kind": "command",
         "id": "prior-scores"
       },
-      "score": 0.152,
+      "score": 0.1523,
       "shared_terms": [
         "reform",
         "analyze",
@@ -14873,7 +14878,7 @@
         "kind": "command",
         "id": "text-to-reform"
       },
-      "score": 0.2843,
+      "score": 0.2846,
       "shared_terms": [
         "reform",
         "dict",
@@ -14894,7 +14899,7 @@
         "kind": "command",
         "id": "text-to-reform"
       },
-      "score": 0.1762,
+      "score": 0.1765,
       "shared_terms": [
         "reform",
         "structural",
@@ -14915,7 +14920,7 @@
         "kind": "command",
         "id": "prior-scores"
       },
-      "score": 0.2157,
+      "score": 0.2156,
       "shared_terms": [
         "analyses",
         "prior",
@@ -14936,7 +14941,7 @@
         "kind": "command",
         "id": "text-to-reform"
       },
-      "score": 0.2526,
+      "score": 0.253,
       "shared_terms": [
         "reform",
         "scorekeepers",
@@ -14957,7 +14962,7 @@
         "kind": "command",
         "id": "text-to-reform"
       },
-      "score": 0.2755,
+      "score": 0.2752,
       "shared_terms": [
         "bill",
         "reform",
@@ -18407,11 +18412,10 @@
       ],
       "agents": [
         "ci-fixer",
-        "implementation-validator",
-        "pr-pusher"
+        "implementation-validator"
       ],
       "commands": [],
-      "total": 7
+      "total": 6
     },
     {
       "name": "policyengine-demo",
@@ -19375,11 +19379,9 @@
       "visibility": "PUBLIC",
       "pushed_at": "2026-04-28T00:34:06Z",
       "skills": [],
-      "agents": [
-        "pr-pusher"
-      ],
+      "agents": [],
       "commands": [],
-      "total": 1
+      "total": 0
     },
     {
       "name": "microplex",

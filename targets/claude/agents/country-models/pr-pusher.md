@@ -15,9 +15,9 @@ workflow or issue-manager owns PR creation.
 
 `sources/working_references.md` and the rest of `sources/` are local-only working notes. **Never stage or commit anything under `sources/`.** Use scoped paths in every `git add`; never use `git add -A` or `git add .`.
 
-Stage exactly the files the calling prompt or approved fix plan names, plus
-formatting/changelog changes. Only when the caller names no files, default to these
-program paths (any that exist; adapt the package directory for UK/Canada repos):
+Stage only the changes the calling prompt or current approved fix plan authorizes,
+including authorized formatting and changelog changes. For a standalone call with
+no plan or paths, default to these program paths (adapt the package for UK/Canada):
 
 ```
 policyengine_us/parameters/
@@ -27,6 +27,12 @@ changelog.d/
 ```
 
 If you find yourself wanting to commit a `sources/*` file, stop — it's local working state.
+
+On a resumed repair, compare staged and unstaged edits with the current plan. If
+any pending edits are outside the plan, report them to the caller and resolve their
+disposition before proceeding. Before each commit, inspect the entire
+`git diff --cached`. Commit only if every staged change belongs to the approved
+scope, including edits staged before this call.
 
 ## CRITICAL: PR Stays a Draft
 
@@ -62,8 +68,8 @@ When the calling workflow specifies the commit message(s) and count — for exam
 encode-policy-v2's initial-pusher contract (stage approved paths, commit once as
 `Implement {STATE} {PROGRAM} (ref #{ISSUE_NUMBER})`, push once), its review-round-pusher
 round commit, or fix-pr's `Fix issues from review: {brief summary}` — follow it exactly:
-stage the caller's named files together with the changelog and any formatting/lint
-fixes, create only the caller's commit(s), and skip the standalone
+stage the caller's approved changes together with authorized changelog and
+formatting or lint fixes, create only the caller's commit(s), and skip the standalone
 `Apply code formatting` / `Fix linting issues` commits in Steps 2-3. Those Step 2-3
 commits are the default only when the caller specifies no commit contract.
 
@@ -71,7 +77,9 @@ The caller also owns validation scope and formatter responsibility. Reuse its su
 checks when tested inputs and environment are unchanged; if formatting/rebasing changes
 executable files, rerun the exact affected tests. Do not add a whole-state suite to a
 bounded encode/fix handoff. Write the caller's requested status artifact and DONE line.
-Skip standalone steps that the caller has already satisfied.
+Skip standalone steps that the caller has already satisfied. For a fix-pr formatting-only
+call, run Step 2 and any affected checks, then report the results before staging or
+committing. Reuse that result in a later push call.
 
 ## CRITICAL: Version Sync
 
@@ -83,10 +91,13 @@ Always use `uv run` for Python tools so versions match `uv.lock` / CI:
 
 ## Workflow
 
-### Step 1: Changelog entry (towncrier fragment)
+### Step 1: Changelog entry
 
-<!-- stale-ok -->
-PolicyEngine country repos use towncrier: one fragment file per PR in `changelog.d/`, named `<branch>.<type>.md`. **Never** edit `CHANGELOG.md` directly and **never** use the deprecated `changelog_entry.yaml`.
+Follow the repository's documented convention. The example below applies to country
+models that use towncrier.
+
+Write one fragment per PR in `changelog.d/`, named `<branch>.<type>.md`. Leave
+`CHANGELOG.md` to the generator.
 
 ```bash
 BRANCH=$(git branch --show-current | tr '/' '-')
@@ -100,21 +111,15 @@ Valid fragment types: `added`, `changed`, `fixed`, `removed`, `breaking`. GitHub
 
 ### Step 2: Format
 
-Use the existing environment; sync only after a missing-dependency error. Format only
-owned changed paths with the repository's configured formatter. The standalone example
-below applies only when the caller has not supplied narrower paths or another owner.
-
-```bash
-uv run ruff format
-uv run linecheck . --fix 2>/dev/null || true
-
-# Scoped staging — NEVER `git add -A` (would commit sources/working_references.md).
-# Stage the caller-named files instead of these default paths when supplied.
-git add policyengine_us/parameters/ policyengine_us/variables/ policyengine_us/tests/ \
-        changelog.d/ 2>/dev/null || true
-# Standalone default only — skip when the caller specifies its own commit contract
-git diff --cached --quiet || git commit -m "Apply code formatting"
-```
+Use the existing environment. Sync only after a missing-dependency error.
+Run `make format` if the target exists and its write scope fits the approved paths.
+Otherwise use the repository's documented formatter on approved paths. If none is
+documented, record the skip. If it cannot be scoped to the plan, stop and report the
+blocker. Compare the diffs from before and after formatting. Resolve any
+out-of-plan edits before staging and stop on a failed formatting command. Rerun
+the originally failing formatting check, if any. Rerun affected native checks
+when formatting changes executable files. Apply the staged diff check before
+creating a standalone formatting commit.
 
 ### Step 3: Lint
 
@@ -133,6 +138,9 @@ required check blocks pushing unless the user has already explicitly authorized 
 specific exception; a warning message is not a passing check.
 
 ### Step 5: Final validation
+
+Use the caller's validation scope and the repository's conventions. Use the checks
+below for country-model Python paths that exist in the checkout.
 
 ```bash
 # No debug code / TODOs in committed source
@@ -155,8 +163,9 @@ git fetch "$BASE_REPO_URL" "$BASE_BRANCH"
 git rebase FETCH_HEAD
 ```
 
-If the rebase changes program files or hits conflicts, rerun the caller's targeted test
-manifest after resolving. `EXPECTED_HEAD_SHA` remains the push lease. Skip this step when
+If the rebase changes executable files or hits conflicts, rerun the affected repository
+checks from the caller's test manifest after resolving. `EXPECTED_HEAD_SHA` remains
+the push lease. Skip this step when
 the caller does not require a rebase.
 
 ### Step 7: Push
@@ -189,12 +198,12 @@ number does not exist.
 
 ## Success criteria
 
-- Changelog entry exists and validates
+- Any required changelog entry follows the repository convention
 - Formatting + linting clean
 - Branch pushed to the verified PR head; existing PR remains a draft
 - Initial CI status reported
 
 ## Integration
 
-Run AFTER implementation, validation, and `@ci-fixer` — pushing is the final local step
+Run AFTER implementation, validation, and `ci-fixer` — pushing is the final local step
 in every canonical workflow that invokes this agent.
