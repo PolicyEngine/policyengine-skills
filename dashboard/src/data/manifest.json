@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-01T20:10:00.512314Z",
+  "generated_at": "2026-12-01T20:16:43.232680Z",
   "counts": {
     "skill": 26,
     "agent": 36,
@@ -337,7 +337,7 @@
       "use_instead": [],
       "registry_notes": "Recommended for the listed scope.",
       "references": {},
-      "body_length": 7808
+      "body_length": 7823
     },
     {
       "id": "policyengine-api-access",
@@ -416,7 +416,7 @@
       ],
       "registry_notes": "A newer artifact explicitly supersedes this one. Prefer the replacement.",
       "references": {},
-      "body_length": 8082
+      "body_length": 8212
     },
     {
       "id": "policyengine-calibration-diagnostics",
@@ -2547,7 +2547,7 @@
           "deploy-dashboard"
         ]
       },
-      "body_length": 26668
+      "body_length": 26662
     },
     {
       "id": "frontend-builder",
@@ -7772,7 +7772,7 @@
         "kind": "skill",
         "id": "review-program"
       },
-      "score": 0.5685,
+      "score": 0.5684,
       "shared_terms": [
         "review",
         "canonical",
@@ -7856,7 +7856,7 @@
         "kind": "agent",
         "id": "pr-pusher"
       },
-      "score": 0.1831,
+      "score": 0.183,
       "shared_terms": [
         "fix",
         "review",
@@ -7877,7 +7877,7 @@
         "kind": "agent",
         "id": "review-worker"
       },
-      "score": 0.2984,
+      "score": 0.2985,
       "shared_terms": [
         "review",
         "canonical",
@@ -8129,7 +8129,7 @@
         "kind": "command",
         "id": "create-dashboard"
       },
-      "score": 0.1554,
+      "score": 0.1553,
       "shared_terms": [
         "household",
         "scenarios",
@@ -8276,16 +8276,16 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.2157,
+      "score": 0.1783,
       "shared_terms": [
         "api",
-        "client",
         "dashboard",
+        "client",
         "org",
         "household",
         "public",
-        "country",
-        "access"
+        "data",
+        "country"
       ]
     },
     {
@@ -8486,7 +8486,7 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.3587,
+      "score": 0.3142,
       "shared_terms": [
         "api",
         "dashboard",
@@ -8495,7 +8495,7 @@
         "public",
         "page",
         "org",
-        "modal"
+        "pattern"
       ]
     },
     {
@@ -8696,7 +8696,7 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.1658,
+      "score": 0.1562,
       "shared_terms": [
         "api",
         "app",
@@ -9893,7 +9893,7 @@
         "kind": "agent",
         "id": "pr-pusher"
       },
-      "score": 0.2889,
+      "score": 0.2888,
       "shared_terms": [
         "changelog",
         "repo",
@@ -9914,7 +9914,7 @@
         "kind": "agent",
         "id": "structural-implementer"
       },
-      "score": 0.1545,
+      "score": 0.1544,
       "shared_terms": [
         "draft",
         "changelog",
@@ -10040,16 +10040,16 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.2616,
+      "score": 0.2505,
       "shared_terms": [
         "dashboard",
-        "api",
         "kit",
         "css",
         "basepath",
+        "api",
         "backend",
-        "modal",
-        "next"
+        "next",
+        "modal"
       ]
     },
     {
@@ -11300,7 +11300,7 @@
         "kind": "command",
         "id": "backdate-program"
       },
-      "score": 0.2752,
+      "score": 0.2751,
       "shared_terms": [
         "worktree",
         "root",
@@ -12392,16 +12392,16 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.531,
+      "score": 0.5121,
       "shared_terms": [
+        "dashboard",
         "api",
         "custom",
-        "dashboard",
         "plan",
-        "modal",
         "backend",
         "pattern",
-        "client"
+        "modal",
+        "data"
       ]
     },
     {
@@ -12539,13 +12539,13 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.233,
+      "score": 0.2273,
       "shared_terms": [
         "backend",
         "css",
-        "modal",
-        "custom",
         "dashboard",
+        "custom",
+        "modal",
         "app",
         "kit",
         "tsx"
@@ -12707,7 +12707,7 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.1601,
+      "score": 0.1571,
       "shared_terms": [
         "components",
         "tsx",
@@ -12715,8 +12715,8 @@
         "kit",
         "design",
         "app",
-        "custom",
-        "css"
+        "css",
+        "custom"
       ]
     },
     {
@@ -12833,13 +12833,13 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.3301,
+      "score": 0.3114,
       "shared_terms": [
         "api",
         "client",
+        "data",
         "backend",
         "dashboard",
-        "data",
         "components",
         "structure",
         "plan"
@@ -12938,7 +12938,7 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.3057,
+      "score": 0.3184,
       "shared_terms": [
         "plan",
         "dashboard",
@@ -12946,8 +12946,8 @@
         "components",
         "tsx",
         "yaml",
-        "zone",
-        "embedding"
+        "data",
+        "zone"
       ]
     },
     {
@@ -12980,7 +12980,7 @@
         "kind": "command",
         "id": "audit-multizone"
       },
-      "score": 0.2395,
+      "score": 0.2396,
       "shared_terms": [
         "zone",
         "path",
@@ -13043,16 +13043,16 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.3309,
+      "score": 0.3313,
       "shared_terms": [
         "dashboard",
-        "api",
         "plan",
-        "custom",
+        "api",
         "data",
-        "modal",
+        "custom",
         "costs",
-        "design"
+        "design",
+        "step"
       ]
     },
     {
@@ -13148,7 +13148,7 @@
         "kind": "agent",
         "id": "frontend-builder"
       },
-      "score": 0.251,
+      "score": 0.2494,
       "shared_terms": [
         "kit",
         "plan",
@@ -13157,7 +13157,7 @@
         "css",
         "app",
         "component",
-        "api"
+        "tailwind"
       ]
     },
     {
@@ -13169,15 +13169,15 @@
         "kind": "command",
         "id": "create-dashboard"
       },
-      "score": 0.2939,
+      "score": 0.293,
       "shared_terms": [
         "dashboard",
         "plan",
         "page",
         "scaffold",
         "repo",
-        "api",
         "init",
+        "api",
         "directory"
       ]
     },
@@ -13190,7 +13190,7 @@
         "kind": "command",
         "id": "create-new-component"
       },
-      "score": 0.1616,
+      "score": 0.1609,
       "shared_terms": [
         "kit",
         "dashboard",
@@ -13211,14 +13211,14 @@
         "kind": "command",
         "id": "deploy-dashboard"
       },
-      "score": 0.3252,
+      "score": 0.3127,
       "shared_terms": [
         "dashboard",
         "modal",
         "custom",
         "plan",
-        "main",
         "pattern",
+        "main",
         "host",
         "step"
       ]
@@ -13232,16 +13232,16 @@
         "kind": "command",
         "id": "new-tool"
       },
-      "score": 0.3454,
+      "score": 0.3355,
       "shared_terms": [
         "dashboard",
-        "api",
         "project",
+        "api",
         "scaffold",
         "kit",
         "css",
         "page",
-        "client"
+        "plan"
       ]
     },
     {
@@ -13988,7 +13988,7 @@
         "kind": "command",
         "id": "prior-scores"
       },
-      "score": 0.4005,
+      "score": 0.4006,
       "shared_terms": [
         "tier",
         "prior",
@@ -14618,7 +14618,7 @@
         "kind": "command",
         "id": "encode-reform"
       },
-      "score": 0.154,
+      "score": 0.1539,
       "shared_terms": [
         "reform",
         "page",
@@ -14723,7 +14723,7 @@
         "kind": "command",
         "id": "deploy-dashboard"
       },
-      "score": 0.1849,
+      "score": 0.1848,
       "shared_terms": [
         "branch",
         "git",

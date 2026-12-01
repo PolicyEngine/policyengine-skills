@@ -133,6 +133,6 @@ API, whose household calculation submits to and polls API v2 for them (policyeng
 ## Related skills
 
 - policyengine — Python analysis (the preferred path for computing impacts from Python)
-- policyengine-api-access — reaching v1 from dashboard pages (the dashboard API) and from servers (a server credential)
+- policyengine-api-access — reaching API v1 and API v2 from dashboard pages (the dashboard API) and from servers (a server credential)
 - policyengine-app — how the policyengine.org frontend calls the APIs
 - policyengine-tools — Modal backends for computations the API doesn't expose

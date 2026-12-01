@@ -75,7 +75,7 @@ If the plan uses `custom-modal` without a clear justification, flag this to the 
 
 The repository already exists (created by `/init-dashboard`) and the current working directory is the repo root. Generate files directly here.
 
-#### For patterns with an API client (`policyengine-api`, `custom-modal`):
+#### Project structure (every data pattern):
 
 ```
 DASHBOARD_NAME/
@@ -94,7 +94,7 @@ DASHBOARD_NAME/
 │   └── (from plan.yaml components — only custom ones not in ui-kit)
 ├── lib/
 │   ├── api/
-│   │   ├── client.ts              # API stub client
+│   │   ├── client.ts              # Data client for the plan's data pattern
 │   │   ├── types.ts               # Request/response types from plan
 │   │   └── fixtures.ts            # Mock data for stubs
 │   ├── embedding.ts
