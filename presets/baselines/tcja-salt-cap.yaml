@@ -1,4 +1,4 @@
-name: tcja-extension
+name: tcja-salt-cap
 description: "SALT-only TCJA extension baseline for 2026–2035. It restores the $10,000 cap ($5,000 for separate filers) and disables the OBBBA phase-down."
 country: us
 category: baseline
@@ -6,7 +6,6 @@ parameter_families: [salt]
 purpose: "Partial baseline for isolating the difference between the TCJA and OBBBA SALT caps."
 notes:
   - "The Stage 5.5 findings in analyses/2026-06-29-us-salt-cap-plus-100k.md document the effect of using a SALT-only baseline."
-  - "Corroborating a score that assumes full TCJA extension requires the additional overrides listed in todo_completions."
 tags: [baseline, tcja, benchmark-alignment]
 reform_dict:
   # SALT — revert to TCJA
@@ -24,10 +23,3 @@ reform_dict:
     "2026-01-01.2035-12-31": false
   "gov.irs.deductions.itemized.salt_and_real_estate.phase_out.floor.applies":
     "2026-01-01.2035-12-31": false
-  # Standard deduction — TODO: revert to TCJA-continued values (not OBBBA-enhanced)
-  # AMT — TODO: revert to TCJA schedule
-  # Tax rates — TODO: 37% top rate continued past 2025 sunset
-todo_completions:
-  - "Standard deduction TCJA-continued values for all filing statuses 2026-2035"
-  - "AMT exemption + phase-out TCJA schedule"
-  - "Tax bracket thresholds + top rate continued past 2025 sunset"

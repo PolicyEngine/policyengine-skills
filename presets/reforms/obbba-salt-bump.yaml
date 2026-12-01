@@ -9,8 +9,11 @@ published_scores:
     ten_year_billion: null
     document: "JCX-37-25"
     url: "https://www.jct.gov/publications/2025/jcx-37-25/"
-    note: "JCT scored OBBBA as enacted; SALT provision is a line-item within the reconciliation package"
-    reform_shape_exact_match: true
+    note: >-
+      JCT estimated the act as enacted against present law at the time, under which the
+      $10,000 cap expired after 2025. JCT's SALT line therefore uses a different baseline
+      from the comparison of this preset against tcja-salt-cap, which continues the $10,000 cap.
+    reform_shape_exact_match: false
 tags: [salt, itemized-deductions, obbba, federal]
 reform_dict:
   "gov.irs.deductions.itemized.salt_and_real_estate.cap.JOINT":

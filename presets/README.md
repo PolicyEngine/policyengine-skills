@@ -15,7 +15,7 @@ presets/
 │   ├── obbba-salt-bump.yaml
 │   └── ...
 └── baselines/   # named baseline policies
-    ├── tcja-extension.yaml
+    ├── tcja-salt-cap.yaml
     └── ...
 ```
 
@@ -26,17 +26,10 @@ Use repository-relative paths when citing files in `notes`. Use Markdown links f
 
 ```yaml
 name: arpa-ctc-restoration            # kebab-case slug used to reference it
-description: "Reinstate ARPA-era CTC ($3,600 ages 0-5, $3,000 ages 6-17, fully refundable)"
+description: "Apply ARPA CTC amounts and eligibility on the model's current-law base credit."
 country: us
 category: reform                      # reform | baseline
 parameter_families: [ctc]             # tags for KB search + related-analysis linking
-published_scores:                     # optional: what external sources have scored this shape
-  - source: JCT
-    url: "..."
-    ten_year_billion: 1100
-  - source: TPC
-    url: "..."
-    ten_year_billion: 1200
 reform_dict:
   gov.irs.credits.ctc.amount.arpa[0].amount:
     "2026-01-01.2035-12-31": 3600
@@ -50,7 +43,7 @@ reform_dict:
     "2026-01-01.2035-12-31": true
 ```
 
-For baseline presets, set `category: baseline` and list the baseline overrides in `reform_dict`. The `tcja-extension` preset overrides SALT only.
+For baseline presets, set `category: baseline` and list the baseline overrides in `reform_dict`. The `tcja-salt-cap` preset overrides SALT only.
 
 ## Using presets
 
@@ -85,12 +78,12 @@ reform_dict = preset["reform_dict"]
 
 ## Seed presets
 
-- **`arpa-ctc-restoration`** — $3,600 for ages 0–5 and $3,000 for ages 6–17, fully refundable. The ARPA expansion phases down to the model's current-law base credit, and the ordinary CTC phase-out also applies. The listed benchmark matches have not been verified against this baseline.
+- **`arpa-ctc-restoration`** — $3,600 for ages 0–5 and $3,000 for ages 6–17, fully refundable. The ARPA expansion phases down to the model's current-law base credit, and the ordinary CTC phase-out also applies. With ARPA totals fixed in nominal dollars, the difference from the indexed base amount ($2,200 in 2026 and $2,700 in 2035) narrows from $1,400 to $900 for ages 0–5 and from $800 to $300 for ages 6–17.
 - **`obbba-salt-bump`** — OBBBA's SALT cap and phase-down. The cap and threshold start at $40,000 and $500,000 in 2025 and rise annually through 2029. Separate filers use half those amounts. The $10,000 floor ($5,000 if separate) becomes the cap in 2030.
 
 ## Seed baselines
 
-- **`tcja-extension`** — SALT-only baseline for 2026–2035 with a $10,000 cap ($5,000 if separate) and no phase-down. A full TCJA-extension comparison still requires standard deduction, AMT, and tax bracket overrides.
+- **`tcja-salt-cap`** — SALT-only baseline for 2026–2035 with a $10,000 cap ($5,000 if separate) and no phase-down. A full TCJA extension comparison still requires standard deduction, AMT, and tax bracket overrides.
 
 ### Wanted next (not yet authored)
 
