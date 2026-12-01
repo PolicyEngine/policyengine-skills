@@ -18,18 +18,14 @@ import os
 import re
 import subprocess
 import sys
+from importlib.util import find_spec
 from pathlib import Path
 
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-try:  # pragma: no cover - environment probe
-    import policyengine  # noqa: F401
-
-    HAS_POLICYENGINE = True
-except Exception:  # pragma: no cover
-    HAS_POLICYENGINE = False
+HAS_POLICYENGINE = find_spec("policyengine") is not None
 
 BLOCK_RE = re.compile(
     r"<!--\s*verify(?P<slow>:\s*slow)?\s*-->\s*\n```python\n(?P<code>.*?)```",

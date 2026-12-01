@@ -60,7 +60,7 @@ Country models are extras — bare `policyengine` installs neither:
 ```bash
 uv pip install "policyengine[us]"   # US model + certified US data bundle
 uv pip install "policyengine[uk]"   # UK model (population data needs HUGGING_FACE_TOKEN)
-uv pip install "policyengine"       # both countries
+uv pip install "policyengine[us,uk]" # both countries
 ```
 
 Analysis always runs on the **latest released** `policyengine` (`>=5.0.1`; resolve "latest"
@@ -126,13 +126,16 @@ assert reformed.household.household_net_income - baseline.household.household_ne
 
 UK works the same way:
 
+<!-- verify -->
 ```python
+import policyengine as pe
+
 uk = pe.uk.calculate_household(
     people=[{"age": 35, "employment_income": 50_000}],
     year=2026,
 )
-uk.person[0].income_tax
-uk.household.hbai_household_net_income
+assert round(uk.person[0].income_tax) == 7_486
+assert round(uk.household.hbai_household_net_income) == 39_620
 ```
 
 To sweep an input (e.g. earnings 0→200k for an MTR curve), pass `axes`. Every variable on the
@@ -212,10 +215,19 @@ For a single number (program spending, revenue, caseload), use `Aggregate` /
 `ChangeAggregate` instead of the full analysis bundle:
 
 ```python
+import policyengine as pe
+from policyengine.core import Simulation
 from policyengine.outputs import Aggregate, AggregateType
 
+# Reuse the dataset from the population example and materialize the filter variable.
+snap_baseline = Simulation(
+    dataset=dataset,
+    tax_benefit_model_version=pe.us.model,
+    extra_variables={"household": ["state_code"]},
+)
+snap_baseline.ensure()
 ca_snap = Aggregate(
-    simulation=baseline,
+    simulation=snap_baseline,
     variable="snap",
     aggregate_type=AggregateType.SUM,
     filter_variable="state_code",
@@ -317,7 +329,11 @@ impacts = compute_us_congressional_district_impacts(
     baseline_simulation=baseline, reform_simulation=reform,
 )
 for row in impacts.district_results:
-    print(row["district_geoid"], row["avg_change"], row["winner_percentage"])
+    print(
+        row["district_geoid"],
+        row["average_household_income_change"],
+        row["winner_percentage"],
+    )
 ```
 
 UK equivalents: `compute_uk_constituency_impacts` (groups by the dataset's
@@ -341,9 +357,20 @@ Three reform formats exist — match the surface you're using:
 Bracket/scale parameters index the scale node directly — there is **no `.brackets`** in the
 path:
 
+<!-- verify -->
 ```python
-"gov.irs.credits.ctc.amount.base[0].amount"        # correct
-"gov.irs.credits.ctc.amount.base.brackets[0].amount"  # wrong — no such path
+from policyengine_us import CountryTaxBenefitSystem
+
+p = CountryTaxBenefitSystem().parameters
+path = "gov.irs.credits.ctc.amount.base[0].amount"
+assert p.get_child(path)("2026-01-01") == 2_200
+
+try:
+    p.get_child("gov.irs.credits.ctc.amount.base.brackets[0].amount")
+except ValueError:
+    pass
+else:
+    raise AssertionError("Unexpected .brackets segment in a parameter path")
 ```
 
 Discover and verify paths against the live parameter tree before using them:

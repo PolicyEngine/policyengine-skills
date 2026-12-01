@@ -72,7 +72,7 @@ jobs:
         run: uv python install 3.13
 
       - name: Install policyengine
-        run: uv venv && uv pip install "policyengine[us]" pytest
+        run: uv venv && uv pip install "policyengine[us,uk]" policyengine-canada pytest
 
       - name: Run fast skill examples
         run: uv run --no-project pytest tests/test_skill_examples.py -v
