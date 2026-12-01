@@ -21,7 +21,7 @@ metadata:
 Canada is the exception to the standard PolicyEngine stack. Read this before writing any Canadian
 analysis — the entry points and the limits are different from the US/UK.
 
-Verified against `policyengine-canada` 0.99.0 (2026-07), installed standalone. Do not hardcode
+Verified against `policyengine-canada` 0.99.2 (2026-11), installed standalone. Do not hardcode
 benefit amounts; look them up live (below), because provincial and federal parameters re-index
 every year.
 
@@ -53,14 +53,15 @@ and use `policyengine_canada.Simulation`. Values below verified against 0.99.0.
 uv pip install policyengine-canada
 ```
 
+<!-- verify -->
 ```python
 from policyengine_canada import Simulation
 
-sim = Simulation(situation={
+situation = {
     "people": {
         "parent1": {"age": {"2026": 35}, "employment_income": {"2026": 45_000}},
         "parent2": {"age": {"2026": 33}, "employment_income": {"2026": 20_000}},
-        # full_custody defaults to False, which HALVES the CCB (see gotcha below):
+        # Shared custody halves the base before the model applies the income reduction.
         "child1": {"age": {"2026": 4}, "full_custody": {"2026": True}},
         "child2": {"age": {"2026": 9}, "full_custody": {"2026": True}},
     },
@@ -68,9 +69,15 @@ sim = Simulation(situation={
         "members": ["parent1", "parent2", "child1", "child2"],
         "province_code": {"2026": "ONT"},   # note: "ONT" for Ontario, "QC" for Quebec
     }},
-})
+}
+sim = Simulation(situation=situation)
 assert round(float(sim.calculate("child_benefit", 2026)[0]), 2) == 11_030.75   # federal CCB
 assert float(sim.calculate("adjusted_family_net_income", 2026)[0]) == 65_000    # AFNI
+
+for child in ("child1", "child2"):
+    del situation["people"][child]["full_custody"]
+shared = Simulation(situation=situation)
+assert round(float(shared.calculate("child_benefit", 2026)[0]), 2) == 3_658.25
 ```
 
 Entities are just **`household`** and **`person`** (far simpler than the US six). `province_code`
@@ -102,12 +109,15 @@ net-income roll-up.
 Resolve the parameter tree at an instant (as a formula does) and read the value. The CCB maximum is
 an age-scaled parameter under `gov.cra.benefits.ccb`:
 
+<!-- verify -->
 ```python
 from policyengine_canada import CountryTaxBenefitSystem
+
 p = CountryTaxBenefitSystem().parameters("2026-01-01")
-p.gov.cra.benefits.ccb.base.calc(4)   # -> 7997  : CCB max for a child under 6
-p.gov.cra.benefits.ccb.base.calc(9)   # -> 6748  : CCB max for a child 6-17
-p.gov.cra.benefits.ccb.base.calc(20)  # -> 0     : none over 17
+base = p.gov.cra.benefits.ccb.base
+assert base.calc(4) == 7_997   # CCB maximum for a child under 6
+assert base.calc(9) == 6_748   # CCB maximum for a child aged 6–17
+assert base.calc(20) == 0
 ```
 
 The `reduction` sub-tree (`ccb.reduction.one_child`, `.two_children`, …) holds the AFNI phase-out

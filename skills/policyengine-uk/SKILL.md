@@ -65,6 +65,7 @@ net income and poverty at the **household** level.
 results are read on UK entities. Access is dot-attribute on singular entities; only
 `result.person` is a list.
 
+<!-- verify -->
 ```python
 import policyengine as pe
 
@@ -74,7 +75,7 @@ r = pe.uk.calculate_household(
 )
 assert round(r.person[0].income_tax) == 7_486
 assert round(r.person[0].national_insurance) == 2_994
-assert round(r.household.hbai_household_net_income) == 39_520
+assert round(r.household.hbai_household_net_income) == 39_620
 ```
 
 Net income comes in two conventions: **`hbai_household_net_income`** follows the DWP
@@ -84,7 +85,10 @@ HBAI variable for anything compared against official UK statistics.
 
 Benefit-unit variables read off `benunit` (a family with two children on £30k gross):
 
+<!-- verify -->
 ```python
+import policyengine as pe
+
 r = pe.uk.calculate_household(
     people=[
         {"age": 35, "employment_income": 30_000},
@@ -95,13 +99,16 @@ r = pe.uk.calculate_household(
     household={"region": "NORTH_WEST"},
     year=2026,
 )
-r.benunit.universal_credit   # 6029.82
-r.benunit.child_benefit      # 2337.40
+assert round(r.benunit.universal_credit, 2) == 6_029.82
+assert round(r.benunit.child_benefit, 2) == 2_337.40
 ```
 
 Reforms are the same **flat `{parameter_path: value}` dict** as the US package surface:
 
+<!-- verify -->
 ```python
+import policyengine as pe
+
 reformed = pe.uk.calculate_household(
     people=[{"age": 35, "employment_income": 50_000}],
     year=2026,
@@ -118,14 +125,17 @@ for the same household:
 - **`in_poverty_bhc`** — Before Housing Costs.
 - **`in_poverty_ahc`** — After Housing Costs.
 
+<!-- verify -->
 ```python
+import policyengine as pe
+
 fam = pe.uk.calculate_household(
     people=[{"age": 35, "employment_income": 16_000}, {"age": 33}, {"age": 4}, {"age": 2}],
     household={"region": "WALES"},
     year=2026,
 )
-fam.household.in_poverty_bhc   # 1.0  (in poverty before housing costs)
-fam.household.in_poverty_ahc   # 0.0  (NOT in poverty after housing costs)
+assert fam.household.in_poverty_bhc == 1.0
+assert fam.household.in_poverty_ahc == 0.0
 ```
 
 That verified split — same household, BHC in poverty, AHC not — is why a UK poverty figure is
@@ -141,18 +151,24 @@ For "what is the rate/threshold?" questions, read the parameter tree directly (n
 Print the live value in your working year rather than trusting a hardcoded rate — UK rates and
 thresholds move at every fiscal event.
 
+<!-- verify -->
 ```python
 from policyengine_uk import CountryTaxBenefitSystem
 
 p = CountryTaxBenefitSystem().parameters
-p.gov.hmrc.income_tax.allowances.personal_allowance.amount("2026-01-01")   # 12570
+assert p.gov.hmrc.income_tax.allowances.personal_allowance.amount("2026-01-01") == 12_570
 ```
 
 Bracket/scale parameters index the scale node with `[i]` (no `.brackets` in the reform-dict
 path, same convention as US):
 
+<!-- verify -->
 ```python
-"gov.hmrc.income_tax.rates.uk[0].rate"   # basic-rate node in a reform dict
+from policyengine_uk import CountryTaxBenefitSystem
+
+p = CountryTaxBenefitSystem().parameters
+path = "gov.hmrc.income_tax.rates.uk[0].rate"
+assert p.get_child(path)("2026-01-01") == 0.20
 ```
 
 When browsing the tree object (not a reform path), a `ParameterScale` exposes `.brackets` as a
@@ -177,9 +193,15 @@ of truth — do not hardcode rates into analysis):
   set at parity, so Wales is computed on the rest-of-UK `rates.uk` schedule. Model Wales via
   the `WALES` region, not a separate rate table.
 
+<!-- verify -->
 ```python
-p.gov.hmrc.income_tax.rates.uk.brackets              # verified len 4 (3 distinct rates)
-p.gov.hmrc.income_tax.rates.scotland.rates.brackets  # verified len 6
+from policyengine_uk import CountryTaxBenefitSystem
+
+rates = CountryTaxBenefitSystem().parameters.gov.hmrc.income_tax.rates
+assert [b.rate("2026-01-01") for b in rates.uk.brackets] == [0.20, 0.40, 0.45, 0.45]
+assert [b.rate("2026-01-01") for b in rates.scotland.rates.brackets] == [
+    0.19, 0.20, 0.21, 0.42, 0.45, 0.48,
+]
 ```
 
 ## Regions (ITL1)
@@ -290,31 +312,60 @@ Reform patterns for country-model work (from the analysis skill's
 
 Parameter-change scenario, with period syntax `"year:START:COUNT"` or an ISO date:
 
+<!-- verify -->
 ```python
+from policyengine_uk import Simulation
+from policyengine_uk.model_api import Scenario
+
+path = "gov.hmrc.income_tax.rates.uk[0].rate"
 reform = Scenario(parameter_changes={
-    "gov.hmrc.income_tax.rates.uk[0].rate": {"year:2026:10": 0.21},   # 21% for 2026..2035
+    path: {"year:2026:10": 0.21},
 })
+sim = Simulation(
+    situation={"people": {"adult": {"age": {"2026": 35}}}},
+    scenario=reform,
+)
+rate = sim.tax_benefit_system.parameters.get_child(path)
+assert all(rate(f"{year}-01-01") == 0.21 for year in range(2026, 2036))
+assert rate("2025-01-01") == rate("2036-01-01") == 0.20
 ```
 
 Structural or multi-year edits go through a `simulation_modifier`. The safe
 **parameter-freeze recipe** avoids corrupting shared parameter caches — clone, edit the clone,
 process, copy the `values_list` back, then reset caches:
 
+<!-- verify -->
 ```python
+from policyengine_core.periods import instant
+from policyengine_uk import CountryTaxBenefitSystem, Simulation
+from policyengine_uk.model_api import Scenario
+
+path = "gov.hmrc.income_tax.rates.uk[1].threshold"
+
+
 def freeze_higher_threshold(sim):
     clone = sim.clone()
-    clone.tax_benefit_system.reset_parameters()
-    node = clone.tax_benefit_system.parameters.gov.hmrc.income_tax.rates.uk[1].threshold
-    current = node("2026-01-01")
-    for year in range(2026, 2031):
-        node.update(period=str(year), value=current, remove_after=True)
-    clone.tax_benefit_system.process_parameters()
-    sim.tax_benefit_system.parameters.gov.hmrc.income_tax.rates.uk[1].threshold.values_list = (
-        node.values_list
+    node = clone.tax_benefit_system.parameters.get_child(path)
+    # This timeline has already been annualised. A bounded update preserves later years.
+    node.update(
+        start=instant("2026-01-01"),
+        stop=instant("2030-12-31"),
+        value=node("2026-01-01"),
     )
-    sim.tax_benefit_system.reset_parameter_caches()
+    system = sim.tax_benefit_system
+    system.parameters.get_child(path).values_list = node.values_list
+    system.reset_parameter_caches()
+
 
 reform = Scenario(simulation_modifier=freeze_higher_threshold)
+sim = Simulation(
+    situation={"people": {"adult": {"age": {"2026": 35}}}},
+    scenario=reform,
+)
+baseline = CountryTaxBenefitSystem().parameters.get_child(path)
+threshold = sim.tax_benefit_system.parameters.get_child(path)
+assert all(threshold(f"{year}-01-01") == baseline("2026-01-01") for year in range(2026, 2031))
+assert threshold("2031-01-01") == baseline("2031-01-01")
 ```
 
 Two gotchas from that recipe:

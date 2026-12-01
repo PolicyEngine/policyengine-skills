@@ -26,7 +26,7 @@ This skill is the domain layer for analysts using the `policyengine` package; fo
 programs use **policyengine-us**, for the shared calculation/reform mechanics use the
 **policyengine** skill, and for building new health variables use **policyengine-model-development**.
 
-Verified against policyengine 4.21.0 / policyengine-us 1.764.6 (2026-07). Re-verify variable names
+Verified against policyengine 6.20.3 / policyengine-us 2.2.2 (2026-11). Re-verify variable names
 and parameter values before reporting.
 
 ## The one gotcha that dominates everything: health benefits are excluded from net income
@@ -162,10 +162,26 @@ ACA-eligible** — the model skips the premium lookup. It is not a $0 premium. I
 unsubsidized benchmark for someone regardless of eligibility (e.g. "what would they pay without
 subsidies?"), read the rating-area cost parameters directly rather than `slcsp`:
 
+<!-- verify -->
 ```python
+import policyengine as pe
 from policyengine_us import CountryTaxBenefitSystem
-p = CountryTaxBenefitSystem().parameters
-p.gov.aca.state_rating_area_cost  # indexed by state and rating area
+
+p = CountryTaxBenefitSystem().parameters("2026-01-01")
+benchmark = p.gov.aca.state_rating_area_cost
+assert benchmark.TX["1"] == 535  # Monthly benchmark normalized to age 0
+
+# The benchmark can be positive even when the household cannot get the PTC.
+r = pe.us.calculate_household(
+    people=[{"age": 45, "employment_income": 90_000}],
+    tax_unit={"filing_status": "SINGLE"},
+    household={"state_code": "TX", "county_fips": "48201"},
+    year=2026,
+    extra_variables=["slcsp", "aca_ptc", "is_aca_ptc_eligible"],
+)
+assert not r.person[0].is_aca_ptc_eligible
+assert r.tax_unit.aca_ptc == 0
+assert r.tax_unit.slcsp > 0
 ```
 
 ## Geographic variation: age curves and family tiers

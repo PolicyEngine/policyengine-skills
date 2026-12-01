@@ -56,25 +56,37 @@ factory's closure (not as standalone files) so the `Reform` class can reference 
 ```python
 from policyengine_core.model_api import *
 from policyengine_us.model_api import *
-from policyengine_core.periods import period as period_
+from policyengine_core.periods import instant, period as period_
 
 
 def create_mt_hb268() -> Reform:            # inner: defines variables, returns the Reform class
-    class mt_newborn_credit(Variable):
+    class mt_hb268(Variable):
         value_type = float
-        entity = TaxUnit
+        entity = Person
         definition_period = YEAR
-        label = "Montana newborn credit"
+        label = "Montana HB 268 child tax credit"
         unit = USD
         defined_for = StateCode.MT
 
-        def formula(tax_unit, period, parameters):
+        def formula(person, period, parameters):
             p = parameters(period).gov.contrib.states.mt.hb268
-            return max_(p.amount - reduction, 0)
+            tax_unit = person.tax_unit
+            agi = tax_unit("adjusted_gross_income", period)
+            eligible = (
+                (tax_unit("ctc_qualifying_children", period) > 0)
+                & (agi <= p.income_limit.agi)
+                & (tax_unit("eitc_relevant_investment_income", period) < p.income_limit.investment)
+                & (tax_unit("tax_unit_earned_income", period) > 0)
+            )
+            child_amount = p.amount.calc(person("age", period))
+            base = tax_unit.sum(child_amount * person("ctc_qualifying_child", period))
+            excess = max_(agi - p.reduction.threshold, 0)
+            reduction = np.ceil(excess / p.reduction.increment) * p.reduction.amount
+            return person("is_tax_unit_head", period) * eligible * max_(base - reduction, 0)
 
     class reform(Reform):
         def apply(self):
-            self.update_variable(mt_newborn_credit)
+            self.update_variable(mt_hb268)
 
     return reform
 
@@ -109,9 +121,10 @@ mt_hb268 = create_mt_hb268_reform(None, None, bypass=True)   # module-level bypa
 ## Kinds of variable change
 
 ```python
+# Inside create_mt_hb268(), after defining the credit:
 class reform(Reform):
     def apply(self):
-        self.update_variable(mt_newborn_credit)      # new or override variable
+        self.update_variable(mt_hb268)               # new or override variable
         self.neutralize_variable("al_dependent_exemption")   # zero out a baseline variable (repeals)
 ```
 - **New variable** — a credit/tax that doesn't exist in baseline. Must also be injected into the
@@ -125,16 +138,17 @@ class reform(Reform):
 A **new** credit won't be summed unless its name is added to the state's credit list. Do that with a
 `modify_parameters` function applied in `apply()`:
 ```python
+# Inside create_mt_hb268(), after defining the credit:
 def modify_parameters(parameters):
     node = parameters.gov.states.mt.tax.income.credits.refundable
     current = node("2027-01-01")
     node.update(start=instant("2027-01-01"), stop=instant("2100-12-31"),
-                value=current + ["mt_newborn_credit"])
+                value=current + ["mt_hb268"])
     return parameters
 
 class reform(Reform):
     def apply(self):
-        self.update_variable(mt_newborn_credit)
+        self.update_variable(mt_hb268)
         self.modify_parameters(modify_parameters)
 ```
 Needed when adding a refundable/non-refundable credit, a new tax, or modifying an income-source
@@ -165,19 +179,21 @@ Standard YAML plus two additions in **every** case: a `reforms:` key (dotted pat
 module-level bypass instance) and `gov.contrib.{...}.in_effect: true` in the input (the reform is
 off by default). Reform tests commonly use `absolute_error_margin: 1` (dollar-scale credits).
 ```yaml
-- name: Single filer with newborn below threshold.
+- name: Single filer with a qualifying child below the phase-out threshold.
   period: 2027
   absolute_error_margin: 1
-  reforms: policyengine_us.reforms.states.mt.hb268.mt_hb268
+  reforms: policyengine_us.reforms.states.mt.hb268.mt_hb268.mt_hb268
   input:
     gov.contrib.states.mt.hb268.in_effect: true
     people:
-      person1: {age: 30, is_tax_unit_head: true, employment_income: 50_000}
-      child1: {age: 0, is_tax_unit_dependent: true}
-    tax_units: {tax_unit: {members: [person1, child1], filing_status: SINGLE}}
+      person1: {age: 30, is_tax_unit_head: true, employment_income: 49_999}
+      child1: {age: 2, is_tax_unit_dependent: true}
+    tax_units: {tax_unit: {members: [person1, child1], filing_status: HEAD_OF_HOUSEHOLD}}
     households: {household: {members: [person1, child1], state_code: MT}}
   output:
-    mt_newborn_credit: 1_000
+    people:
+      person1: {mt_hb268: 1_200}
+      child1: {mt_hb268: 0}
 ```
 Cover eligibility, ineligibility, every filing status the bill distinguishes, phase-out boundaries,
 edge cases, and — for `where(in_effect, ...)` reforms — the reform-off baseline. Test nested
