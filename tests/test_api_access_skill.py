@@ -719,7 +719,7 @@ def test_developers_ask_in_a_new_issue_or_slack() -> None:
 
 
 def test_integrator_retries_only_502_and_503() -> None:
-    # A household calculation's 504 comes after a 750-second wait
+    # A household calculation's 504 comes after a 10-minute wait
     # (app-v2#1560), so retrying it could hold one calculation for 25 minutes.
     integrator = INTEGRATOR_FILE.read_text()
     assert "retry: 1" not in integrator, "a fixed retry repeats a 429 inside the same minute"
@@ -815,7 +815,7 @@ def test_precomputed_dashboard_may_run_the_pinned_package_when_the_check_fails()
 
 
 def test_precompute_example_waits_longer_than_the_route() -> None:
-    # The household route waits up to 750 s and may run for 800 s (app-v2#1560).
+    # The household route waits up to 10 minutes and may run for 800 s (app-v2#1615).
     timeouts = re.findall(r"timeout=(\d+)", precompute_script_section())
     assert timeouts and all(int(seconds) > 800 for seconds in timeouts), timeouts
 
@@ -948,3 +948,57 @@ def test_skill_says_which_households_the_dashboard_api_refuses() -> None:
     text = single_spaced(skill_text())
     assert "values name several years" in text
     assert "calculated for the current calendar year" in text
+
+
+# Review round 1 of D3 · 8.
+
+
+def test_skill_documents_the_dashboard_household_shape_itself() -> None:
+    # The policyengine-api skill now shows API v2's plain values; the dashboard
+    # API takes values keyed by period, and a household naming no year is
+    # calculated for the current calendar year, so the shape is given here.
+    text = single_spaced(skill_text())
+    assert "nest values by year; read variable and parameter names from the metadata). See the policyengine-api skill." not in text
+    assert "keys each value by its year" in text
+    tools = single_spaced(TOOLS_SKILL_FILE.read_text())
+    assert "policyengine-api for the household shapes" not in tools
+
+
+def test_skill_lists_the_periods_the_dashboard_household_calculation_refuses() -> None:
+    # PolicyEngine/policyengine-app-v2#1613's helper takes a year, months of it
+    # or the eternity period, and years 1900 to 2200 only.
+    text = single_spaced(skill_text())
+    assert "the eternity period" in text
+    assert "a year outside 1900 to 2200" in text
+
+
+def test_tools_skill_says_household_calculations_may_run_another_model_release() -> None:
+    patterns = single_spaced(section_text(TOOLS_SKILL_FILE, "## Data and backend patterns"))
+    assert "household calculations run on API v2's simulation service" in patterns
+
+
+def test_backend_builder_says_household_calculations_go_to_api_v2() -> None:
+    builder = (REPO_ROOT / "targets/claude/agents/dashboard/backend-builder.md").read_text()
+    assert "forwards each operation to the Public API" not in builder
+    assert "household calculations to API v2" in builder
+
+
+def test_no_skill_describes_the_retired_v2_alpha() -> None:
+    for relative in (
+        "skills/policyengine-api-access/SKILL.md",
+        "skills/policyengine-api/SKILL.md",
+        "skills/policyengine-app/SKILL.md",
+        "skills/README.md",
+        "docs/when-to-use.md",
+        "targets/claude/agents/dashboard/dashboard-planner.md",
+        "targets/codex/agents/policyengine-app-v2/AGENTS.md",
+    ):
+        text = (REPO_ROOT / relative).read_text()
+        for retired in ("v2 alpha", "api-v2 alpha", "v2 adapter", "remain on v1"):
+            assert retired not in text, (relative, retired)
+
+
+def test_template_example_stops_polling_after_a_deadline() -> None:
+    template = TOKEN_TEMPLATE.read_text()
+    assert "time.monotonic()" in template
+    assert "raise TimeoutError" in template
