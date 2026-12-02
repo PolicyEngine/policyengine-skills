@@ -437,10 +437,10 @@ per call. Do not render pages to images. Use an extract to find a phrase or cros
 a number, then read the page itself before you report a value.
 
 TIME: run `date` when you start. You have 12 minutes. If you run short, finish the
-ledger for the files you have read and name the rest on the COVERED line.
+value list for the files you have read and name the rest on the COVERED line.
 
 YOUR TOPIC: {topic}. In the booklet it starts at PDF pages {X}-{Y}.
-YOUR FILES, each of which must appear in your ledger, variable files included: listed
+YOUR FILES, each of which must appear in your value list, variable files included: listed
 one per line, relative to the snapshot, in {RUN_DIR}/files-{tag}.txt
 
 STEPS
@@ -480,7 +480,7 @@ STEPS
 {SOURCE RULES block, with a tag unique to this agent, e.g. "a2"}
 
 REPORT, as text in your final message (do not write a report file)
-a. LEDGER: one line per value in your files:
+a. VALUE LIST: one line per value in your files:
    file | parameter and key (filing status, bracket) | DATED or CARRIED | model value |
    source value | source with PDF page or section | status
    Give the file as its path after `tax/income/`. Status is one of:
@@ -494,7 +494,7 @@ a. LEDGER: one line per value in your files:
      not check its values.
    - STRUCTURAL
    - UNRESOLVED
-   End the ledger with `COVERED: {n} of {m} files` and name any file you left out.
+   End the value list with `COVERED: {n} of {m} files` and name any file you left out.
 b. For each MISMATCH: the table row and column or worksheet line where you read the
    source value.
 c. FORMULA ISSUES: a rule in the source that the formula does not enforce. Also name
@@ -515,7 +515,7 @@ UNRESOLVED and move on.
 
 Wait for every audit agent to finish. Never predict a pending agent's result.
 
-1. **Reconcile coverage.** Compare the ledgers with `files.txt`: each agent's `COVERED` line and the file names in its ledger against its file list. A file with no ledger line, and every file of an agent that failed or returned a cut-off report, goes to a new agent once, if the run is under 25 minutes old. What is still uncovered goes under "Not checked".
+1. **Reconcile coverage.** Compare the value lists with `files.txt`: each agent's `COVERED` line and the file names in its value list against its file list. A file with no value list line, and every file of an agent that failed or returned a cut-off report, goes to a new agent once, if the run is under 25 minutes old. What is still uncovered goes under "Not checked".
 2. **Check new sources.** Add each document listed under SOURCES USED to the run's source list. Before a finding rests on one, confirm that it meets the source rules for the right state and tax year.
 3. **Close open questions.** For each UNRESOLVED or EXTERNAL SOURCE NEEDED item, read the page yourself when one page settles it. Otherwise spawn a focused **verification agent**:
 
@@ -617,7 +617,7 @@ gh issue list --repo "$BASE_REPO" --state open --search "{State name} in:title" 
 
 ### Write the report
 
-Compile all findings into `$RUN_DIR/report.md`, then display it. With `--out DIR`, copy it to `DIR/{PREFIX}.md`, with the agents' ledgers beside it when you have them as files. Without `--out`, tell the user the report path is temporary.
+Compile all findings into `$RUN_DIR/report.md`, then display it. With `--out DIR`, copy it to `DIR/{PREFIX}.md`, with the agents' value lists beside it when you have them as files. Without `--out`, tell the user the report path is temporary.
 
 **If posting to GitHub**, post that file:
 
@@ -625,7 +625,7 @@ Compile all findings into `$RUN_DIR/report.md`, then display it. With `--out DIR
 gh pr comment "$PR_URL" --body-file "$RUN_DIR/report.md"
 ```
 
-Always use `--body-file`. An inline `--body "..."` lets the shell expand every `$` in a dollar amount. If the report is over 60,000 characters, post the result line and the tables, and say that the full ledger was left out.
+Always use `--body-file`. An inline `--body "..."` lets the shell expand every `$` in a dollar amount. If the report is over 60,000 characters, post the result line and the tables, and say that the full value list was left out.
 
 ### Report structure
 
@@ -721,7 +721,7 @@ Re-run a state when its final booklet replaces a draft. A new run never reads an
 4. **Model values come from the model**, loaded from the snapshot: use the values file, not hand arithmetic.
 5. **Agents find official sources themselves**, under the source rules. A prior-year document, a withholding table and an unenacted bill never settle a value.
 6. **Verify all mismatches**: none is reported on one agent's word.
-7. **Account for every file**: each line of `files.txt` ends up in a ledger or under "Not checked".
+7. **Account for every file**: each line of `files.txt` ends up in a value list or under "Not checked".
 8. **Always cite**: every finding cites the PDF page (`#page=XX`) or, for an HTML source, the section.
 9. **Tolerance**: rates and DATED amounts must match exactly. Flag a CARRIED or derived dollar amount that is off by more than $0.30.
 10. **Context preservation**: keep booklets out of the main context. Delegate the reading to agents, and read only the contents pages and the single pages that Phases 2 and 5-7 call for.
