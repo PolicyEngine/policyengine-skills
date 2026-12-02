@@ -85,6 +85,24 @@ python3 scripts/export_site_stats.py
 
 ## Versioning
 
-The wrapper version lives in `targets/claude/marketplace.template.json`;
-every `bundles/*.json` must carry the same version
-(`tests/test_build_claude_wrapper.py` enforces alignment).
+Claude Code gives an installed plugin new files only when the plugin's version
+string differs from the installed one. So every release that changes shipped
+files needs a version no earlier release used. The sync build sets that
+version; a PR doesn't.
+
+- **Base version**: `targets/claude/marketplace.template.json` holds it, and
+  every `bundles/*.json` must carry the same value
+  (`tests/test_build_claude_wrapper.py` enforces alignment). A local build
+  writes the base version.
+- **Released version**: on each merge to main, `sync-claude.yml` builds with
+  `--published-root wrapper`, its checkout of `PolicyEngine/policyengine-claude`.
+  The build compares its files with the published ones, leaving out
+  `GENERATED_FROM`. If they match, it keeps the published version. If they
+  differ, it raises the published patch number by one and writes the result
+  into the marketplace's `version` and every plugin entry.
+- **When to change the base version**: only to start a new minor or major
+  series, such as `4.4.0` or `5.0.0`. Set the same value in the template and
+  every bundle, then rebuild the dashboard manifest. The next sync releases
+  that version, and later syncs count up from it. A base version at or below
+  the published one has no effect, so raising the patch number by hand does
+  nothing.
