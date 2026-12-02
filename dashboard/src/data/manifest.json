@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T20:56:37.379678Z",
+  "generated_at": "2026-12-02T21:06:35.169438Z",
   "counts": {
     "skill": 26,
     "agent": 36,
@@ -862,7 +862,7 @@
       "use_instead": [],
       "registry_notes": "Recommended for the listed scope.",
       "references": {},
-      "body_length": 17272
+      "body_length": 17658
     },
     {
       "id": "policyengine-plugin-maintenance",
