@@ -14,7 +14,7 @@ description: Audit a state income tax PR, or a state's current parameters, again
   - **State and tax year** with no PR number, e.g. `or 2026`: audit the default branch. Use it to find what a new tax year changed before any PR exists.
 
   One run audits one state and one tax year.
-- **PDF URL** (optional): the state's instruction booklet or tax guide. Without it, a source agent finds the official documents in Phase 2. Either way, audit agents look up further official sources themselves when a value needs one.
+- **PDF URL** (optional): the state's instruction booklet or tax guide. Without it, source agents find the official documents in Phase 2. Either way, audit agents look up further official sources themselves when a value needs one.
 - **Options**:
   - `--full`: audit every implemented income tax parameter for the state, not only the PR's changes. A state target always audits in full.
   - `--local`: show findings locally and skip the GitHub comment. A state target is always local.
@@ -59,13 +59,33 @@ RUN_ROOT="/tmp/policyengine-command-runs/$WORKTREE_ID"
 mkdir -p "$RUN_ROOT"
 RUN_DIR=$(mktemp -d "$RUN_ROOT/$PREFIX.XXXXXX")
 mkdir -p "$RUN_DIR/sources"
-printf 'BASE_REPO=%q\nWORKTREE_ROOT=%q\nRUN_DIR=%q\n' "$BASE_REPO" "$WORKTREE_ROOT" "$RUN_DIR" > "$RUN_DIR/run.env"
+printf 'BASE_REPO=%q\nWORKTREE_ROOT=%q\nRUN_DIR=%q\nSTARTED=%q\n' "$BASE_REPO" "$WORKTREE_ROOT" "$RUN_DIR" "$(date +%s)" > "$RUN_DIR/run.env"
 cat "$RUN_DIR/run.env"
 ```
 
 If the session provides its own scratch directory, use it as the parent instead of `/tmp`. Everything this run creates goes in `RUN_DIR`.
 
 Shell variables do not persist between tool calls. Start every later shell call with `set -eu` and `. <the run.env path printed above>`, and append each new value in the call that creates it, as the blocks below do. Give agents concrete paths, never variable names.
+
+### Time budget
+
+A run should finish within 40 minutes. Two waits set the pace, the source search and the audit agents, so each runs as several agents in parallel and every agent gets a time limit:
+
+| Step | Minutes |
+|---|---|
+| Set up, snapshot and model values | 3 |
+| Source search, two agents in parallel | 10 |
+| Validate the booklet, split the files, write the brief | 3 |
+| Audit agents, all in parallel | 12 |
+| Reconcile, verify mismatches, write the report | 10 |
+
+An agent that reaches its limit reports what it has and lists what is left. Send what is left to one follow-up agent only while the run is under 25 minutes old; after that it goes under "Not checked". Check the clock when each wait ends:
+
+```bash
+echo "elapsed: $(( ($(date +%s) - STARTED) / 60 )) minutes"
+```
+
+The limits come from a two-state pilot, where a single source agent took 15 minutes and an audit agent with 58 files took 18.
 
 ### Posting mode
 
@@ -156,7 +176,7 @@ grep -rhE -A1 "title:.*($TAX_YEAR|$((TAX_YEAR - 1)))" "$SNAPSHOT/policyengine_us
   | grep -oE 'https?://[^ "#]+' | sort | uniq -c | sort -rn | head -15 || true
 ```
 
-The parameters usually cite last year's booklet, and its URL pattern often gives this year's. A URL whose path contains `current` serves whichever year is current, so its year must be confirmed on page 1. A link on a non-official host only names a document. Pass the links to the source agent as leads.
+The parameters usually cite last year's booklet, and its URL pattern often gives this year's. A URL whose path contains `current` serves whichever year is current, so its year must be confirmed on page 1. A link on a non-official host only names a document. Pass the links to the source agents as leads.
 
 ### Source rules
 
@@ -189,9 +209,9 @@ rely on it. Cite a PDF by its PDF page number, not the number printed on the pag
 an HTML page by section and quote the sentence that states the value.
 ```
 
-### Step 2: Spawn the source agent
+### Step 2: Spawn the source agents
 
-Spawn one `general-purpose` agent to find and download the official sources. Do Phase 3's repo steps (the file list and the model values) while it runs.
+Spawn two `general-purpose` agents in one message to find and download the official sources. The first takes the agency's documents (items 1, 2, 3 and 5 of the list below, tag "src"). The second takes enacted law (item 4, plus the codified sections this state's parameters cite, tag "law"). Give each only its own items. Do Phase 3's repo steps (the file list and the model values) while they run.
 
 ```
 You are finding the official sources for an audit of {State}'s {year} income tax
@@ -215,12 +235,15 @@ FIND, in this order
 5. If no final {year} booklet is published: the latest draft, saved as source.pdf, and
    the final {year-1} booklet, saved as {RUN_DIR}/sources/prior-year.pdf.
 
-{SOURCE RULES block, with tag "src"}
+{SOURCE RULES block, with this agent's tag}
 
 Read PDF pages directly with the Read tool and its `pages` argument, at most 20 pages
 per call. Judge final or draft from page 1 of the PDF itself, because a draft watermark
 is often missing from extracted text. Look for the watermark, a "do not file" notice or
 advance-proof wording, and give the revision date.
+
+TIME: run `date` when you start. You have 10 minutes. Report by then even if the list is
+incomplete, and name what you did not get to.
 
 REPORT, as text in your final message
 - SOURCE_STATUS: FINAL, DRAFT or NONE for the {year} booklet.
@@ -234,7 +257,7 @@ REPORT, as text in your final message
 
 ### Step 3: Validate the main booklet
 
-Check the booklet yourself, even when the source agent described it. Run the `curl` line only for a URL the user supplied:
+Check the booklet yourself, even when a source agent described it. Run the `curl` line only for a URL the user supplied:
 
 ```bash
 curl -L --fail --connect-timeout 10 --max-time 120 -o "$RUN_DIR/sources/source.pdf.part" "$PDF_URL" && mv "$RUN_DIR/sources/source.pdf.part" "$RUN_DIR/sources/source.pdf"
@@ -248,7 +271,7 @@ Read page 1 of the PDF itself and confirm all four:
 - **Instructions, not just a blank form.**
 - **Final or draft.** A draft watermark, a "do not file" notice or advance-proof wording makes it a draft. Note the revision date.
 
-If the booklet fails a check, send the source agent back once for another candidate. For a URL the user supplied, ask the user.
+If the booklet fails a check, send that source agent back once for another candidate. For a URL the user supplied, ask the user.
 
 Some states publish the booklet as a web page (California's Form 540 booklet, for example). Prefer the PDF edition when there is one. If there is none, save the page as `source.html`: the PDF checks, the extract and the page offset do not apply, and agents search it with `grep` and cite sections.
 
@@ -363,7 +386,7 @@ Split the work by **tax topic**, never by page count, and assign every line of `
 | 2 | Tax rates & brackets | `rates/` | {pages} |
 | 3 | Credits | `credits/` | {pages} |
 
-A PR that touches one topic needs one agent. Keep each agent to about 30 parameter files, and split a topic in two when it has more.
+A PR that touches one topic needs one agent. Keep each agent to about 20 parameter files and 40 files in all, and split a topic in two when it has more: in the pilot, agents under 40 files took about 10 minutes and one with 58 took 18. Listing the changes for the tax year adds about four minutes, so give that step to the agent with the fewest files, or to an agent of its own when every agent is near the limit.
 
 Write each agent's files to `$RUN_DIR/files-{tag}.txt`, and the files no agent will audit (a local tax with its own forms) to `$RUN_DIR/files-notchecked.txt`. Then check that the lists together equal `files.txt`:
 
@@ -412,6 +435,9 @@ SOURCES
 Read PDF pages directly with the Read tool and its `pages` argument, at most 20 pages
 per call. Do not render pages to images. Use an extract to find a phrase or cross-check
 a number, then read the page itself before you report a value.
+
+TIME: run `date` when you start. You have 12 minutes. If you run short, finish the
+ledger for the files you have read and name the rest on the COVERED line.
 
 YOUR TOPIC: {topic}. In the booklet it starts at PDF pages {X}-{Y}.
 YOUR FILES, each of which must appear in your ledger, variable files included: listed
@@ -471,7 +497,8 @@ a. LEDGER: one line per value in your files:
    End the ledger with `COVERED: {n} of {m} files` and name any file you left out.
 b. For each MISMATCH: the table row and column or worksheet line where you read the
    source value.
-c. FORMULA ISSUES: a rule in the source that the formula does not enforce
+c. FORMULA ISSUES: a rule in the source that the formula does not enforce. Also name
+   any `source_conflicts` entry for this state that your sources settle or contradict.
 d. MISSING FROM REPO: provisions in your pages that the model does not have
 e. UNRESOLVED details: what you tried. For a document you could not obtain, write
    EXTERNAL SOURCE NEEDED with its name and the value in question.
@@ -488,7 +515,7 @@ UNRESOLVED and move on.
 
 Wait for every audit agent to finish. Never predict a pending agent's result.
 
-1. **Reconcile coverage.** Compare the ledgers with `files.txt`: each agent's `COVERED` line and the file names in its ledger against its file list. A file with no ledger line, and every file of an agent that failed or returned a cut-off report, goes to a new agent once. What is still uncovered after that goes under "Not checked".
+1. **Reconcile coverage.** Compare the ledgers with `files.txt`: each agent's `COVERED` line and the file names in its ledger against its file list. A file with no ledger line, and every file of an agent that failed or returned a cut-off report, goes to a new agent once, if the run is under 25 minutes old. What is still uncovered goes under "Not checked".
 2. **Check new sources.** Add each document listed under SOURCES USED to the run's source list. Before a finding rests on one, confirm that it meets the source rules for the right state and tax year.
 3. **Close open questions.** For each UNRESOLVED or EXTERNAL SOURCE NEEDED item, read the page yourself when one page settles it. Otherwise spawn a focused **verification agent**:
 
@@ -542,6 +569,15 @@ For each mismatch:
 
 **Tolerance**: a rate or percentage must equal the published figure at its printed precision. A DATED dollar amount must match exactly. For a dollar amount that is CARRIED or that a formula derives, flag a difference above $0.30.
 
+**Missed changes get the same check, and one more.** For each change an agent reports as MISSES, read the source page and the model side yourself. Then search every extract for the change's code or name, because a worksheet elsewhere may add the amount back or limit it, and the fix has to cover that too:
+
+```bash
+# Pages of every extract that mention subtraction code 393
+awk -v RS='\f' 'tolower($0) ~ /code[s]? [0-9, and]*393/ {n = split(FILENAME, a, "/"); print a[n] ": page " FNR}' "$RUN_DIR"/sources/*.txt
+```
+
+In the pilot, Oregon's new subtraction for charitable gifts by nonitemizers was also added back on the Kids Credit worksheet two pages after the page that introduced it.
+
 ---
 
 ## Phase 7: Verify reference page numbers
@@ -564,14 +600,20 @@ A changed reference that points at a PDF this run has not downloaded gets the sa
 
 ## Phase 8: Report and clean up
 
-### Find open PRs that already touch these files
+### Find open PRs and issues on this state's income tax
 
-For a state target, list them, and name the PR beside any finding it already addresses. If the query fails, say so in the report and go on:
+For a state target, list them, and name the PR or issue beside any finding it already addresses: a change the default branch misses may already be in an open draft. If a query fails, say so in the report and go on:
 
 ```bash
-gh pr list --repo "$BASE_REPO" --state open --limit 600 --json number,title,files \
-  --jq '.[] | select(any(.files[]; .path | test("parameters/gov/(states|local)/'"$ST"'/.*tax/income"))) | "\(.number) \(.title)"' || true
+# Open PRs, drafts included, that change this state's income tax parameters, variables or tests
+gh pr list --repo "$BASE_REPO" --state open --limit 600 --json number,title,isDraft,files \
+  --jq '.[] | select(any(.files[]; .path | test("(parameters|variables|tests/policy/baseline)/gov/(states|local)/'"$ST"'/.*tax/income"))) | "\(.number) \(if .isDraft then "draft " else "" end)\(.title)"' || true
+# Open issues whose title names the state and a tax term
+gh issue list --repo "$BASE_REPO" --state open --search "{State name} in:title" --limit 200 --json number,title \
+  --jq '.[] | select(.title | test("tax|deduct|credit|subtract|exempt|bracket|rate"; "i")) | "\(.number) \(.title)"' || true
 ```
+
+`gh` lists only the first 100 files of each PR, so a PR that changes more can slip through this filter. Read the description of each PR and issue that overlaps a finding before you call the finding untracked.
 
 ### Write the report
 
@@ -590,7 +632,7 @@ Always use `--body-file`. An inline `--body "..."` lets the shell expand every `
 ```markdown
 ## State tax parameter audit
 
-**Result**: {st} {year} | sources: {FINAL / DRAFT / NONE} | {n} wrong values | {n} need a {year} entry | {n} missed changes | {n} not confirmed for {year} | {n} not checked
+**Result**: {st} {year} | sources: {FINAL / DRAFT / NONE} | {n} wrong values | {n} need a {year} entry | {n} missed changes | {n} not confirmed for {year} | {n} not checked | {m} minutes
 
 ### Sources
 - **Main booklet**: [Document title](URL), {final / DRAFT}, revised {date}
@@ -631,8 +673,11 @@ Always use `--body-file`. An inline `--body "..."` lets the shell expand every `
 - {count} values verified against the sources, {count} of them re-checked in Phase 5
 - {summary of what matched}
 
-### Open PRs touching these files
-{Number and title of each, or "none"}
+### Open PRs and issues
+{Number and title of each, drafts marked, with the finding it addresses, or "none"}
+
+### Source conflict register
+{Only if the repository has one: this state's entries that this run's sources settle or contradict, or "none"}
 
 ### Pre-existing issues (not from this PR)
 {PR target only: issues that predate the PR}
@@ -661,7 +706,7 @@ One run audits one state. For a sweep of a tax year:
 1. Run the first state with `--keep`. It leaves its snapshot and model values file in place and prints its `RUN_DIR`.
 2. Run every other state with `--reuse RUN_DIR`. All states are then audited at one commit, and the model loads once instead of once per state.
 3. Give every run the same `--out DIR`, so the reports end up together. The **Result** line at the top of each report is made for collating.
-4. Run a few states at a time. Each run spawns a source agent and three to six audit agents, and takes about half an hour: the source search and the audit agents each need about a quarter of an hour.
+4. Run a few states at a time. Each run spawns two source agents and three to eight audit agents, and is budgeted at 40 minutes (see "Time budget").
 5. When the sweep is done, remove the shared snapshot: `git worktree remove RUN_DIR/snapshot`.
 
 Re-run a state when its final booklet replaces a draft. A new run never reads an earlier run's downloads.
