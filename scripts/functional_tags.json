@@ -676,7 +676,7 @@
     {
       "id": "audit-state-tax",
       "role": "workflow:audit-state-tax",
-      "summary": "Audits a state income tax PR's parameter values against an official PDF and posts verification.",
+      "summary": "Audits a state income tax PR, or a state's current parameters, against the official instruction booklet and reports the differences.",
       "scope_repos": [
         "policyengine-us"
       ],
