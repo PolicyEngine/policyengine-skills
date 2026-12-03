@@ -211,3 +211,18 @@ def test_release_build_stops_when_the_published_wrapper_is_missing(tmp_path: Pat
 
     with pytest.raises(subprocess.CalledProcessError):
         build(source, tmp_path / "output", "sha-1", published=tmp_path / "missing")
+
+
+def test_sync_copies_files_by_content() -> None:
+    """The sync must copy a changed file even when its size and time match.
+
+    The wrapper checkout and the build write their files in the same second.
+    Without ``--checksum``, rsync skips a changed file whose size and
+    modification time both match. The marketplace is one when the version goes
+    from 4.3.1 to 4.3.2, so the new version never reached the wrapper repo.
+    """
+    workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "sync-claude.yml").read_text())
+    steps = workflow["jobs"]["sync-claude"]["steps"]
+    sync = next(step for step in steps if step.get("name") == "Sync files")
+
+    assert "--checksum" in sync["run"].split()

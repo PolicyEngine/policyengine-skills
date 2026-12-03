@@ -37,8 +37,12 @@ jobs:
       - name: Build generated wrapper
         run: python3 scripts/build_claude_wrapper.py --source-root . --output-root build/policyengine-claude --published-root wrapper
 
+      # --checksum compares file contents. The wrapper checkout and the build
+      # write their files in the same second, and without it rsync skips a
+      # changed file whose size and modification time both match, such as the
+      # marketplace when the version goes from 4.3.1 to 4.3.2.
       - name: Sync files
-        run: rsync -a --delete --exclude=.git/ build/policyengine-claude/ wrapper/
+        run: rsync -a --checksum --delete --exclude=.git/ build/policyengine-claude/ wrapper/
 
       - name: Commit and push
         run: |
