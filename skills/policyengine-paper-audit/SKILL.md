@@ -5,10 +5,11 @@ description: |
   tax and benefit computations (household amounts, marginal tax rates, static cost,
   distribution and poverty effects, simulated tax inputs) against PolicyEngine US, and
   report each claim as MATCH, EXPLAINED, DISCREPANCY or PE_GAP with evidence.
-  Use after the inclusion decision prompt returned INCLUDE (or CONDITIONAL, to write the
-  unblock report). Triggers: "audit this paper with PolicyEngine", "replicate the
-  paper's numbers", "policy replication sprint", "check the paper's tax calculations",
-  "does the paper's CTC/EITC/SNAP number hold up", "paper audit".
+  Also screens a list of papers fast (titles first, then full text) to find the ones to
+  audit. Triggers: "audit this paper with PolicyEngine", "replicate the paper's numbers",
+  "policy replication sprint", "which papers can PolicyEngine audit", "screen these
+  papers", "check the paper's tax calculations", "does the paper's CTC/EITC/SNAP number
+  hold up", "paper audit".
   NOT for: re-estimating causal effects (RCTs, diff-in-diff, regressions), non-US papers,
   or scoring a new reform from scratch (use /analyze-policy).
 metadata:
@@ -23,6 +24,21 @@ causal effects. Every number in the report comes from a PolicyEngine run.
 
 Load these skills first: `policyengine` (Python API), `policyengine-us` (entities, parameter
 tree), and `policyengine-writing` (neutral language for the report).
+
+## Step A: Screen a list of papers (when you start from a list)
+
+Do not read every paper. Screen in two steps:
+
+1. **Title triage.** Run `python scripts/triage_titles.py papers.json` on the site's JSON
+   export (or any JSON list with `paper_id`, `title`, `venue`). It sends titles in batches
+   to [`references/triage_prompt.md`](references/triage_prompt.md) and labels each paper
+   KEEP, MAYBE or DROP. In testing it screened 1,415 titles in about 1 minute and kept 3.
+2. **Full-text decision.** Get the full text of every KEEP paper (and of MAYBE papers that
+   name a specific US tax or transfer program), then run the decision prompt below.
+
+Look for an open copy in this order: the site's stored PDF, the DOI's working-paper version
+(NBER, IZA, EconStor, SSRN, the author's site), then OpenAlex `locations`. If a publisher
+blocks the download, record "no open copy" and move on. Do not work around the block.
 
 ## Inputs
 
@@ -41,11 +57,41 @@ tree), and `policyengine-writing` (neutral language for the report).
 | Decision | Action |
 |---|---|
 | `EXCLUDE` | Stop. Write one line: "Not auditable with PolicyEngine:" and the reason. |
-| `CONDITIONAL` | Do not run the model for blocked claims. Write the unblock report (Phase 6, short form) and stop, unless the user asks for the model work. |
+| `CONDITIONAL` | Do not run PolicyEngine for blocked claims as if they were in coverage. Write the unblock report (Phase 6). If `simulation_tool` is `TAXSIM`, still run stage R (next section). If the paper's method can run on current law, you can also run a method-level replication (Phase 3, METHOD_REPLICATION) and label it as such. |
 | `INCLUDE` | Continue with the `feasible_now` claims only. List the blocked claims in the report. |
 
 Check the decision yourself before you continue. Confirm each `feasible_now` claim against
 the coverage table below. The decision model can be wrong.
+
+## Two stages: replicate, then validate
+
+An audit has two stages. Keep them apart in the spec and in the report.
+
+1. **Replication (stage R).** Rerun the paper with the tool that the paper used, and try to
+   get the paper's own numbers. A match tells you exactly what the authors did. The decision
+   JSON gives the tool in `simulation_tool`:
+
+   | `simulation_tool` | Stage R |
+   |---|---|
+   | `TAXSIM` | Run NBER TAXSIM-35 through `policyengine-taxsim taxsim input.csv` (from [policyengine-taxsim](https://github.com/PolicyEngine/policyengine-taxsim)). TAXSIM-35 covers tax years from the 1960s, so **stage R runs even when the decision is `CONDITIONAL` for years**. Build the TAXSIM input CSV from the paper's households or sample. |
+   | `PolicyEngine` | Pin the policyengine-us version that the paper names and rerun its code or households. |
+   | `own_microsim` | Run the authors' replication package if it is public. If it is not, record "no replication package" and skip stage R. |
+   | `other_model`, `none`, `unclear` | Skip stage R. Record the reason. |
+
+   Stage R can fail because the tool changed since the paper (TAXSIM has no version
+   history). Record that as a possible cause, not as a paper error.
+2. **Validation (stage V).** Rerun the same computation with PolicyEngine (phases 1 to 4) and
+   explain each difference. For a TAXSIM paper, `policyengine-taxsim compare input.csv`
+   gives both engines on the same input. A difference between TAXSIM and PolicyEngine on
+   the same household is a finding about the tools, and it can change the paper's result.
+
+   **Caution:** `compare` runs PolicyEngine for every year in the input, also for years
+   before coverage, and it does not warn. Give it covered years only (federal 2018 and
+   later, state 2021 and later). In testing, a 2016 household got a $303 state credit from
+   PolicyEngine that did not exist in 2016, and TAXSIM and PolicyEngine matched to the cent
+   for 2023. For stage R, use the `taxsim` subcommand, which runs only TAXSIM-35.
+
+An audit result does not need to be negative to be useful. Report what each stage found.
 
 ## Coverage table (policyengine-us `programs.yaml`)
 
@@ -89,6 +135,10 @@ the paper. Do not round them.
 ```
 
 Rules:
+- **Check the version.** Search for a newer version of the paper (journal version, revised
+  working paper) and for a replication package or results repository. If the numbers
+  changed between the version the policy document cites and the latest version, report
+  both. A policy document that uses superseded numbers is a finding in its own right.
 - Find the exact law year. If the paper says "$1,400 refundable maximum", that is 2018–2020
   law, not 2022 ($1,500). Use the paper's stated rules to pin the year.
 - Record the paper's income concept (AGI, earnings, cash income, SPM resources), its unit of
@@ -278,6 +328,29 @@ Recompute the paper's simulated variable (simulated instrument, TAXSIM rate, imp
 for the cells the paper describes, in covered years only. Compare means by year or by cell
 with the paper's table. Out-of-coverage years go to the unblock report.
 
+### METHOD_REPLICATION (CONDITIONAL papers)
+
+Use this when the paper's years are out of coverage, but its method is a computation on
+taxes and transfers that PolicyEngine can run (a progressivity index, an average or
+marginal tax rate by decile, a share of income paid in tax).
+
+1. Copy the paper's estimator and sample rules exactly (age limits, earnings floor, income
+   definition, weights, dropped observations).
+2. Run them on the default dataset under current law. Label every number "<law year> rules
+   on the <data year> population".
+3. Compare with the paper. Classify a close value as `MATCH` only with the label above, and
+   explain that law, data and income concept all differ, so a match does not confirm the
+   paper's own computation. Explain each large difference with a one-household check (for
+   example a state credit that did not exist in the paper's year).
+4. Report each component the paper includes that PolicyEngine does not model (sales,
+   property, excise or corporate taxes) as `PE_GAP` (out of scope).
+
+Example (2025 run): Fleck, Heathcote, Storesletten & Violante (2025), HSV progressivity τ.
+Paper (2015/2016): federal income tax 0.104, federal after transfers 0.198, state income
+tax 0.013. PolicyEngine (2024 rules, `populace_us_2024`): 0.105, 0.189, 0.017. The run
+took 3 minutes and 13 GB. The larger state value comes from refundable state credits added
+after 2016 (Colorado's Family Affordability Tax Credit, for example).
+
 ## Phase 4: Compare and classify
 
 Tolerances, unless the paper reports less precision:
@@ -313,7 +386,11 @@ one that differs from the statute, it is a `PE_GAP`.
 
 ## Phase 5: Report
 
-Write `audit_report.md` and `audit_results.json` next to the audit spec.
+Write a **replication package**: one folder per paper that lets another person rerun the
+audit. It holds `audit_spec.yaml`, the scripts and input CSVs, `audit_report.md`,
+`audit_results.json`, and a `versions.txt` with the tool versions (policyengine,
+policyengine-us, policyengine-taxsim, dataset bundle id) and the run date. In the report,
+give stage R and stage V results in separate columns.
 
 ```markdown
 # PolicyEngine audit: <paper title> (<authors>, <year>)
@@ -329,8 +406,8 @@ Cited by: <policy documents, from the Policy Replication database>
 <2-4 sentences: how many claims, how many MATCH / EXPLAINED / DISCREPANCY / PE_GAP.>
 
 ## Claims
-| ID | Claim (location) | Paper | PolicyEngine | Status | Note |
-|---|---|---|---|---|---|
+| ID | Claim (location) | Paper | Stage R (paper's tool) | Stage V (PolicyEngine) | Status | Note |
+|---|---|---|---|---|---|---|
 
 ## Differences explained
 <one paragraph per EXPLAINED or DISCREPANCY claim, with the statute citation>
@@ -355,6 +432,9 @@ backdate parameters inside an audit. Model work goes to a policyengine-us issue 
 ## Checklist
 
 - [ ] Inclusion decision checked against the coverage table
+- [ ] Newer paper versions and results repository checked
+- [ ] Stage R run with the paper's own tool, or the reason it was skipped recorded
+- [ ] Replication package folder complete, with `versions.txt`
 - [ ] Every policy year is on or after the verified year
 - [ ] Filing status and all stated inputs set explicitly
 - [ ] Unstated inputs listed as assumed, with a sensitivity check
