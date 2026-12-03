@@ -727,6 +727,21 @@ Run this whether the audit succeeded or failed. Keep the sources and the report.
 git -C "$WORKTREE_ROOT" worktree remove "$SNAPSHOT" || echo "snapshot not removed: $SNAPSHOT"
 ```
 
+### Offer the pre-existing gaps as separate work
+
+Skip this step when the report lists no pre-existing gaps. Otherwise end your reply with this offer, after the report and the clean-up, so the leads are not left in a report section that nobody acts on. Build it from the report's table and do no new reading.
+
+List one line per program group: the program, the number of leads, the earliest "Since" year, and any open PR or issue that already covers it. Mark a group that has to wait because the {year} update changes the same files.
+
+Then ask the user which groups to start, each as its own session and PR. If your tools can open a separate session, propose one per group for the user to start. If they cannot, print each session brief in a code block for the user to paste into a new session. A session brief gives:
+
+- the state, the program and the audited commit;
+- each lead with its variable or parameter path, kind, first year and source link with the page;
+- the open PRs and issues that touch the same files;
+- the instructions: verify every lead against the source before changing anything, report a lead the source does not support instead of fixing it, and keep the work in a PR of its own, apart from the {year} update.
+
+The audit itself starts nothing: never start a session, file an issue or open a PR without the user's answer. A group the user leaves for later can go into one issue that holds its session brief, if the user asks for it.
+
 ---
 
 ## Auditing many states
@@ -738,6 +753,7 @@ One run audits one state. For a sweep of a tax year:
 3. Give every run the same `--out DIR`, so the reports end up together. The **Result** line at the top of each report is made for collating.
 4. Run a few states at a time. Each run spawns two source agents and three to eight audit agents, and is budgeted at 40 minutes (see "Time budget").
 5. When the sweep is done, remove the shared snapshot: `git worktree remove RUN_DIR/snapshot`.
+6. When one session runs several states, make the offer of pre-existing gaps once, after the last state, with every state's groups in one list.
 
 Re-run a state when its final booklet replaces a draft. A new run never reads an earlier run's downloads.
 
@@ -751,7 +767,7 @@ Re-run a state when its final booklet replaces a draft. A new run never reads an
 4. **Model values come from the model**, loaded from the snapshot: use the values file, not hand arithmetic.
 5. **Agents find official sources themselves**, under the source rules. A prior-year document, a withholding table and an unenacted bill never settle a value.
 6. **Verify all mismatches**: none is reported on one agent's word.
-7. **One tax year**: the core findings are values wrong for the tax year and changes announced for it, new provisions included. An older gap is a lead for a separate PR: label it pre-existing, do not verify it and do not search for more.
+7. **One tax year**: the core findings are values wrong for the tax year and changes announced for it, new provisions included. An older gap is a lead for a separate PR: label it pre-existing, do not verify it and do not search for more. Close the run by offering each group of leads to the user as separate work.
 8. **Account for every file**: each line of `files.txt` ends up in a value list or under "Not checked".
 9. **Always cite**: every finding cites the PDF page (`#page=XX`) or, for an HTML source, the section.
 10. **Tolerance**: rates and DATED amounts must match exactly. Flag a CARRIED or derived dollar amount that is off by more than $0.30.
