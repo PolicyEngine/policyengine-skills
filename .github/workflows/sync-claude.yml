@@ -8,6 +8,12 @@ on:
       - "v*"
   workflow_dispatch:
 
+# One sync at a time. Each run reads the published version from the wrapper
+# repo and may push the next one, so a run has to start from the push before it.
+concurrency:
+  group: sync-claude
+  cancel-in-progress: false
+
 jobs:
   sync-claude:
     runs-on: ubuntu-latest
@@ -18,9 +24,6 @@ jobs:
       - name: Set up Python
         run: uv python install
 
-      - name: Build generated wrapper
-        run: python3 scripts/build_claude_wrapper.py --source-root . --output-root build/policyengine-claude
-
       - name: Checkout wrapper repo
         uses: actions/checkout@v6
         with:
@@ -28,8 +31,18 @@ jobs:
           path: wrapper
           ssh-key: ${{ secrets.POLICYENGINE_CLAUDE_DEPLOY_KEY }}
 
+      # --published-root makes this a release build. It keeps the published
+      # version when the shipped files match the wrapper repo's, and writes
+      # the next patch version when they differ.
+      - name: Build generated wrapper
+        run: python3 scripts/build_claude_wrapper.py --source-root . --output-root build/policyengine-claude --published-root wrapper
+
+      # --checksum compares file contents. The wrapper checkout and the build
+      # write their files in the same second, and without it rsync skips a
+      # changed file whose size and modification time both match, such as the
+      # marketplace when the version goes from 4.3.1 to 4.3.2.
       - name: Sync files
-        run: rsync -a --delete --exclude=.git/ build/policyengine-claude/ wrapper/
+        run: rsync -a --checksum --delete --exclude=.git/ build/policyengine-claude/ wrapper/
 
       - name: Commit and push
         run: |
