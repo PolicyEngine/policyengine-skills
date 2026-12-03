@@ -104,3 +104,33 @@ template fields and checklist items.
 - An unset filing status becomes `HEAD_OF_HOUSEHOLD` for one adult with a child.
 - All labor-supply and capital-gains elasticities are 0 by default; there is no extensive-margin response.
 - A fiscal-year SNAP sum returns $0 for months in a year without inputs.
+
+## 3. Screening and method replication on the 2025 papers (2026-12-02)
+
+**Title triage** (`scripts/triage_titles.py`, `references/triage_prompt.md`, Sonnet). All
+1,415 papers with paper year 2025 on the Policy Replication site: 3 KEEP, 22 MAYBE, the
+rest DROP, in 65 seconds (10 batches, 5 in parallel). A rerun on a 40-paper sample kept the
+same 2 lead candidates; one KEEP moved to MAYBE (Fox & Liscow), so read MAYBE titles that
+name a US tax or transfer program.
+
+**Full-text decision.** Fleck, Heathcote, Storesletten & Violante (2025, NBER w33385) and
+Isaac & Jiang (2025, NTJ; IZA DP 15331): both `CONDITIONAL`, both schema clean. Reasons:
+law years before coverage (2005–2016 and 2014–2017), and taxes PolicyEngine does not model
+(sales, property, excise).
+
+**Method replication** (Fleck et al., HSV τ, household-weighted log OLS, paper sample rules,
+2024 law on `populace_us_2024`):
+
+| τ | Paper, Jan 2025 | Paper, Oct 2025 revision | PolicyEngine |
+|---|---|---|---|
+| Federal income tax | 0.104 | 0.070 | 0.105 (0.098 with FICA) |
+| Federal after cash transfers | 0.198 | 0.135 | 0.189 |
+| State income tax | 0.013 | 0.010 | 0.017 |
+| State income tax by state, mean (sd) | — | 0.009 (0.006) | 0.018 (0.015) |
+
+Run time 2.9 minutes, 13 GB peak memory. The highest state value (Colorado, 0.070) was
+checked with one household: a single parent with 2 children under 6 and $10,000 of
+earnings has Colorado income tax of −$10,977 in 2024 (Family Affordability Tax Credit,
+state EITC, state CTC), so the difference is a law-year difference. The version check found
+that the October 2025 revision lowered the headline values after the version that the
+citing policy document uses.
