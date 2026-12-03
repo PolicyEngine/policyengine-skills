@@ -57,11 +57,41 @@ blocks the download, record "no open copy" and move on. Do not work around the b
 | Decision | Action |
 |---|---|
 | `EXCLUDE` | Stop. Write one line: "Not auditable with PolicyEngine:" and the reason. |
-| `CONDITIONAL` | Do not run the model for blocked claims as if they were in coverage. Write the unblock report (Phase 6). If the paper's method can run on current law, you can also run a method-level replication (Phase 3, METHOD_REPLICATION) and label it as such. |
+| `CONDITIONAL` | Do not run PolicyEngine for blocked claims as if they were in coverage. Write the unblock report (Phase 6). If `simulation_tool` is `TAXSIM`, still run stage R (next section). If the paper's method can run on current law, you can also run a method-level replication (Phase 3, METHOD_REPLICATION) and label it as such. |
 | `INCLUDE` | Continue with the `feasible_now` claims only. List the blocked claims in the report. |
 
 Check the decision yourself before you continue. Confirm each `feasible_now` claim against
 the coverage table below. The decision model can be wrong.
+
+## Two stages: replicate, then validate
+
+An audit has two stages. Keep them apart in the spec and in the report.
+
+1. **Replication (stage R).** Rerun the paper with the tool that the paper used, and try to
+   get the paper's own numbers. A match tells you exactly what the authors did. The decision
+   JSON gives the tool in `simulation_tool`:
+
+   | `simulation_tool` | Stage R |
+   |---|---|
+   | `TAXSIM` | Run NBER TAXSIM-35 through `policyengine-taxsim taxsim input.csv` (from [policyengine-taxsim](https://github.com/PolicyEngine/policyengine-taxsim)). TAXSIM-35 covers tax years from the 1960s, so **stage R runs even when the decision is `CONDITIONAL` for years**. Build the TAXSIM input CSV from the paper's households or sample. |
+   | `PolicyEngine` | Pin the policyengine-us version that the paper names and rerun its code or households. |
+   | `own_microsim` | Run the authors' replication package if it is public. If it is not, record "no replication package" and skip stage R. |
+   | `other_model`, `none`, `unclear` | Skip stage R. Record the reason. |
+
+   Stage R can fail because the tool changed since the paper (TAXSIM has no version
+   history). Record that as a possible cause, not as a paper error.
+2. **Validation (stage V).** Rerun the same computation with PolicyEngine (phases 1 to 4) and
+   explain each difference. For a TAXSIM paper, `policyengine-taxsim compare input.csv`
+   gives both engines on the same input. A difference between TAXSIM and PolicyEngine on
+   the same household is a finding about the tools, and it can change the paper's result.
+
+   **Caution:** `compare` runs PolicyEngine for every year in the input, also for years
+   before coverage, and it does not warn. Give it covered years only (federal 2018 and
+   later, state 2021 and later). In testing, a 2016 household got a $303 state credit from
+   PolicyEngine that did not exist in 2016, and TAXSIM and PolicyEngine matched to the cent
+   for 2023. For stage R, use the `taxsim` subcommand, which runs only TAXSIM-35.
+
+An audit result does not need to be negative to be useful. Report what each stage found.
 
 ## Coverage table (policyengine-us `programs.yaml`)
 
@@ -356,7 +386,11 @@ one that differs from the statute, it is a `PE_GAP`.
 
 ## Phase 5: Report
 
-Write `audit_report.md` and `audit_results.json` next to the audit spec.
+Write a **replication package**: one folder per paper that lets another person rerun the
+audit. It holds `audit_spec.yaml`, the scripts and input CSVs, `audit_report.md`,
+`audit_results.json`, and a `versions.txt` with the tool versions (policyengine,
+policyengine-us, policyengine-taxsim, dataset bundle id) and the run date. In the report,
+give stage R and stage V results in separate columns.
 
 ```markdown
 # PolicyEngine audit: <paper title> (<authors>, <year>)
@@ -372,8 +406,8 @@ Cited by: <policy documents, from the Policy Replication database>
 <2-4 sentences: how many claims, how many MATCH / EXPLAINED / DISCREPANCY / PE_GAP.>
 
 ## Claims
-| ID | Claim (location) | Paper | PolicyEngine | Status | Note |
-|---|---|---|---|---|---|
+| ID | Claim (location) | Paper | Stage R (paper's tool) | Stage V (PolicyEngine) | Status | Note |
+|---|---|---|---|---|---|---|
 
 ## Differences explained
 <one paragraph per EXPLAINED or DISCREPANCY claim, with the statute citation>
@@ -399,6 +433,8 @@ backdate parameters inside an audit. Model work goes to a policyengine-us issue 
 
 - [ ] Inclusion decision checked against the coverage table
 - [ ] Newer paper versions and results repository checked
+- [ ] Stage R run with the paper's own tool, or the reason it was skipped recorded
+- [ ] Replication package folder complete, with `versions.txt`
 - [ ] Every policy year is on or after the verified year
 - [ ] Filing status and all stated inputs set explicitly
 - [ ] Unstated inputs listed as assumed, with a sensitivity check

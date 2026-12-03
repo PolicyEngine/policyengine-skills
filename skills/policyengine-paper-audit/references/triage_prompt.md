@@ -12,7 +12,9 @@ anything outside US tax and benefit rules.
 For each paper below, give one label:
 - KEEP: the title suggests a claim that is computed from US tax or benefit rules (amounts a
   household gets or pays, marginal tax rates, marriage penalties, cliffs, cost or
-  distribution of a tax or benefit change, a simulated tax or benefit variable).
+  distribution of a tax or benefit change, a simulated tax or benefit variable, poverty
+  measured after taxes and transfers, a study that computes taxes with TAXSIM or another tax
+  calculator).
 - MAYBE: a US tax or benefit topic, but the headline is probably causal or descriptive; the
   paper may still contain a rules-based number.
 - DROP: anything else.
