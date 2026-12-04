@@ -620,8 +620,8 @@ def test_planner_household_page_calculates_custom_inputs_through_the_dashboard_a
 
 def test_data_pattern_rule_fixes_gaps_in_the_model_or_the_internal_api_first() -> None:
     # A structural reform becomes a contributed reform in the country package,
-    # switched on by a parameter, so the dashboard API can run it once the
-    # internal API's model includes it; a general gap is a change to the internal API.
+    # switched on by a parameter, so the dashboard API can run it once API v1's
+    # model includes it; a general gap is a change to the internal API.
     patterns = single_spaced(section_text(TOOLS_SKILL_FILE, "## Data and backend patterns"))
     assert "contributed reform" in patterns
     assert "`gov.contrib" in patterns
