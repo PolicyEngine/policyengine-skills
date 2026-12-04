@@ -71,6 +71,10 @@ def test_naming_check_finds_each_spelling_and_allows_external_literals() -> None
         "PublicApiTokenProvider",
         "call_public_api",
         "test_weekly_check_counts_the_public_apis_release",
+        "call the Public\nAPI too",
+        "the Public\n   API",
+        "the Public  API",
+        "the Public APIs' maintainers",
     ):
         assert public_api_names(offending), offending
     for allowed in (
@@ -99,6 +103,24 @@ def test_no_tracked_file_is_named_for_the_public_api() -> None:
         ["git", "ls-files"], cwd=REPO_ROOT, check=True, capture_output=True, text=True
     ).stdout.splitlines()
     assert not [name for name in listing if public_api_names(name)]
+
+
+def test_no_tracked_file_says_the_internal_apis_model() -> None:
+    # API v2's `/v2/` routes are part of the internal API and run a model release of their
+    # own, so the release the economy comparison uses is API v1's.
+    offenders = [
+        str(path.relative_to(REPO_ROOT))
+        for path in tracked_text_files()
+        if re.search(r"(?i)internal\s+API's\s+(?:model|standard\s+economy)", path.read_text())
+    ]
+    assert not offenders, offenders
+
+
+def test_routes_contrasted_with_api_v2_are_named_api_v1s() -> None:
+    builder = (REPO_ROOT / "targets/claude/agents/dashboard/backend-builder.md").read_text()
+    assert "forwards the other operations to API v1's routes, and household calculations to API v2" in builder
+    access = (REPO_ROOT / "skills/policyengine-api-access/SKILL.md").read_text()
+    assert "- policyengine-api — the internal API's API v1 endpoints, and API v2's household calculations" in access
 
 
 def test_token_template_is_named_for_the_internal_api() -> None:
