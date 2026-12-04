@@ -77,6 +77,9 @@ def test_naming_check_finds_each_spelling_and_allows_external_literals() -> None
         "the Public\n   API",
         "the Public  API",
         "the Public APIs' maintainers",
+        "callPublicApi(",
+        "usePublicApiToken",
+        "getPublicAPI",
     ):
         assert public_api_names(offending), offending
     for allowed in (
@@ -116,6 +119,16 @@ def test_no_tracked_file_says_the_internal_apis_model() -> None:
         if re.search(r"(?i)internal\s+API's\s+(?:model|standard\s+economy)", path.read_text())
     ]
     assert not offenders, offenders
+
+
+def test_model_version_check_names_api_v1s_release() -> None:
+    # API v2's simulation service sets its model release separately, so the bundle the
+    # check compares against is the one API v1 runs.
+    tools = " ".join((REPO_ROOT / "skills/policyengine-tools/SKILL.md").read_text().split())
+    assert "API v1 runs the bundle its `policyengine` pin names" in tools
+    assert "- API v1 keeps up: the release the dashboard API's metadata reports" in tools
+    assert "the internal API runs the bundle" not in tools
+    assert "the internal API keeps up" not in tools
 
 
 def test_routes_contrasted_with_api_v2_are_named_api_v1s() -> None:
