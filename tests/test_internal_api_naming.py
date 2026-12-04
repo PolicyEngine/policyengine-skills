@@ -85,6 +85,11 @@ def test_naming_check_finds_each_spelling_and_allows_external_literals() -> None
         "callPublicApi(",
         "usePublicApiToken",
         "getPublicAPI",
+        "public_apis",
+        "callPublicApis()",
+        "publicApis",
+        "PublicAPIs",
+        "HTTPPublicApi",
     ):
         assert public_api_names(offending), offending
     for allowed in (
@@ -134,6 +139,16 @@ def test_model_version_check_names_api_v1s_release() -> None:
     assert "- API v1 keeps up: the release the dashboard API's metadata reports" in tools
     assert "the internal API runs the bundle" not in tools
     assert "the internal API keeps up" not in tools
+
+
+def test_contributed_reforms_wait_for_both_api_v1_and_api_v2s_models() -> None:
+    # The dashboard API's economy comparison runs on API v1 and its household calculations on
+    # API v2, whose model release is set separately, so Pattern B needs the reform in both.
+    tools = " ".join((REPO_ROOT / "skills/policyengine-tools/SKILL.md").read_text().split())
+    assert "The dashboard then uses B once both API v1's and API v2's models include it." in tools
+    planner = (REPO_ROOT / "targets/claude/agents/dashboard/dashboard-planner.md").read_text()
+    assert "the plan uses `policyengine-api` once both API v1's and API v2's models include it" in planner
+    assert "once API v1's model includes it" not in tools + planner
 
 
 def test_routes_contrasted_with_api_v2_are_named_api_v1s() -> None:
