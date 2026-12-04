@@ -152,6 +152,6 @@ both APIs.
 
 - policyengine-tools — standalone embedded tools + full multizone zone config
 - policyengine-design — ui-kit 0.4.0 components and design tokens
-- policyengine-api — v1 and v2 API surfaces
+- policyengine-api — API v1 and API v2 surfaces
 - policyengine-api-access — the dashboard API and server credentials for the internal API
 - policyengine-writing — content and copy style

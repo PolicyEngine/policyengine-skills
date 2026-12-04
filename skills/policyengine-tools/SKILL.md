@@ -173,14 +173,14 @@ household calculations run on API v2's simulation service, whose model release i
 separately and may differ, and is not in the metadata), check whether the
 `policyengine` package's model bundle is updated weekly yet. The bundle is the
 `policyengine-us` and `policyengine-uk` versions each `policyengine` release pins in its
-`models` extra; the internal API runs the bundle its `policyengine` pin names. List the
+`models` extra; API v1 runs the bundle its `policyengine` pin names. List the
 `policyengine` releases on PyPI in upload order and read each one's `requires_dist`
 (`https://pypi.org/pypi/policyengine/<version>/json`). The bundle is updated weekly when both
 hold:
 - in each of the four 7-day periods ending today, a release raised the pin for the
   dashboard's country above every earlier release's pin (releases that lower it don't count,
   such as a fix released from an older branch); and
-- the internal API keeps up: the release the dashboard API's metadata reports
+- API v1 keeps up: the release the dashboard API's metadata reports
   (`result.version`) is no older than the highest pin among releases uploaded at least seven
   days ago.
 

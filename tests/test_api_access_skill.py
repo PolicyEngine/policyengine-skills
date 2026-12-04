@@ -490,7 +490,7 @@ def test_skill_says_the_calculation_returns_only_the_variables_asked_for() -> No
     # (add_missing_variables is false): outputs are asked for with null.
     text = single_spaced(skill_text())
     assert "`POST /api/household/calculate` calculates on API v2's `/v2/household-calculations`" in text
-    assert "is the internal API's `/{country}/calculate`" not in text
+    assert "is API v1's `/{country}/calculate`" not in text
     assert "with `null` for the year" in text
 
 
@@ -789,7 +789,7 @@ def test_presets_come_from_where_the_page_calculates_live() -> None:
     assert "same place as the page's live calculations" in rows[0] and "pinned" in rows[0]
 
 
-def test_weekly_check_counts_raised_pins_in_7_day_periods_and_the_internal_apis_release() -> None:
+def test_weekly_check_counts_raised_pins_in_7_day_periods_and_api_v1s_release() -> None:
     patterns = single_spaced(section_text(TOOLS_SKILL_FILE, "## Data and backend patterns"))
     assert "each of the four 7-day periods ending today" in patterns
     assert "above every earlier release's pin" in patterns

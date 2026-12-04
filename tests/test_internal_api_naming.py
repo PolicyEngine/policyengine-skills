@@ -7,7 +7,9 @@ and "API v2" name its two sets of routes where text contrasts them.
 Names that exist outside this repository keep their spelling: policyengine-app-v2's
 ``packages/public-api-forwarding/``, ``app/src/libs/publicApiRoute/`` and its cache
 namespace ``"policyengine-public-api"``, policyengine-api's ``PUBLIC_API_SERVER_CLIENT_IDS``
-setting, and ``NEXT_PUBLIC_*`` variable names.
+setting, and ``NEXT_PUBLIC_*`` variable names. The browser-guidance test's pattern keeps a
+``PUBLIC_API`` alternative, because it looks for variables named that way in user code. The
+prose plural "public APIs" (any library's public interface) is a different meaning.
 """
 
 from __future__ import annotations
@@ -22,13 +24,16 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 THIS_FILE = Path(__file__).resolve()
 TEMPLATES_DIR = REPO_ROOT / "skills" / "policyengine-api-access" / "templates"
 
-# Spellings of "public API" as a name: prose, kebab-case, snake_case and CamelCase. The
-# letters match in any case; the boundaries are case-sensitive, so "PublicApiToken" ends at
-# its capital. Any run of whitespace may separate the words, since Markdown and docstrings
-# wrap "Public" and "API" onto separate lines. The prose plural "public APIs" (any library's
-# public interface) is a different meaning and is allowed, but "public_apis_release" and
-# "Public APIs' maintainers" (a possessive) are names and are not.
-PUBLIC_API_NAME = re.compile(r"(?<![a-z])(?i:public(?:[-_]|\s+)?api)(?:(?![a-z])|s(?=[\w'’]))")
+# Spellings of "public API" as a name: prose, kebab-case, snake_case, PascalCase and
+# camelCase. The name starts where no letter comes before it, or at a capital "P" after a
+# lowercase letter ("callPublicApi"). The letters match in any case; the end is
+# case-sensitive, so "PublicApiToken" ends at its capital. Any run of whitespace may separate
+# the words, since Markdown and docstrings wrap "Public" and "API" onto separate lines. The
+# prose plural "public APIs" is allowed, but "public_apis_release" and "Public APIs'
+# maintainers" (a possessive) are names and are not.
+PUBLIC_API_NAME = re.compile(
+    r"(?:(?<![A-Za-z])[Pp]|(?<=[a-z])P)(?i:ublic(?:[-_]|\s+)?api)(?:(?![a-z])|s(?=[\w'’]))"
+)
 EXTERNAL_LITERALS = (
     "packages/public-api-forwarding",
     "publicApiRoute",

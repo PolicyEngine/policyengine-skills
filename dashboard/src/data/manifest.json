@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T20:37:58.149256Z",
+  "generated_at": "2026-12-04T20:40:53.044250Z",
   "counts": {
     "skill": 26,
     "agent": 36,
@@ -416,7 +416,7 @@
       ],
       "registry_notes": "A newer artifact explicitly supersedes this one. Prefer the replacement.",
       "references": {},
-      "body_length": 8227
+      "body_length": 8231
     },
     {
       "id": "policyengine-calibration-diagnostics",
@@ -1115,7 +1115,7 @@
       "use_instead": [],
       "registry_notes": "Recommended for the listed scope.",
       "references": {},
-      "body_length": 20030
+      "body_length": 20010
     },
     {
       "id": "policyengine-uk",
