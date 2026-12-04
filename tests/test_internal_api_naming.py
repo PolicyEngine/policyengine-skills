@@ -129,7 +129,9 @@ def test_no_tracked_file_says_the_internal_apis_model() -> None:
     offenders = [
         str(path.relative_to(REPO_ROOT))
         for path in tracked_text_files()
-        if re.search(r"(?i)internal\s+API's\s+(?:model|standard\s+economy)", path.read_text())
+        if re.search(
+            r"(?i)internal\s+API's\s+(?:model|standard\s+economy|economy\s+result)", path.read_text()
+        )
     ]
     assert not offenders, offenders
 
