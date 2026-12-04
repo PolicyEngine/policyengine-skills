@@ -1,26 +1,26 @@
 ---
 name: policyengine-api-access
 description: |
-  Load before writing or reviewing code that reaches the PolicyEngine Public API
+  Load before writing or reviewing code that reaches the PolicyEngine internal API
   (api.policyengine.org) from a dashboard, tool, backend, Modal app, Vercel function or CI
-  job. The Public API serves only PolicyEngine's servers: pages call www.policyengine.org's
+  job. The internal API serves only PolicyEngine's servers: pages call www.policyengine.org's
   dashboard API through @policyengine/api-client, and servers send their own Auth0
   client-credentials token. Covers the rules, the four dashboard operations, polling, allowed
   origins, cached server tokens, getting a client, local development and previews, asking for a
   new operation, and 401/403/429/503.
-  Triggers: api.policyengine.org, Public API, dashboard API, @policyengine/api-client, household
+  Triggers: api.policyengine.org, internal API, dashboard API, @policyengine/api-client, household
   calculate from the browser, economy comparison polling, NEXT_PUBLIC_API_URL, VITE_API_URL,
   Auth0 client credentials, server token, PUBLIC_API_SERVER_CLIENT_IDS, Authentication is
   required, CORS error from the API.
-  NOT for: Python analysis (policyengine skill) or the Public API's own endpoints and code
+  NOT for: Python analysis (policyengine skill) or the internal API's own endpoints and code
   (policyengine-api).
 metadata:
   category: apps
 ---
 
-# Reaching the Public API from dashboards and servers
+# Reaching the internal API from dashboards and servers
 
-The Public API (`PolicyEngine/policyengine-api`, https://api.policyengine.org) is becoming
+The internal API (`PolicyEngine/policyengine-api`, https://api.policyengine.org) is becoming
 callable only by PolicyEngine's own servers. Once its credential requirement is switched on, it
 answers every request without a server credential with 401, except `GET`/`HEAD /health`,
 `GET /v2/openapi.json` and CORS preflights. Anything in browser code is public, so a page cannot hold that
@@ -28,24 +28,24 @@ credential. Pages go through a server that does.
 
 ## The rules
 
-1. **Browser code never calls the Public API**: not `api.policyengine.org`, and not its Cloud
+1. **Browser code never calls the internal API**: not `api.policyengine.org`, and not its Cloud
    Run addresses (`policyengine-api-….a.run.app`, `policyengine-api-staging-….a.run.app`,
    or a tagged revision's `…---policyengine-api-….a.run.app`). Browser code is everything that
    runs in the page: components, hooks, client modules, static exports and anything a bundler
    puts in the page.
-2. **No Public API credential or address goes in a `NEXT_PUBLIC_*` or `VITE_*` variable.**
+2. **No internal API credential or address goes in a `NEXT_PUBLIC_*` or `VITE_*` variable.**
    Next.js and Vite copy those values into the page's JavaScript. That covers the Auth0
-   client ID and secret, tokens, and the Public API's URL.
+   client ID and secret, tokens, and the internal API's URL.
 3. **One Auth0 client per calling server**, never shared between callers or copied into
-   another repository. The client ID is how the Public API's records identify the caller.
+   another repository. The client ID is how the internal API's records identify the caller.
 
 ## Which route to use
 
-| Where the code runs | How it reaches the Public API |
+| Where the code runs | How it reaches the internal API |
 |---|---|
 | A dashboard page (browser) | www.policyengine.org's dashboard API, through `@policyengine/api-client` |
 | A dashboard's precompute script (presets, fixed grids) | The same place as the page's live calculations, so both use one model release: on Pattern B, the dashboard API, with plain HTTPS requests and no credential, within the budget below ("From a dashboard's precompute script"); on Pattern C, the backend's pinned `policyengine` release in its own process. A precomputed-only dashboard uses the dashboard API, or the pinned package when policyengine-tools' model-version check allows it |
-| A dashboard's own backend (Modal, Cloud Run, a Vercel function) | Runs `policyengine` in its own process and doesn't call the Public API (policyengine-tools, Pattern C). Only a backend that already has a client sends its token in `Authorization: Bearer` |
+| A dashboard's own backend (Modal, Cloud Run, a Vercel function) | Runs `policyengine` in its own process and doesn't call the internal API (policyengine-tools, Pattern C). Only a backend that already has a client sends its token in `Authorization: Bearer` |
 | Any other CI job or script | Its own Auth0 client, one token per job run |
 | Python analysis or a notebook | The `policyengine` package (policyengine skill), not REST |
 
@@ -61,7 +61,7 @@ the four options, checked in order, in policyengine-tools' "Data and backend pat
 
 www.policyengine.org (`website/` in `PolicyEngine/policyengine-app-v2`) serves four operations.
 Its server adds PolicyEngine's credential, so a dashboard needs none, and dashboards never see
-the Public API's paths.
+the internal API's paths.
 
 ```bash
 npm install @policyengine/api-client
@@ -139,7 +139,7 @@ origin cannot read the firewall's 429 (see rate limits below), so there polling 
 `status` `null`. After a 502, 503 or 504 it waits for `Retry-After`, or one interval, and the
 fourth such failure since the last answer ends polling. A comparison
 that failed (502 with
-`status: "error"` and `retry_after_seconds`) is thrown at once: the Public API keeps that
+`status: "error"` and `retry_after_seconds`) is thrown at once: the internal API keeps that
 failure for `retry_after_seconds`, so polling sooner returns it again. Keep
 `intervalMilliseconds` at a few seconds. Use `getEconomyComparison` for one read.
 
@@ -153,7 +153,7 @@ failure for `retry_after_seconds`, so polling sooner returns it again. Keep
 - each dashboard's own `*.vercel.app` host named in `appZoneRoutes.ts`.
 
 Every other origin gets 403, "Pages on this origin may not call the dashboard API.", and the
-request never reaches the Public API. Allowed request headers are `Content-Type`,
+request never reaches the internal API. Allowed request headers are `Content-Type`,
 `Authorization` and `PolicyEngine-Unauthenticated-User`; the client sends no cookies
 (`credentials: "omit"`).
 
@@ -252,22 +252,22 @@ Fixed comparisons of a policy with current law work the same way through `/api/p
 `status` is `ok`, and give up after 30 minutes; after a 429, wait for `Retry-After`, or 60 seconds
 when there is none; after another 502, 503 or 504, wait for `Retry-After`, or 5 seconds, and
 stop after the fourth in a row; and stop at once on a failed comparison (502 with
-`status: "error"` and `retry_after_seconds`), because the Public API returns the same failure
+`status: "error"` and `retry_after_seconds`), because the internal API returns the same failure
 until `retry_after_seconds` has passed. A loop that only waits for `ok` keeps reading a failed
 comparison until the job's time limit, which is six hours by default on GitHub Actions.
 
 ## From servers: your own Auth0 client
 
 A server (a PolicyEngine service, a CI job, or a dashboard backend that already has a client)
-calls the Public API directly with an Auth0 client-credentials token. A new dashboard's backend
+calls the internal API directly with an Auth0 client-credentials token. A new dashboard's backend
 doesn't: it runs `policyengine` in its own process (policyengine-tools, Pattern C) and needs no
-client. The token comes from the Public API's own tenant:
+client. The token comes from the internal API's own tenant:
 
 | | Production | Staging |
 |---|---|---|
 | Auth0 tenant (`POLICYENGINE_API_AUTH0_DOMAIN`) | `policyengine-api.uk.auth0.com` | `policyengine-api-staging.uk.auth0.com` |
 | Audience (`POLICYENGINE_API_AUTH0_AUDIENCE`) | `https://api.policyengine.org/` | `https://staging-api.policyengine.org/` |
-| Public API (`POLICYENGINE_API_URL`) | `https://api.policyengine.org` | the staging Cloud Run service, given with the client |
+| Internal API (`POLICYENGINE_API_URL`) | `https://api.policyengine.org` | the staging Cloud Run service, given with the client |
 
 The token request is `POST https://<tenant>/oauth/token` with JSON
 `{"grant_type": "client_credentials", "client_id": …, "client_secret": …, "audience": …}`.
@@ -286,7 +286,7 @@ machine-to-machine tokens it issues per tenant per month. Never request a token 
 Without a shared store each instance requests one when it starts, which is fine for a few
 long-lived instances (a Cloud Run service with a low maximum) but not where instances start
 often, such as Modal containers:
-- **Python (Modal, Cloud Run, scripts):** copy `templates/public_api_token.py`. It keeps the
+- **Python (Modal, Cloud Run, scripts):** copy `templates/internal_api_token.py`. It keeps the
   token in memory and, when given one, in a store the instances share (a `modal.Dict` on Modal;
   any object with `get` and item assignment), replaces it five minutes before it expires,
   raises a 401 without requesting another token, and never follows a redirect. Its docstring
@@ -333,15 +333,15 @@ Also:
    PolicyEngine's Slack, or both. Say which repository and service it is, and which
    environments it needs: production, and staging if previews or local work call the Public
    API too.
-2. The Public API's maintainers create a machine-to-machine application in each tenant, with only the
+2. The internal API's maintainers create a machine-to-machine application in each tenant, with only the
    `client_credentials` grant and a grant for that tenant's audience, and put the secret straight
    into your caller's secret store. A secret never goes in an issue, a chat message, a PR or a
    file.
 3. They add the client ID to `PUBLIC_API_SERVER_CLIENT_IDS` in policyengine-api's GitHub
-   `production` (and `staging`) environment and redeploy the Public API.
+   `production` (and `staging`) environment and redeploy the internal API.
 4. **Only then deploy code that sends the token.** A valid token of a client that is not on the
    list gets 401 today, even while requests without any `Authorization` header are still served.
-5. Check it: `GET /health` with the token answers 200. The Public API checks a sent token on
+5. Check it: `GET /health` with the token answers 200. The internal API checks a sent token on
    every route, including `/health`, so 401 there means the client, tenant or audience is wrong.
 
 ## Local development and previews
@@ -350,24 +350,24 @@ Also:
   (`*-policy-engine.vercel.app`) calls the production dashboard API at www.policyengine.org
   through CORS, with nothing to configure and no credential on the developer's machine. To try a
   change to the dashboard API before it is deployed, pass that website preview's URL as
-  `baseUrl`; website previews call the Public API's staging service.
-- **Servers:** production deployments use the production tenant, client and Public API;
+  `baseUrl`; website previews call the internal API's staging service.
+- **Servers:** production deployments use the production tenant, client and internal API;
   preview and development deployments use the staging tenant, a staging client and the
   staging service. On Vercel, set the five variables per environment (Production; Preview and
   Development), then run `vercel env pull .env.local` for local work, which writes the
   Development values. Vercel cannot mark Development values sensitive, so only staging values go
   there. On Modal, keep production and staging values in separate secrets.
-- Never point a preview or a local run at the production Public API with the production client.
+- Never point a preview or a local run at the production internal API with the production client.
 
 ## Asking for a new dashboard operation
 
 The dashboard API has exactly the four operations above. Ask for a new one only when a page
-needs a Public API route outside them, used unchanged, that other dashboards would plausibly
+needs an internal API route outside them, used unchanged, that other dashboards would plausibly
 use too, such as the budget-window comparison. "Used unchanged" means the page sends inputs
 the route already accepts and uses its answer as it comes back, with nothing computed on top.
 Anything else the four can't give is precomputed, fixed in the country package or the Public
 API, or, last, the dashboard's own backend (policyengine-tools, "Data and backend patterns").
-The Public API's model being older than the one you need is a reason for none of these
+The internal API's model being older than the one you need is a reason for none of these
 while the `policyengine` package's model bundle is updated weekly; policyengine-tools' "Data
 and backend patterns" says how to check.
 
@@ -375,38 +375,38 @@ Adding one is a change to
 `PolicyEngine/policyengine-app-v2`: a route under `website/src/app/api/` and its check in
 `website/src/lib/dashboardApi/operations.ts`, a method in `packages/api-client`, and a new
 release of `@policyengine/api-client`. Ask for it in a new issue in
-`PolicyEngine/policyengine-app-v2`, in PolicyEngine's Slack, or both, naming the Public API
+`PolicyEngine/policyengine-app-v2`, in PolicyEngine's Slack, or both, naming the internal API
 call it maps to, the request and answer shapes the dashboard needs, how often a page calls it, and whether its answers can be
-cached. Until it ships, do not call the Public API from the page as a stopgap; precompute the
+cached. Until it ships, do not call the internal API from the page as a stopgap; precompute the
 data.
 
 ## Errors
 
 `@policyengine/api-client` throws `PolicyEngineApiError` with `status` (`null` when no answer
 could be read), `message`, `body` and `retryAfterSeconds`. The dashboard API's own errors are
-`{"status": "error", "message": …, "result": null}`; the Public API's 401 and 503 bodies have
+`{"status": "error", "message": …, "result": null}`; the internal API's 401 and 503 bodies have
 `status` and `message` only. Read `message`.
 
 | Status | From | Meaning | What to do |
 |---|---|---|---|
 | 400 | Dashboard API | A missing or unknown field, or a malformed value | Fix the request; `message` names the field |
-| 401 | Public API | `{"status":"error","message":"Authentication is required"}` with `WWW-Authenticate: Bearer`. Usually the server's own token: an invalid or expired token, a client not on the allow list, a client token from another tenant, two `Authorization` headers, or, once the requirement is on, no server credential. A user route answers the same when the server forwards no user credential | Server: do not request another token, which would be refused too and counts against the tenant's monthly allowance. On a user route, check first that the request forwarded the user's credential; otherwise check that the client is listed in that environment and that its tenant and audience match, and report it. Page: the website's own credential failed; show an error, do not retry in a loop |
-| 401 | Public API user routes | `WWW-Authenticate: Bearer error="invalid_token"` and "The bearer access token is invalid": the forwarded `PolicyEngine-User-Authorization` token is invalid or expired | Keep the server token; the user signs in again |
+| 401 | Internal API | `{"status":"error","message":"Authentication is required"}` with `WWW-Authenticate: Bearer`. Usually the server's own token: an invalid or expired token, a client not on the allow list, a client token from another tenant, two `Authorization` headers, or, once the requirement is on, no server credential. A user route answers the same when the server forwards no user credential | Server: do not request another token, which would be refused too and counts against the tenant's monthly allowance. On a user route, check first that the request forwarded the user's credential; otherwise check that the client is listed in that environment and that its tenant and audience match, and report it. Page: the website's own credential failed; show an error, do not retry in a loop |
+| 401 | Internal API user routes | `WWW-Authenticate: Bearer error="invalid_token"` and "The bearer access token is invalid": the forwarded `PolicyEngine-User-Authorization` token is invalid or expired | Keep the server token; the user signs in again |
 | 403 | Dashboard API | "Pages on this origin may not call the dashboard API." The page's origin is not allowed | Serve the page through its rewrite in `appZoneRoutes.ts`, or add its exact host to the allow list in `cors.ts`. A cross-origin page cannot read this answer: the browser reports a CORS error and the client throws with `status` `null` |
-| 403 | Public API user routes | A forwarded `PolicyEngine-User-Authorization` token is a machine-to-machine token, not a user's | Forward only a signed-in user's own token there |
+| 403 | Internal API user routes | A forwarded `PolicyEngine-User-Authorization` token is a machine-to-machine token, not a user's | Forward only a signed-in user's own token there |
 | 404 | Dashboard API | An unknown country in `/api/metadata/{country}` | Use `us` or `uk` |
 | 415 | Dashboard API | The body's `Content-Type` is not JSON | Send `Content-Type: application/json`; the client does |
 | 429 | Dashboard API firewall | "Too Many Requests" as text/plain, with no `Retry-After` and no CORS headers: one IP address passed a per-minute limit | Wait for the 60-second window to end before sending again; never retry at once. On another origin (localhost) the page sees a network failure with `status` `null` instead, so treat repeated `null` statuses during heavy use the same way |
-| 429 | The Public API's load balancer | Too many requests from one IP address, not JSON | Server: wait `Retry-After` when present, otherwise back off (5 s, then doubling). Requests with a bearer token skip its per-address limits on `/{country}/metadata`, `/{country}/calculate` and `/{country}/calculate-full` |
-| 502 | Dashboard API | Auth0 refused or did not answer the website's token request, the Public API could not be reached or answered with a redirect, or the Public API's answer to `POST /api/policies` named no policy ID | Retry later with back-off |
-| 502 | Public API, economy comparison | `status: "error"` with `retry_after_seconds`: the comparison failed | Show the failure; do not ask again before `retry_after_seconds` |
-| 503 | Public API | `{"status":"error","message":"Authentication is unavailable"}`: it could not check the token (Auth0's signing keys unreachable, or its own settings) | Keep the token; retry with back-off. It is not a refusal of the client |
+| 429 | The internal API's load balancer | Too many requests from one IP address, not JSON | Server: wait `Retry-After` when present, otherwise back off (5 s, then doubling). Requests with a bearer token skip its per-address limits on `/{country}/metadata`, `/{country}/calculate` and `/{country}/calculate-full` |
+| 502 | Dashboard API | Auth0 refused or did not answer the website's token request, the internal API could not be reached or answered with a redirect, or the internal API's answer to `POST /api/policies` named no policy ID | Retry later with back-off |
+| 502 | Internal API, economy comparison | `status: "error"` with `retry_after_seconds`: the comparison failed | Show the failure; do not ask again before `retry_after_seconds` |
+| 503 | Internal API | `{"status":"error","message":"Authentication is unavailable"}`: it could not check the token (Auth0's signing keys unreachable, or its own settings) | Keep the token; retry with back-off. It is not a refusal of the client |
 | 503 | Dashboard API | Its own settings are missing or incomplete, for example on a website preview | Not retryable; report it to the website's maintainers |
 | 504 | Dashboard API | The back end did not finish in time (10 minutes for a household calculation on API v2, 40 s for a policy or a comparison read, 60 s for metadata) | Retry later with back-off. A household calculation has already waited 10 minutes, so a page shows the failure instead of retrying it |
 
 ## Related skills
 
-- policyengine-api — the Public API's endpoints, and API v2's household calculations
+- policyengine-api — the internal API's endpoints, and API v2's household calculations
 - policyengine-tools — building and embedding a standalone tool; its data patterns
 - policyengine-app — policyengine.org itself, including `appZoneRoutes.ts`
 - policyengine-cloud-costs — Modal and Cloud Run settings and secrets for a backend

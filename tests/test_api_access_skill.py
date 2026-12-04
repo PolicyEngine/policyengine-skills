@@ -1,6 +1,6 @@
 """The policyengine-api-access skill: where it is listed, what it teaches, and its token template.
 
-The skill tells dashboard developers and agents how to reach the Public API
+The skill tells dashboard developers and agents how to reach the internal API
 (api.policyengine.org) once it serves only PolicyEngine's servers: pages use
 www.policyengine.org's dashboard API through ``@policyengine/api-client``, and
 servers send their own Auth0 client-credentials token. The operation paths,
@@ -12,9 +12,9 @@ PolicyEngine/policyengine-app-v2 (``website/src/app/api/``,
 ``policyengine_api/libs/server_credentials.py``), so an edit to the skill
 cannot drift from them unnoticed.
 
-``templates/public_api_token.py`` is the token cache servers copy. Its tests
+``templates/internal_api_token.py`` is the token cache servers copy. Its tests
 use a fake opener and a dict as the shared store, so they never call Auth0 or
-the Public API.
+the internal API.
 """
 
 from __future__ import annotations
@@ -37,9 +37,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILL_NAME = "policyengine-api-access"
 SKILL_DIR = REPO_ROOT / "skills" / SKILL_NAME
 SKILL_FILE = SKILL_DIR / "SKILL.md"
-TOKEN_TEMPLATE = SKILL_DIR / "templates" / "public_api_token.py"
+TOKEN_TEMPLATE = SKILL_DIR / "templates" / "internal_api_token.py"
 
-# Bundles whose users build dashboards or tools, or call the Public API.
+# Bundles whose users build dashboards or tools, or call the internal API.
 # analysis-tools is the bundle the create-dashboard workflow installs.
 BUNDLES_WITH_SKILL = (
     "analysis-tools",
@@ -136,7 +136,7 @@ def test_wrapper_build_ships_the_skill_and_template(tmp_path: Path) -> None:
         check=True,
     )
     assert (output_dir / "skills" / SKILL_NAME / "SKILL.md").is_file()
-    assert (output_dir / "skills" / SKILL_NAME / "templates" / "public_api_token.py").is_file()
+    assert (output_dir / "skills" / SKILL_NAME / "templates" / "internal_api_token.py").is_file()
     manifest = json.loads((output_dir / ".claude-plugin" / "marketplace.json").read_text())
     plugins_with_skill = {
         plugin["name"]
@@ -171,18 +171,18 @@ def test_skill_says_how_to_handle_each_refusal(status_code: str) -> None:
 
 
 def test_skill_points_servers_at_the_token_template() -> None:
-    assert "templates/public_api_token.py" in skill_text()
+    assert "templates/internal_api_token.py" in skill_text()
 
 
-# --- templates/public_api_token.py -----------------------------------------
+# --- templates/internal_api_token.py -----------------------------------------
 
 
 def load_token_module() -> ModuleType:
     assert TOKEN_TEMPLATE.is_file(), f"{TOKEN_TEMPLATE.relative_to(REPO_ROOT)} is missing"
-    spec = importlib.util.spec_from_file_location("public_api_token", TOKEN_TEMPLATE)
+    spec = importlib.util.spec_from_file_location("internal_api_token", TOKEN_TEMPLATE)
     module = importlib.util.module_from_spec(spec)
     # dataclasses resolves the module's annotations through sys.modules.
-    sys.modules["public_api_token"] = module
+    sys.modules["internal_api_token"] = module
     spec.loader.exec_module(module)
     return module
 
@@ -203,7 +203,7 @@ class FakeResponse:
 
 
 class RecordingOpener:
-    """Answers token requests with fresh tokens and Public API requests with 200."""
+    """Answers token requests with fresh tokens and internal API requests with 200."""
 
     def __init__(self, token_lifetime_seconds: int = 86_400) -> None:
         self.token_lifetime_seconds = token_lifetime_seconds
@@ -246,7 +246,7 @@ class Clock:
 
 
 def make_settings(token_module: ModuleType, api_url: str = "https://api.example.test"):
-    return token_module.PublicApiSettings.from_environment(
+    return token_module.InternalApiSettings.from_environment(
         {
             "POLICYENGINE_API_URL": api_url,
             "POLICYENGINE_API_AUTH0_DOMAIN": "tenant.example.test",
@@ -260,7 +260,7 @@ def make_settings(token_module: ModuleType, api_url: str = "https://api.example.
 def test_template_requests_one_token_for_many_requests() -> None:
     token_module = load_token_module()
     opener = RecordingOpener()
-    tokens = token_module.PublicApiTokenProvider(
+    tokens = token_module.InternalApiTokenProvider(
         make_settings(token_module), shared_store={}, clock=Clock(), opener=opener
     )
     assert [tokens.access_token() for _ in range(5)] == ["token-1"] * 5
@@ -277,10 +277,10 @@ def test_template_shares_one_token_between_instances() -> None:
     token_module = load_token_module()
     shared_store: dict = {}
     opener = RecordingOpener()
-    first_instance = token_module.PublicApiTokenProvider(
+    first_instance = token_module.InternalApiTokenProvider(
         make_settings(token_module), shared_store=shared_store, clock=Clock(), opener=opener
     )
-    second_instance = token_module.PublicApiTokenProvider(
+    second_instance = token_module.InternalApiTokenProvider(
         make_settings(token_module), shared_store=shared_store, clock=Clock(), opener=opener
     )
     assert first_instance.access_token() == second_instance.access_token() == "token-1"
@@ -292,7 +292,7 @@ def test_template_replaces_the_token_five_minutes_before_it_expires() -> None:
     token_module = load_token_module()
     clock = Clock()
     opener = RecordingOpener(token_lifetime_seconds=86_400)
-    tokens = token_module.PublicApiTokenProvider(
+    tokens = token_module.InternalApiTokenProvider(
         make_settings(token_module), shared_store={}, clock=clock, opener=opener
     )
     assert tokens.access_token() == "token-1"
@@ -310,12 +310,12 @@ def test_template_raises_a_refused_request_without_requesting_another_token() ->
     opener = RecordingOpener()
     opener.refuse_next_api_requests = 3
     shared_store: dict = {}
-    tokens = token_module.PublicApiTokenProvider(
+    tokens = token_module.InternalApiTokenProvider(
         make_settings(token_module), shared_store=shared_store, clock=Clock(), opener=opener
     )
     for _ in range(3):
         with pytest.raises(urllib.error.HTTPError) as refusal:
-            token_module.call_public_api(tokens, "POST", "/v2/household-calculations", {"household": {}})
+            token_module.call_internal_api(tokens, "POST", "/v2/household-calculations", {"household": {}})
         assert refusal.value.code == 401
     assert len(opener.token_requests) == 1
     assert [header for _, _, header in opener.api_requests] == ["Bearer token-1"] * 3
@@ -332,20 +332,20 @@ def test_template_turns_a_redirected_token_request_into_an_error() -> None:
             )
 
     shared_store: dict = {}
-    tokens = token_module.PublicApiTokenProvider(
+    tokens = token_module.InternalApiTokenProvider(
         make_settings(token_module), shared_store=shared_store, clock=Clock(), opener=RedirectingTokenEndpoint()
     )
-    with pytest.raises(token_module.PublicApiTokenError, match="307"):
+    with pytest.raises(token_module.InternalApiTokenError, match="307"):
         tokens.access_token()
     assert shared_store == {}
     # By default the provider uses the opener that refuses every redirect.
-    assert token_module.PublicApiTokenProvider(make_settings(token_module)).opener is token_module.NO_REDIRECT_OPENER
+    assert token_module.InternalApiTokenProvider(make_settings(token_module)).opener is token_module.NO_REDIRECT_OPENER
 
 
 def test_template_refuses_partial_settings() -> None:
     token_module = load_token_module()
-    with pytest.raises(token_module.PublicApiSettingsError):
-        token_module.PublicApiSettings.from_environment(
+    with pytest.raises(token_module.InternalApiSettingsError):
+        token_module.InternalApiSettings.from_environment(
             {"POLICYENGINE_API_URL": "https://api.example.test"}
         )
 
@@ -371,7 +371,7 @@ def test_template_never_follows_a_redirect() -> None:
     thread.start()
     try:
         api_url = f"http://127.0.0.1:{server.server_address[1]}"
-        tokens = token_module.PublicApiTokenProvider(
+        tokens = token_module.InternalApiTokenProvider(
             make_settings(token_module, api_url=api_url),
             shared_store={},
             clock=Clock(),
@@ -379,7 +379,7 @@ def test_template_never_follows_a_redirect() -> None:
         )
         tokens.access_token()
         with pytest.raises(urllib.error.HTTPError) as refusal:
-            token_module.call_public_api(
+            token_module.call_internal_api(
                 tokens, "GET", "/us/metadata", opener=token_module.NO_REDIRECT_OPENER
             )
         assert refusal.value.code == 307
@@ -441,7 +441,7 @@ def test_template_modal_wiring_adds_the_module_to_the_image() -> None:
     # image must add the template's module, or the function fails at start.
     token_module = load_token_module()
     docstring = token_module.__doc__
-    assert 'add_local_python_source("public_api_token")' in docstring
+    assert 'add_local_python_source("internal_api_token")' in docstring
     assert "image=" in docstring
 
 
@@ -463,7 +463,7 @@ def test_template_keeps_working_when_the_shared_store_fails() -> None:
             raise ConnectionError("store unavailable")
 
     opener = RecordingOpener()
-    tokens = token_module.PublicApiTokenProvider(
+    tokens = token_module.InternalApiTokenProvider(
         make_settings(token_module), shared_store=FailingStore(), clock=Clock(), opener=opener
     )
     assert [tokens.access_token() for _ in range(3)] == ["token-1"] * 3
@@ -474,7 +474,7 @@ def test_template_replaces_a_short_token_halfway_through_its_life() -> None:
     token_module = load_token_module()
     clock = Clock()
     opener = RecordingOpener(token_lifetime_seconds=400)
-    tokens = token_module.PublicApiTokenProvider(
+    tokens = token_module.InternalApiTokenProvider(
         make_settings(token_module), shared_store={}, clock=clock, opener=opener
     )
     assert tokens.access_token() == "token-1"
@@ -490,7 +490,7 @@ def test_skill_says_the_calculation_returns_only_the_variables_asked_for() -> No
     # (add_missing_variables is false): outputs are asked for with null.
     text = single_spaced(skill_text())
     assert "`POST /api/household/calculate` calculates on API v2's `/v2/household-calculations`" in text
-    assert "is the Public API's `/{country}/calculate`" not in text
+    assert "is the internal API's `/{country}/calculate`" not in text
     assert "with `null` for the year" in text
 
 
@@ -567,7 +567,7 @@ def test_data_pattern_questions_come_in_the_same_order(path: Path, heading: str)
 
 @pytest.mark.parametrize(("path", "heading"), DATA_PATTERN_SECTIONS, ids=DATA_PATTERN_SECTION_IDS)
 def test_rate_limits_are_no_reason_and_model_version_depends_on_weekly_bundles(path: Path, heading: str) -> None:
-    # A rate limit is never a reason for an own backend. The Public API's model
+    # A rate limit is never a reason for an own backend. The internal API's model
     # version is one only until the policyengine package's model bundle is
     # updated weekly.
     section = single_spaced(section_text(path, heading))
@@ -618,14 +618,14 @@ def test_planner_household_page_calculates_custom_inputs_through_the_dashboard_a
     assert "`axes`" in household_page
 
 
-def test_data_pattern_rule_fixes_gaps_in_the_model_or_the_public_api_first() -> None:
+def test_data_pattern_rule_fixes_gaps_in_the_model_or_the_internal_api_first() -> None:
     # A structural reform becomes a contributed reform in the country package,
     # switched on by a parameter, so the dashboard API can run it once the
-    # Public API's model includes it; a general gap is a change to the Public API.
+    # internal API's model includes it; a general gap is a change to the internal API.
     patterns = single_spaced(section_text(TOOLS_SKILL_FILE, "## Data and backend patterns"))
     assert "contributed reform" in patterns
     assert "`gov.contrib" in patterns
-    assert "a change to the Public API" in patterns
+    assert "a change to the internal API" in patterns
 
 
 def test_a_server_for_other_work_keeps_calculations_on_the_dashboard_api() -> None:
@@ -712,7 +712,7 @@ def test_preset_scripts_use_the_dashboard_api() -> None:
 
 def test_developers_ask_in_a_new_issue_or_slack() -> None:
     client = single_spaced(section_text(SKILL_FILE, "### Getting a client"))
-    assert "Ask the Public API's maintainers" not in client
+    assert "Ask the internal API's maintainers" not in client
     assert "new issue in `PolicyEngine/policyengine-api`" in client and "Slack" in client
     operation = single_spaced(section_text(SKILL_FILE, "## Asking for a new dashboard operation"))
     assert "new issue in `PolicyEngine/policyengine-app-v2`" in operation and "Slack" in operation
@@ -789,7 +789,7 @@ def test_presets_come_from_where_the_page_calculates_live() -> None:
     assert "same place as the page's live calculations" in rows[0] and "pinned" in rows[0]
 
 
-def test_weekly_check_counts_raised_pins_in_7_day_periods_and_the_public_apis_release() -> None:
+def test_weekly_check_counts_raised_pins_in_7_day_periods_and_the_internal_apis_release() -> None:
     patterns = single_spaced(section_text(TOOLS_SKILL_FILE, "## Data and backend patterns"))
     assert "each of the four 7-day periods ending today" in patterns
     assert "above every earlier release's pin" in patterns
@@ -980,7 +980,7 @@ def test_tools_skill_says_household_calculations_may_run_another_model_release()
 
 def test_backend_builder_says_household_calculations_go_to_api_v2() -> None:
     builder = (REPO_ROOT / "targets/claude/agents/dashboard/backend-builder.md").read_text()
-    assert "forwards each operation to the Public API" not in builder
+    assert "forwards each operation to the internal API" not in builder
     assert "household calculations to API v2" in builder
 
 

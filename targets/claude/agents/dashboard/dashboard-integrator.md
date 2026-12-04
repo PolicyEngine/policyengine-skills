@@ -20,7 +20,7 @@ Wires the frontend components to the backend API client and ensures the full dat
 
 - **policyengine-tools** - Data flow patterns
 - **policyengine-design** - Loading/error state styling
-- **policyengine-api** - v1 API household payload structure (policyengine-api pattern only)
+- **policyengine-api** - API v1 household payload structure (policyengine-api pattern only)
 - **policyengine-api-access** - The dashboard API the page calls through `@policyengine/api-client`, and its errors (policyengine-api pattern only)
 
 ## First: Load Required Skills
@@ -86,7 +86,7 @@ export function buildHouseholdRequest(
 
 function buildHouseholdDict(values: FormValues): Record<string, unknown> {
   // Map form fields to PolicyEngine household structure
-  // Following the v1 API household structure from the policyengine-api skill
+  // Following the API v1 household structure from the policyengine-api skill
   return {
     people: {
       head: {

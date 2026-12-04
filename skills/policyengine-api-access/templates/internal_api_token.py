@@ -1,8 +1,8 @@
-"""Auth0 client-credentials tokens for the PolicyEngine Public API, cached across instances.
+"""Auth0 client-credentials tokens for the PolicyEngine internal API, cached across instances.
 
-Copy this file into a server that calls the Public API (api.policyengine.org)
+Copy this file into a server that calls the internal API (api.policyengine.org)
 itself: a Modal backend, a Cloud Run service or a scheduled job. Browser code
-never calls the Public API; pages use www.policyengine.org's dashboard API
+never calls the internal API; pages use www.policyengine.org's dashboard API
 (the policyengine-api-access skill).
 
 It reads the five variables below from the server's secret store, asks the
@@ -26,29 +26,29 @@ Modal copies only the app's own module into containers, so the image adds this o
     import time
 
     import modal
-    from public_api_token import PublicApiSettings, PublicApiTokenProvider, call_public_api
+    from internal_api_token import InternalApiSettings, InternalApiTokenProvider, call_internal_api
 
-    image = modal.Image.debian_slim().add_local_python_source("public_api_token")
-    TOKEN_STORE = modal.Dict.from_name("TOOL_NAME-public-api-token", create_if_missing=True)
+    image = modal.Image.debian_slim().add_local_python_source("internal_api_token")
+    TOKEN_STORE = modal.Dict.from_name("TOOL_NAME-internal-api-token", create_if_missing=True)
 
     @functools.cache
-    def public_api_tokens() -> PublicApiTokenProvider:
-        return PublicApiTokenProvider(PublicApiSettings.from_environment(), shared_store=TOKEN_STORE)
+    def internal_api_tokens() -> InternalApiTokenProvider:
+        return InternalApiTokenProvider(InternalApiSettings.from_environment(), shared_store=TOKEN_STORE)
 
     # Modal stops a function after 300 s by default; this one may wait 10 minutes.
     @app.function(image=image, secrets=[modal.Secret.from_name("TOOL_NAME-policyengine-api")], timeout=900)
     def household(situation: dict) -> dict:
         # API v2 calculates a household asynchronously: submit it, then read the
         # calculation until it finishes. `situation` holds plain values for 2026.
-        tokens = public_api_tokens()
-        submitted = call_public_api(
+        tokens = internal_api_tokens()
+        submitted = call_internal_api(
             tokens, "POST", "/v2/household-calculations",
             {"country_id": "us", "year": 2026, "household": situation},
         )
         calculation_id = submitted["result"]["item"]["calculation_id"]
         deadline = time.monotonic() + 600
         while time.monotonic() < deadline:
-            calculation = call_public_api(
+            calculation = call_internal_api(
                 tokens, "GET", f"/v2/household-calculations/{calculation_id}"
             )["result"]["item"]
             if calculation["status"] == "succeeded":
@@ -63,11 +63,11 @@ plain ``dict`` keeps the token for one process only. Only the token and when to
 replace it are stored, never the client secret.
 
 A 401 is raised, never answered with a new token: it means the client is not on
-the Public API's allow list in this environment, or its tenant or audience is
+the internal API's allow list in this environment, or its tenant or audience is
 wrong, so a new token would be refused too and would only use up the tenant's
 monthly allowance. So a token that Auth0 has revoked stays in use until it is
 replaced, at most 24 hours later. To drop it sooner, delete its entry from the
-shared store (the key is "public-api-token <tenant> <audience> <client ID>") and
+shared store (the key is "internal-api-token <tenant> <audience> <client ID>") and
 restart the instances.
 
 Requests never follow redirects: a followed redirect would send the client
@@ -92,7 +92,7 @@ LOGGER = logging.getLogger(__name__)
 # Replace a token this long before it expires (half its life, if shorter).
 TOKEN_REFRESH_MARGIN_SECONDS = 300
 TOKEN_REQUEST_TIMEOUT_SECONDS = 10
-PUBLIC_API_TIMEOUT_SECONDS = 120
+INTERNAL_API_TIMEOUT_SECONDS = 120
 
 SETTING_VARIABLES = {
     "api_url": "POLICYENGINE_API_URL",
@@ -119,11 +119,11 @@ class Opener(Protocol):
     def open(self, request: urllib.request.Request, /, *, timeout: float) -> Any: ...
 
 
-class PublicApiSettingsError(ValueError):
+class InternalApiSettingsError(ValueError):
     """A setting is missing or malformed."""
 
 
-class PublicApiTokenError(RuntimeError):
+class InternalApiTokenError(RuntimeError):
     """Auth0 refused the token request or gave no usable token."""
 
 
@@ -138,7 +138,7 @@ NO_REDIRECT_OPENER = urllib.request.build_opener(_RefuseRedirects)
 
 
 @dataclass(frozen=True)
-class PublicApiSettings:
+class InternalApiSettings:
     api_url: str
     token_endpoint_host: str
     audience: str
@@ -147,12 +147,12 @@ class PublicApiSettings:
     client_secret: str = field(repr=False)
 
     @classmethod
-    def from_environment(cls, environment: Mapping[str, str] | None = None) -> PublicApiSettings:
+    def from_environment(cls, environment: Mapping[str, str] | None = None) -> InternalApiSettings:
         environment = os.environ if environment is None else environment
         values = {field: environment.get(name, "").strip() for field, name in SETTING_VARIABLES.items()}
         missing = [SETTING_VARIABLES[field] for field, value in values.items() if not value]
         if missing:
-            raise PublicApiSettingsError(f"Set {', '.join(missing)}.")
+            raise InternalApiSettingsError(f"Set {', '.join(missing)}.")
         values["api_url"] = values["api_url"].rstrip("/")
         # Accept "tenant.uk.auth0.com", with or without https:// and a trailing slash.
         values["token_endpoint_host"] = (
@@ -161,12 +161,12 @@ class PublicApiSettings:
         return cls(**values)
 
 
-class PublicApiTokenProvider:
+class InternalApiTokenProvider:
     """Gives out one cached access token per client; thread-safe within a process."""
 
     def __init__(
         self,
-        settings: PublicApiSettings,
+        settings: InternalApiSettings,
         shared_store: SharedTokenStore | None = None,
         clock: Callable[[], float] = time.time,
         opener: Opener = NO_REDIRECT_OPENER,
@@ -177,7 +177,7 @@ class PublicApiTokenProvider:
         self.opener = opener
         # The client secret is not part of the key, so it never reaches the store.
         self.cache_key = " ".join(
-            ("public-api-token", settings.token_endpoint_host, settings.audience, settings.client_id)
+            ("internal-api-token", settings.token_endpoint_host, settings.audience, settings.client_id)
         )
         self._remembered: dict[str, Any] | None = None
         self._lock = threading.Lock()
@@ -210,7 +210,7 @@ class PublicApiTokenProvider:
         try:
             stored = self.shared_store.get(self.cache_key)
         except Exception as error:  # a store outage must not stop requests
-            LOGGER.warning("Could not read the Public API token from the shared store: %s", error)
+            LOGGER.warning("Could not read the internal API token from the shared store: %s", error)
             return None
         return stored if isinstance(stored, dict) else None
 
@@ -220,7 +220,7 @@ class PublicApiTokenProvider:
         try:
             self.shared_store[self.cache_key] = token
         except Exception as error:
-            LOGGER.warning("Could not store the Public API token in the shared store: %s", error)
+            LOGGER.warning("Could not store the internal API token in the shared store: %s", error)
 
     def _request_token(self) -> dict[str, Any]:
         request = urllib.request.Request(
@@ -246,18 +246,18 @@ class PublicApiTokenProvider:
                 error_code = json.loads(error.read()).get("error", "")
             except Exception:
                 error_code = ""
-            raise PublicApiTokenError(
+            raise InternalApiTokenError(
                 f"Auth0 refused the token request with HTTP {error.code} {error_code}".strip()
             ) from None
         except (urllib.error.URLError, TimeoutError, ValueError) as error:
-            raise PublicApiTokenError(f"The Auth0 token request failed: {error}") from None
+            raise InternalApiTokenError(f"The Auth0 token request failed: {error}") from None
 
         access_token = answer.get("access_token")
         lifetime_seconds = answer.get("expires_in")
         if not isinstance(access_token, str) or not access_token or not isinstance(
             lifetime_seconds, (int, float)
         ) or lifetime_seconds <= 0:
-            raise PublicApiTokenError("Auth0's answer has no access token or lifetime.")
+            raise InternalApiTokenError("Auth0's answer has no access token or lifetime.")
         margin_seconds = min(TOKEN_REFRESH_MARGIN_SECONDS, lifetime_seconds / 2)
         return {
             "access_token": access_token,
@@ -265,24 +265,24 @@ class PublicApiTokenProvider:
         }
 
 
-def call_public_api(
-    tokens: PublicApiTokenProvider,
+def call_internal_api(
+    tokens: InternalApiTokenProvider,
     method: str,
     path: str,
     body: Any = None,
     *,
     opener: Opener | None = None,
-    timeout_seconds: float = PUBLIC_API_TIMEOUT_SECONDS,
+    timeout_seconds: float = INTERNAL_API_TIMEOUT_SECONDS,
 ) -> Any:
     """Sends one request with the server token and returns the parsed JSON answer.
 
     Raises:
-        PublicApiTokenError: no token could be obtained from Auth0.
-        urllib.error.HTTPError: the Public API answered 3xx (never followed) or an
+        InternalApiTokenError: no token could be obtained from Auth0.
+        urllib.error.HTTPError: the internal API answered 3xx (never followed) or an
             error status; ``error.code`` is the status and ``error.read()`` the body.
             A 401 is raised without asking Auth0 for another token (see the module
             docstring).
-        urllib.error.URLError, TimeoutError: the Public API could not be reached in time.
+        urllib.error.URLError, TimeoutError: the internal API could not be reached in time.
         ValueError: the answer was not JSON.
     """
     opener = tokens.opener if opener is None else opener

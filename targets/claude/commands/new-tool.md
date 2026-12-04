@@ -18,8 +18,8 @@ Ask the user for:
 2. **Countries** (us, uk, or both)
 3. **Data pattern** — how the tool gets model results:
    - **A) Precomputed** — Static JSON or CSV shipped with the app (best for finite parameter spaces)
-   - **B) Dashboard API** — The page calls www.policyengine.org's dashboard API through `@policyengine/api-client` (best for household calculators). Never call `api.policyengine.org` from the page: the Public API is becoming callable only by PolicyEngine's servers (policyengine-api-access skill)
-   - **C) Custom Modal API** — Python serverless function with the top-level `policyengine[us]` / `policyengine[uk]` package (only when the dashboard API doesn't cover it and precomputing can't: microsimulation output beyond its economy comparison, a dataset the Public API doesn't serve, or a newer model release while the `policyengine` package's model bundle isn't updated weekly; a structural reform goes into the country package as a contributed reform instead)
+   - **B) Dashboard API** — The page calls www.policyengine.org's dashboard API through `@policyengine/api-client` (best for household calculators). Never call `api.policyengine.org` from the page: the internal API is becoming callable only by PolicyEngine's servers (policyengine-api-access skill)
+   - **C) Custom Modal API** — Python serverless function with the top-level `policyengine[us]` / `policyengine[uk]` package (only when the dashboard API doesn't cover it and precomputing can't: microsimulation output beyond its economy comparison, a dataset the internal API doesn't serve, or a newer model release while the `policyengine` package's model bundle isn't updated weekly; a structural reform goes into the country package as a contributed reform instead)
 4. **Brief description** of what the tool calculates
 
 ## Step 2: Create the project
@@ -159,7 +159,7 @@ export default function Home() {
 > **Prefer Pattern B** (the dashboard API) unless the tool needs outputs the dashboard API
 > can't give and precomputing can't cover. A structural reform goes into the country package
 > as a contributed reform rather than into a Pattern C backend, rate limits are not reasons
-> for Pattern C, and the Public API's model version is one only while the `policyengine`
+> for Pattern C, and the internal API's model version is one only while the `policyengine`
 > package's model bundle isn't updated weekly (policyengine-tools, "Data and backend
 > patterns"). Pattern C is significantly more complex and should be the last resort.
 
@@ -430,6 +430,6 @@ if jq -e '.scripts.test' package.json >/dev/null; then bun run test; fi
 
 See these skills for detailed guidance:
 - `policyengine-tools` — Embedding, hash sync, country detection, Vercel deployment patterns
-- `policyengine-api-access` — The dashboard API for Pattern B, and server credentials for a backend that calls the Public API
+- `policyengine-api-access` — The dashboard API for Pattern B, and server credentials for a backend that calls the internal API
 - `policyengine-design` — Token reference
 - `policyengine-cloud-costs` — Backend defaults, declared exceptions, the README's running costs, and the cost checks

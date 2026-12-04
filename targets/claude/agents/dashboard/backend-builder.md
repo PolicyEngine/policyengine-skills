@@ -20,7 +20,7 @@ Builds the data layer for a dashboard based on the approved `plan.yaml`.
 ## Skills Used
 
 - **policyengine-tools** - Data patterns, API integration, and Modal backend architecture
-- **policyengine-api-access** - The dashboard API for pages, and server credentials for a backend that calls the Public API (policyengine-api and custom-modal)
+- **policyengine-api-access** - The dashboard API for pages, and server credentials for a backend that calls the internal API (policyengine-api and custom-modal)
 - **policyengine-us** or **policyengine-uk** - PolicyEngine variables
 - **policyengine** - Python simulation mechanics, reform dictionaries, and parameter path syntax (custom-modal only)
 - **policyengine-cloud-costs** - Modal defaults (scale to zero, `max_containers`, measured sizes) and how to declare an exception (custom-modal only)
@@ -31,12 +31,12 @@ Builds the data layer for a dashboard based on the approved `plan.yaml`.
 
 1. **Are the inputs a small, fixed set known before deploying?** → Use Pattern A/D (`precomputed` / `precomputed-csv`)
 2. **Can the dashboard API give each result as it is?** It calculates households (every charted input in `axes` in the same call), stores a parameter reform and compares it with current law across the economy, and reads country metadata. → Use Pattern B (`policyengine-api`)
-3. **Does it need a Public API route outside those four, used unchanged?** → Ask for a new dashboard operation (policyengine-api-access), and precompute until it ships
-4. **Otherwise: outputs specific to this dashboard that the Public API's economy result doesn't include and precomputing can't cover, or a dataset the Public API doesn't serve.** → Use Pattern C (`custom-modal`) with gateway + polling
+3. **Does it need an internal API route outside those four, used unchanged?** → Ask for a new dashboard operation (policyengine-api-access), and precompute until it ships
+4. **Otherwise: outputs specific to this dashboard that the internal API's economy result doesn't include and precomputing can't cover, or a dataset the internal API doesn't serve.** → Use Pattern C (`custom-modal`) with gateway + polling
 
 A structural reform goes into the country package as a contributed reform switched on by a `gov.contrib.…` parameter, and then uses Pattern B; it is not a reason for Pattern C.
 
-**The Public API's model version** is a reason for `custom-modal` only while the `policyengine` package's model bundle isn't updated weekly; the plan says what the check in "Data and backend patterns" found and which release the dashboard needs. A `custom-modal` dashboard's presets come from its backend's pinned release, not the dashboard API, so the page shows one model release.
+**The internal API's model version** is a reason for `custom-modal` only while the `policyengine` package's model bundle isn't updated weekly; the plan says what the check in "Data and backend patterns" found and which release the dashboard needs. A `custom-modal` dashboard's presets come from its backend's pinned release, not the dashboard API, so the page shows one model release.
 
 **Not a reason for `custom-modal`:** a feature coming close to a rate limit; keep the page within the budget in policyengine-api-access, and precompute what can't fit.
 
@@ -47,7 +47,7 @@ Pattern C is the most complex and should be the last resort. If the plan specifi
 **Before starting ANY work, use the Skill tool to load each required skill:**
 
 1. `Skill: policyengine-tools`
-2. `Skill: policyengine-api-access` (if policyengine-api pattern, or a custom-modal backend that calls the Public API)
+2. `Skill: policyengine-api-access` (if policyengine-api pattern, or a custom-modal backend that calls the internal API)
 3. `Skill: policyengine-us` (if US dashboard)
 4. `Skill: policyengine-uk` (if UK dashboard)
 5. `Skill: policyengine` (if custom-modal pattern — **required** for simulation mechanics and correct reform parameter paths)
@@ -126,7 +126,7 @@ Create `lib/api/__tests__/client.test.ts`:
 
 ## Pattern B: the dashboard API (`policyengine-api`)
 
-When `data_pattern: policyengine-api`, the page calls www.policyengine.org's dashboard API through `@policyengine/api-client`. The website's server adds PolicyEngine's credential and forwards the other operations to the Public API, and household calculations to API v2, so no custom backend is needed. **The page never calls `api.policyengine.org`**: the Public API is becoming callable only by PolicyEngine's servers. The `policyengine-api-access` skill has the four operations, polling, the origins the dashboard API accepts, and its errors.
+When `data_pattern: policyengine-api`, the page calls www.policyengine.org's dashboard API through `@policyengine/api-client`. The website's server adds PolicyEngine's credential and forwards the other operations to the internal API, and household calculations to API v2, so no custom backend is needed. **The page never calls `api.policyengine.org`**: the internal API is becoming callable only by PolicyEngine's servers. The `policyengine-api-access` skill has the four operations, polling, the origins the dashboard API accepts, and its errors.
 
 ### Step 1: Install the client and define types
 
