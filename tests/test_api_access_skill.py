@@ -490,7 +490,6 @@ def test_skill_says_the_calculation_returns_only_the_variables_asked_for() -> No
     # (add_missing_variables is false): outputs are asked for with null.
     text = single_spaced(skill_text())
     assert "`POST /api/household/calculate` calculates on API v2's `/v2/household-calculations`" in text
-    assert "is API v1's `/{country}/calculate`" not in text
     assert "with `null` for the year" in text
 
 

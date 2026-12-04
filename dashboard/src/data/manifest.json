@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T20:40:53.044250Z",
+  "generated_at": "2026-12-04T20:43:40.699899Z",
   "counts": {
     "skill": 26,
     "agent": 36,
@@ -1115,7 +1115,7 @@
       "use_instead": [],
       "registry_notes": "Recommended for the listed scope.",
       "references": {},
-      "body_length": 20010
+      "body_length": 20028
     },
     {
       "id": "policyengine-uk",
@@ -2485,7 +2485,7 @@
           "analyze-policy"
         ]
       },
-      "body_length": 27584
+      "body_length": 27602
     },
     {
       "id": "dashboard-scaffold",

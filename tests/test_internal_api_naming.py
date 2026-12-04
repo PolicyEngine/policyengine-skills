@@ -25,14 +25,17 @@ THIS_FILE = Path(__file__).resolve()
 TEMPLATES_DIR = REPO_ROOT / "skills" / "policyengine-api-access" / "templates"
 
 # Spellings of "public API" as a name: prose, kebab-case, snake_case, PascalCase and
-# camelCase. The name starts where no letter comes before it, or at a capital "P" after a
-# lowercase letter ("callPublicApi"). The letters match in any case; the end is
-# case-sensitive, so "PublicApiToken" ends at its capital. Any run of whitespace may separate
-# the words, since Markdown and docstrings wrap "Public" and "API" onto separate lines. The
-# prose plural "public APIs" is allowed, but "public_apis_release" and "Public APIs'
-# maintainers" (a possessive) are names and are not.
+# camelCase. The name starts where no letter comes before it, at a capital "P" after a
+# lowercase letter ("callPublicApi"), or at "Public" after a capital ("HTTPPublicApi").
+# The letters match in any case; the end is case-sensitive, so "PublicApiToken" ends at its
+# capital. In code a plural is still a name ("public_apis", "PublicAPIs"). In prose any run
+# of whitespace may separate the words, since Markdown and docstrings wrap "Public" and "API"
+# onto separate lines, and singular "public API" is rejected on purpose, even for a library's
+# public interface; only the plural "public APIs" is allowed, and its possessive ("Public
+# APIs' maintainers") is not.
 PUBLIC_API_NAME = re.compile(
-    r"(?:(?<![A-Za-z])[Pp]|(?<=[a-z])P)(?i:ublic(?:[-_]|\s+)?api)(?:(?![a-z])|s(?=[\w'’]))"
+    r"(?:(?<![A-Za-z])[Pp]|(?<=[a-z])P|(?<=[A-Z])P(?=ublic))(?i:ublic)"
+    r"(?:(?i:[-_]?api)s?(?![a-z])|(?i:\s+api)(?:(?![a-z])|s(?=[\w'\u2019])))"
 )
 EXTERNAL_LITERALS = (
     "packages/public-api-forwarding",

@@ -160,8 +160,8 @@ so precomputed presets next to a free-input household calculator make it B.
 **Fix gaps where they are, not in a dashboard backend:**
 - A structural reform (new variables or formulas) goes into `policyengine-us` or
   `policyengine-uk` as a contributed reform switched on by a `gov.contrib.…` parameter, as
-  many dashboards' reforms already are. The dashboard then uses B once API v1's model
-  includes it.
+  many dashboards' reforms already are. The dashboard then uses B once both API v1's and API v2's
+  models include it.
 - Something general the internal API can't do yet, such as an output many dashboards would use
   or a kind of parameter change it refuses, is a change to the internal API.
 - A server a page needs for something other than PolicyEngine results, such as an LLM call or
