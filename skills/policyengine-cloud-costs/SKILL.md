@@ -330,11 +330,11 @@ running, and nothing stopped it.**
 
 | When | Where | What stayed running | Cost | Cause and fix |
 |---|---|---|---|---|
-| Mar–May 2025 | Public API, App Engine flexible | 7 versions, 4 vCPU / 16 GB each | Not recorded | Deploys ran at the same time and each left a version up (policyengine-api#2423). Fixed by serialising deploys (#2427). |
+| Mar–May 2025 | Internal API, App Engine flexible | 7 versions, 4 vCPU / 16 GB each | Not recorded | Deploys ran at the same time and each left a version up (policyengine-api#2423). Fixed by serialising deploys (#2427). |
 | Nov–Dec 2025 | Simulation API, Cloud Run | 48 tagged revisions, 8 vCPU / 32 GiB each | About $1k/month (estimate at the time) | Each deploy set a revision-level minimum and a tag per model version, and tags were never removed. |
-| Apr–Jul 2026 | Public API, App Engine flexible | 41 zero-traffic versions left `SERVING` | GCP bill £2,030 (Apr), £6,561 (May), £9,470 (Jun) | `--no-promote` deploys, then `set-traffic`, which stops nothing (#3719). Fixed by stopping idle versions after each deploy (#3733). |
+| Apr–Jul 2026 | Internal API, App Engine flexible | 41 zero-traffic versions left `SERVING` | GCP bill £2,030 (Apr), £6,561 (May), £9,470 (Jun) | `--no-promote` deploys, then `set-traffic`, which stops nothing (#3719). Fixed by stopping idle versions after each deploy (#3733). |
 | May–Jul 2026 | Household API, App Engine flexible | The whole App Engine app for 54 days after the move to Modal and Cloud Run | ≈$1,550/month | CI stopped deploying to it, but nobody stopped it (policyengine-household-api#1615). |
-| Oct–Nov 2026 | UK Budget API, Cloud Run | 7 tagged revisions, 8 vCPU / 8 GiB each | ≈$26/day | `--min-instances 1 --tag b<build>` on every deploy (fixed in uk-autumn-budget-dashboard-2026#379). The Public API had tested for this case in July (#3741); the test was never copied. |
+| Oct–Nov 2026 | UK Budget API, Cloud Run | 7 tagged revisions, 8 vCPU / 8 GiB each | ≈$26/day | `--min-instances 1 --tag b<build>` on every deploy (fixed in uk-autumn-budget-dashboard-2026#379). The internal API had tested for this case in July (#3741); the test was never copied. |
 
 Smaller cases that keep recurring:
 - **Minimums on light or retired services:** the Cloud Run `ri-ctc-calculator-backend` cost

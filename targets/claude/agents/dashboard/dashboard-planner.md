@@ -245,12 +245,12 @@ Choose from the data patterns defined in the `policyengine-tools` skill (loaded 
 
 1. `precomputed` / `precomputed-csv` — the inputs are a small, fixed set known before deploying
 2. `policyengine-api` — the dashboard API's four operations give each result as they are: household calculations (every charted input in `axes` in the same call), a parameter reform compared with current law across the economy, or country metadata (always prefer this for standard household tools). The page calls it through `@policyengine/api-client`, never api.policyengine.org (policyengine-api-access)
-3. A new dashboard operation — the page needs a Public API route outside those four, used unchanged, that other dashboards would want too. Say so in the plan, ask for it as policyengine-api-access describes, and plan `precomputed` until it ships
-4. `custom-modal` — ONLY for outputs specific to this dashboard that the Public API's economy result doesn't include and precomputing can't cover, or a dataset the Public API doesn't serve
+3. A new dashboard operation — the page needs an internal API route outside those four, used unchanged, that other dashboards would want too. Say so in the plan, ask for it as policyengine-api-access describes, and plan `precomputed` until it ships
+4. `custom-modal` — ONLY for outputs specific to this dashboard that API v1's economy result doesn't include and precomputing can't cover, or a dataset the internal API doesn't serve
 
-**Fix gaps where they are:** a structural reform goes into the country package as a contributed reform switched on by a `gov.contrib.…` parameter, and the plan uses `policyengine-api` once the Public API's model includes it; a general gap in the Public API is a change to the Public API. A server the dashboard needs for something other than PolicyEngine results (an LLM call, sending email) doesn't change its `data_pattern`.
+**Fix gaps where they are:** a structural reform goes into the country package as a contributed reform switched on by a `gov.contrib.…` parameter, and the plan uses `policyengine-api` once both API v1's and API v2's models include it; a general gap in the internal API is a change to the internal API. A server the dashboard needs for something other than PolicyEngine results (an LLM call, sending email) doesn't change its `data_pattern`.
 
-**The Public API's model version:** when it is older than the release the dashboard needs, run the check in the skill's "Data and backend patterns". If the `policyengine` package's model bundle is updated weekly, plan `policyengine-api` and say in the plan which model release it waits for. If it isn't, `custom-modal` is allowed, and a `precomputed` dashboard's script may run that release with the `policyengine` package; the plan says the check found no weekly updates and names the release the dashboard needs. It also says that once the check passes, a `custom-modal` dashboard moves to `policyengine-api`, and a `precomputed` one keeps its pattern while its script goes back to the dashboard API.
+**API v1's model version:** when it is older than the release the dashboard needs, run the check in the skill's "Data and backend patterns". If the `policyengine` package's model bundle is updated weekly, plan `policyengine-api` and say in the plan which model release it waits for. If it isn't, `custom-modal` is allowed, and a `precomputed` dashboard's script may run that release with the `policyengine` package; the plan says the check found no weekly updates and names the release the dashboard needs. It also says that once the check passes, a `custom-modal` dashboard moves to `policyengine-api`, and a `precomputed` one keeps its pattern while its script goes back to the dashboard API.
 
 **Not a reason for `custom-modal`:** a feature coming close to a rate limit (keep it within the budget in policyengine-api-access, and precompute what can't fit).
 
@@ -349,7 +349,7 @@ precomputed:  # for precomputed / precomputed-csv patterns
   output_files: ["public/data/results.json"]
 
 custom_modal:  # for custom-modal pattern
-  reason: "Needs policyengine-us 2.118.4, newer than the Public API's model; Step 4's model-version check found no weekly bundle updates. Moves to policyengine-api once the check passes."
+  reason: "Needs policyengine-us 2.118.4, newer than API v1's model; Step 4's model-version check found no weekly bundle updates. Moves to policyengine-api once the check passes."
   policyengine_package: "policyengine[us]"  # top-level extra (>=5.0.1) — pins matched country model + certified bundle; microsim endpoints use pe.us.managed_microsimulation()
   architecture: gateway-polling  # Always use this — mirrors API v2 simulation service
   backend_files:  # Three-file structure (avoids module-level import crash-loop)

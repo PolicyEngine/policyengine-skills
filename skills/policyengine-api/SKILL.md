@@ -1,9 +1,9 @@
 ---
 name: policyengine-api
 description: |
-  Load when developing the PolicyEngine REST APIs or writing server code against them — API v1,
-  the Flask API at api.policyengine.org (the Public API, callable only with a server
-  credential), and API v2, its `/v2/` routes with the simulation service. Covers the API v1
+  Load when developing the PolicyEngine REST APIs or writing server code against them — the internal
+  API at api.policyengine.org (callable only with a server credential), whose two sets of routes
+  are API v1 (Flask) and API v2 (`/v2/`, with the simulation service). Covers the API v1
   endpoint surface (economy-over-baseline polling), API v2's household calculations (submit,
   then poll), and when to use REST vs the Python package.
   Triggers: PolicyEngine API, api.policyengine.org, REST endpoint, household calculate,
@@ -16,7 +16,7 @@ metadata:
 
 # PolicyEngine APIs
 
-Two APIs share `https://api.policyengine.org`: **API v1** (`PolicyEngine/policyengine-api`'s
+The internal API at `https://api.policyengine.org` has two sets of routes: **API v1** (`PolicyEngine/policyengine-api`'s
 Flask routes) and **API v2** (the same service's FastAPI `/v2/` routes, which run calculations on
 the simulation service, `PolicyEngine/policyengine-sim-api`). Household calculations have moved
 to API v2: API v1's `/{country}/calculate` and `/calculate-full` are being removed.
@@ -25,14 +25,14 @@ to API v2: API v1's `/{country}/calculate` and `/calculate-full` are being remov
 `policyengine` package (`pe.us.calculate_household`, `Simulation`, `economic_impact_analysis`)
 — see the **policyengine** skill. It pins a certified model + data bundle and is reproducible.
 
-**Who may call v1.** The Public API is becoming callable only by PolicyEngine's own servers,
+**Who may call the internal API.** It is becoming callable only by PolicyEngine's own servers,
 each with its own Auth0 client-credentials token (a server credential) in
 `Authorization: Bearer`. Once that requirement is on, every other request gets 401. Browser
 code never calls it: dashboard pages use www.policyengine.org's dashboard API through
 `@policyengine/api-client`. The **policyengine-api-access** skill covers both routes, getting a
 client, and the errors.
 
-## v1 API — production (`https://api.policyengine.org`)
+## API v1 — production (`https://api.policyengine.org`)
 
 Flask (`policyengine_api`, Python 3.10/3.11). Country id (`us`, `uk`, `ca`, …) is the first
 path segment. Every route except the public ones below needs a server credential once the

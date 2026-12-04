@@ -80,7 +80,7 @@ policyengine-api-access, "From a dashboard's precompute script": every 5
 seconds until its `status` is `ok`, giving up after 30 minutes, waiting 60
 seconds after a 429, and stopping at once on a failed comparison. Record a
 failed or timed-out comparison in the result file's `"warnings"`. The
-Public API computes it server-side. Scope the
+internal API computes it server-side. Scope the
 plan's metrics to what that comparison provides (budget, decile, poverty,
 winners/losers).
 Pass this constraint into the planner and backend-builder prompts verbatim.

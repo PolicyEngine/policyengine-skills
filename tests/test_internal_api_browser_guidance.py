@@ -1,20 +1,20 @@
-"""No skill, agent, command or doc tells browser code to call the Public API.
+"""No skill, agent, command or doc tells browser code to call the internal API.
 
-The Public API (api.policyengine.org) is becoming callable only by
+The internal API (api.policyengine.org) is becoming callable only by
 PolicyEngine's own servers. Pages reach it through www.policyengine.org's
 dashboard API with ``@policyengine/api-client``, and servers send their own
 Auth0 client-credentials token; the policyengine-api-access skill says how.
 These tests keep the rest of the catalog from teaching the old way:
 
-- a browser-language example (TypeScript or JavaScript) never names a Public
+- a browser-language example (TypeScript or JavaScript) never names an internal
   API host;
-- no ``NEXT_PUBLIC_*`` or ``VITE_*`` variable is set to a Public API host, or
+- no ``NEXT_PUBLIC_*`` or ``VITE_*`` variable is set to an internal API host, or
   named like a credential;
 - the skills, agents and commands that guide dashboard and app work point to
   policyengine-api-access;
-- the policyengine-api skill lists the Public API's routes as they are now.
+- the policyengine-api skill lists the internal API's routes as they are now.
 
-Server-side, notebook and analysis examples that call the Public API (shell
+Server-side, notebook and analysis examples that call the internal API (shell
 ``curl``, Python) are not checked here: they run outside a browser.
 """
 
@@ -35,12 +35,12 @@ BROWSER_FILE_SUFFIXES = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".html", 
 BROWSER_LANGUAGES = {
     "ts", "tsx", "js", "jsx", "javascript", "typescript", "mjs", "cjs", "html", "htm", "vue", "svelte", "astro",
 }
-# A fenced example of server-side TypeScript or JavaScript may name the Public API
+# A fenced example of server-side TypeScript or JavaScript may name the internal API
 # when the line before its fence is this marker.
 SERVER_CODE_MARKER = "<!-- server-code -->"
-# The Public API only: not household.api.policyengine.org (the household API) or
+# The internal API only: not household.api.policyengine.org (the household API) or
 # v2.api.policyengine.org (the v2 alpha), hence the left boundary.
-PUBLIC_API_HOST = re.compile(
+INTERNAL_API_HOST = re.compile(
     r"(?<![\w.-])api\.policyengine\.org"
     r"|policyengine-api(?:-staging)?-[a-z0-9]+(?:-[a-z]{2})?\.a\.run\.app"
     r"|policyengine-api(?:-staging)?-[0-9]+\.[a-z0-9-]+\.run\.app"
@@ -52,12 +52,12 @@ FENCE = re.compile(
 )
 # An *_AUDIENCE name holds API v1's Auth0 identifier for a browser's sign-in, not an
 # address to call, so it is left out.
-PUBLIC_PREFIX_SET_TO_PUBLIC_API = re.compile(
+PUBLIC_PREFIX_SET_TO_INTERNAL_API = re.compile(
     r"\b(?:NEXT_PUBLIC|VITE|REACT_APP)_(?![A-Z0-9_]*AUDIENCE)[A-Z0-9_]+[\"']?\s*(?:[=:]|\|\||\?\?)\s*[\"'`]?https?://"
     r"(?:api\.policyengine\.org|(?:[a-z0-9-]+---)?policyengine-api[a-z0-9-]*\.[a-z0-9.-]*run\.app)"
 )
 # A public-prefix name that holds a secret, that is an unqualified token or key
-# (NEXT_PUBLIC_API_KEY, VITE_ACCESS_TOKEN), or that is named for the Public API's
+# (NEXT_PUBLIC_API_KEY, VITE_ACCESS_TOKEN), or that is named for the internal API's
 # address or server client. A browser's own sign-in settings (VITE_AUTH0_DOMAIN,
 # VITE_AUTH0_CLIENT_ID, NEXT_PUBLIC_AUTH0_AUDIENCE) and other services' public
 # tokens named for their service (NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN) are public by design.
@@ -97,7 +97,7 @@ def scanned_files() -> list[Path]:
     )
 
 
-def browser_blocks_naming_the_public_api(text: str) -> list[str]:
+def browser_blocks_naming_the_internal_api(text: str) -> list[str]:
     offenders: list[str] = []
     for block in FENCE.finditer(text):
         line_before = text[: block.start()].rstrip("\n").rsplit("\n", 1)[-1]
@@ -105,38 +105,38 @@ def browser_blocks_naming_the_public_api(text: str) -> list[str]:
             continue
         body = block.group("body")
         if block.group("language").lower() in BROWSER_LANGUAGES:
-            if PUBLIC_API_HOST.search(body):
+            if INTERNAL_API_HOST.search(body):
                 offenders.append(body)
         else:
             # A Markdown or text block can hold a nested example.
-            offenders.extend(browser_blocks_naming_the_public_api(body))
+            offenders.extend(browser_blocks_naming_the_internal_api(body))
     return offenders
 
 
-def test_no_browser_language_example_names_the_public_api() -> None:
+def test_no_browser_language_example_names_the_internal_api() -> None:
     offenders = [
         path.relative_to(REPO_ROOT).as_posix()
         for path in scanned_files()
-        if path.suffix == ".md" and browser_blocks_naming_the_public_api(path.read_text())
+        if path.suffix == ".md" and browser_blocks_naming_the_internal_api(path.read_text())
     ]
-    assert offenders == [], f"browser-language examples that call the Public API: {offenders}"
+    assert offenders == [], f"browser-language examples that call the internal API: {offenders}"
 
 
-def test_no_code_file_in_the_catalog_names_the_public_api() -> None:
+def test_no_code_file_in_the_catalog_names_the_internal_api() -> None:
     # Templates and examples shipped as files (for example under skills/*/templates/).
     offenders = [
         path.relative_to(REPO_ROOT).as_posix()
         for path in scanned_files()
-        if path.suffix in BROWSER_FILE_SUFFIXES and PUBLIC_API_HOST.search(path.read_text())
+        if path.suffix in BROWSER_FILE_SUFFIXES and INTERNAL_API_HOST.search(path.read_text())
     ]
     assert offenders == []
 
 
-def test_no_public_prefix_variable_holds_the_public_api_or_a_credential() -> None:
+def test_no_public_prefix_variable_holds_the_internal_api_or_a_credential() -> None:
     offenders = []
     for path in scanned_files():
         for line_number, line in enumerate(path.read_text().splitlines(), start=1):
-            if PUBLIC_PREFIX_SET_TO_PUBLIC_API.search(line) or PUBLIC_PREFIX_CREDENTIAL.search(line):
+            if PUBLIC_PREFIX_SET_TO_INTERNAL_API.search(line) or PUBLIC_PREFIX_CREDENTIAL.search(line):
                 offenders.append(f"{path.relative_to(REPO_ROOT).as_posix()}:{line_number}")
     assert offenders == []
 
@@ -157,15 +157,15 @@ def test_guards_catch_the_patterns_they_name() -> None:
         "``` ts\nfetch('https://api.policyengine.org/us/metadata')\n```\n",
     ]
     for example in browser_examples:
-        assert browser_blocks_naming_the_public_api(example), example
+        assert browser_blocks_naming_the_internal_api(example), example
     not_browser_examples = [
         "```bash\ncurl https://api.policyengine.org/us/metadata\n```\n",
         "```ts\nfetch('https://household.api.policyengine.org/us/calculate')\n```\n",
-        # Server-side TypeScript, marked as such, may name the Public API.
+        # Server-side TypeScript, marked as such, may name the internal API.
         "<!-- server-code -->\n```ts\nawait fetch('https://api.policyengine.org/us/calculate', { headers })\n```\n",
     ]
     for example in not_browser_examples:
-        assert not browser_blocks_naming_the_public_api(example), example
+        assert not browser_blocks_naming_the_internal_api(example), example
     for unsafe in (
         "NEXT_PUBLIC_API_URL=https://api.policyengine.org",
         "VITE_API_URL: 'https://api.policyengine.org'",
@@ -185,7 +185,7 @@ def test_guards_catch_the_patterns_they_name() -> None:
         "VITE_API_ACCESS_TOKEN",
         "NEXT_PUBLIC_API_BEARER_TOKEN",
     ):
-        assert PUBLIC_PREFIX_SET_TO_PUBLIC_API.search(unsafe) or PUBLIC_PREFIX_CREDENTIAL.search(unsafe), unsafe
+        assert PUBLIC_PREFIX_SET_TO_INTERNAL_API.search(unsafe) or PUBLIC_PREFIX_CREDENTIAL.search(unsafe), unsafe
     for safe in (
         "NEXT_PUBLIC_API_URL=https://policyengine--my-tool-fastapi-app.modal.run",
         "never a `NEXT_PUBLIC_*` or `VITE_*` name",
@@ -204,7 +204,7 @@ def test_guards_catch_the_patterns_they_name() -> None:
         "NEXT_PUBLIC_POLICYENGINE_API_V2_URL",
         "VITE_POLICYENGINE_MAPBOX_TOKEN",
     ):
-        assert not PUBLIC_PREFIX_SET_TO_PUBLIC_API.search(safe), safe
+        assert not PUBLIC_PREFIX_SET_TO_INTERNAL_API.search(safe), safe
         assert not PUBLIC_PREFIX_CREDENTIAL.search(safe), safe
 
 
@@ -235,14 +235,14 @@ def test_dashboard_guidance_points_to_the_access_skill(relative_path: str) -> No
 
 def test_api_skill_lists_the_public_routes_as_they_are_now() -> None:
     text = API_SKILL.read_text()
-    # The Public API removed these (policyengine_api/migration_flags.py).
+    # The internal API removed these (policyengine_api/migration_flags.py).
     for removed_path in ("/specification", "/liveness-check", "/readiness-check"):
         assert removed_path not in text, removed_path
     for public_path in ("/health", "/v2/openapi.json"):
         assert public_path in text, public_path
 
 
-def test_api_skill_does_not_send_frontends_to_the_public_api() -> None:
+def test_api_skill_does_not_send_frontends_to_the_internal_api() -> None:
     text = API_SKILL.read_text()
     assert "JS frontends" not in text
     assert "server credential" in text
