@@ -6,7 +6,7 @@ dashboard API with ``@policyengine/api-client``, and servers send their own
 Auth0 client-credentials token; the policyengine-api-access skill says how.
 These tests keep the rest of the catalog from teaching the old way:
 
-- a browser-language example (TypeScript or JavaScript) never names a Public
+- a browser-language example (TypeScript or JavaScript) never names an internal
   API host;
 - no ``NEXT_PUBLIC_*`` or ``VITE_*`` variable is set to an internal API host, or
   named like a credential;

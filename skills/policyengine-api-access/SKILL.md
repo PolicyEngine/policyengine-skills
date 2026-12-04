@@ -331,7 +331,7 @@ Also:
 
 1. Ask for a client for your caller in a new issue in `PolicyEngine/policyengine-api`, in
    PolicyEngine's Slack, or both. Say which repository and service it is, and which
-   environments it needs: production, and staging if previews or local work call the Public
+   environments it needs: production, and staging if previews or local work call the internal
    API too.
 2. The internal API's maintainers create a machine-to-machine application in each tenant, with only the
    `client_credentials` grant and a grant for that tenant's audience, and put the secret straight
@@ -365,9 +365,9 @@ The dashboard API has exactly the four operations above. Ask for a new one only 
 needs an internal API route outside them, used unchanged, that other dashboards would plausibly
 use too, such as the budget-window comparison. "Used unchanged" means the page sends inputs
 the route already accepts and uses its answer as it comes back, with nothing computed on top.
-Anything else the four can't give is precomputed, fixed in the country package or the Public
+Anything else the four can't give is precomputed, fixed in the country package or the internal
 API, or, last, the dashboard's own backend (policyengine-tools, "Data and backend patterns").
-The internal API's model being older than the one you need is a reason for none of these
+API v1's model being older than the one you need is a reason for none of these
 while the `policyengine` package's model bundle is updated weekly; policyengine-tools' "Data
 and backend patterns" says how to check.
 
@@ -406,7 +406,7 @@ could be read), `message`, `body` and `retryAfterSeconds`. The dashboard API's o
 
 ## Related skills
 
-- policyengine-api — the internal API's endpoints, and API v2's household calculations
+- policyengine-api — the internal API's API v1 endpoints, and API v2's household calculations
 - policyengine-tools — building and embedding a standalone tool; its data patterns
 - policyengine-app — policyengine.org itself, including `appZoneRoutes.ts`
 - policyengine-cloud-costs — Modal and Cloud Run settings and secrets for a backend

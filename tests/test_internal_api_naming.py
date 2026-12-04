@@ -24,9 +24,11 @@ TEMPLATES_DIR = REPO_ROOT / "skills" / "policyengine-api-access" / "templates"
 
 # Spellings of "public API" as a name: prose, kebab-case, snake_case and CamelCase. The
 # letters match in any case; the boundaries are case-sensitive, so "PublicApiToken" ends at
-# its capital. The prose plural "public APIs" (any library's public interface) is a
-# different meaning and is allowed, but "public_apis_release" is a name and is not.
-PUBLIC_API_NAME = re.compile(r"(?<![a-z])(?i:public[-_ ]?api)(?:(?![a-z])|s(?!\b))")
+# its capital. Any run of whitespace may separate the words, since Markdown and docstrings
+# wrap "Public" and "API" onto separate lines. The prose plural "public APIs" (any library's
+# public interface) is a different meaning and is allowed, but "public_apis_release" and
+# "Public APIs' maintainers" (a possessive) are names and are not.
+PUBLIC_API_NAME = re.compile(r"(?<![a-z])(?i:public(?:[-_]|\s+)?api)(?:(?![a-z])|s(?=[\w'’]))")
 EXTERNAL_LITERALS = (
     "packages/public-api-forwarding",
     "publicApiRoute",

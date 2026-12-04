@@ -36,7 +36,7 @@ Builds the data layer for a dashboard based on the approved `plan.yaml`.
 
 A structural reform goes into the country package as a contributed reform switched on by a `gov.contrib.…` parameter, and then uses Pattern B; it is not a reason for Pattern C.
 
-**The internal API's model version** is a reason for `custom-modal` only while the `policyengine` package's model bundle isn't updated weekly; the plan says what the check in "Data and backend patterns" found and which release the dashboard needs. A `custom-modal` dashboard's presets come from its backend's pinned release, not the dashboard API, so the page shows one model release.
+**API v1's model version** is a reason for `custom-modal` only while the `policyengine` package's model bundle isn't updated weekly; the plan says what the check in "Data and backend patterns" found and which release the dashboard needs. A `custom-modal` dashboard's presets come from its backend's pinned release, not the dashboard API, so the page shows one model release.
 
 **Not a reason for `custom-modal`:** a feature coming close to a rate limit; keep the page within the budget in policyengine-api-access, and precompute what can't fit.
 
@@ -126,7 +126,7 @@ Create `lib/api/__tests__/client.test.ts`:
 
 ## Pattern B: the dashboard API (`policyengine-api`)
 
-When `data_pattern: policyengine-api`, the page calls www.policyengine.org's dashboard API through `@policyengine/api-client`. The website's server adds PolicyEngine's credential and forwards the other operations to the internal API, and household calculations to API v2, so no custom backend is needed. **The page never calls `api.policyengine.org`**: the internal API is becoming callable only by PolicyEngine's servers. The `policyengine-api-access` skill has the four operations, polling, the origins the dashboard API accepts, and its errors.
+When `data_pattern: policyengine-api`, the page calls www.policyengine.org's dashboard API through `@policyengine/api-client`. The website's server adds PolicyEngine's credential and forwards the other operations to API v1's routes, and household calculations to API v2, so no custom backend is needed. **The page never calls `api.policyengine.org`**: the internal API is becoming callable only by PolicyEngine's servers. The `policyengine-api-access` skill has the four operations, polling, the origins the dashboard API accepts, and its errors.
 
 ### Step 1: Install the client and define types
 

@@ -144,7 +144,7 @@ so precomputed presets next to a free-input household calculator make it B.
 2. **B, the dashboard API (`policyengine-api`)**, when its four operations give each result as
    they are: a household under current law or a parameter reform, with every charted input
    varied by `axes` in the same call; a stored parameter reform compared with current law
-   across the economy, for one year and region, with the internal API's standard economy
+   across the economy, for one year and region, with API v1's standard economy
    result; storing a reform; country metadata.
 3. **A new dashboard operation** (policyengine-api-access), when the page needs an internal API
    route outside those four, used unchanged, that other dashboards would want too, such as the
@@ -160,15 +160,15 @@ so precomputed presets next to a free-input household calculator make it B.
 **Fix gaps where they are, not in a dashboard backend:**
 - A structural reform (new variables or formulas) goes into `policyengine-us` or
   `policyengine-uk` as a contributed reform switched on by a `gov.contrib.…` parameter, as
-  many dashboards' reforms already are. The dashboard then uses B once the internal API's model
+  many dashboards' reforms already are. The dashboard then uses B once API v1's model
   includes it.
 - Something general the internal API can't do yet, such as an output many dashboards would use
   or a kind of parameter change it refuses, is a change to the internal API.
 - A server a page needs for something other than PolicyEngine results, such as an LLM call or
   sending email, doesn't move its PolicyEngine calculations off the dashboard API.
 
-**When the internal API's model is older than the release the dashboard needs** (the dashboard
-API's metadata gives the internal API's model release as `result.version`; the dashboard API's
+**When API v1's model is older than the release the dashboard needs** (the dashboard
+API's metadata gives API v1's model release as `result.version`; the dashboard API's
 household calculations run on API v2's simulation service, whose model release is set
 separately and may differ, and is not in the metadata), check whether the
 `policyengine` package's model bundle is updated weekly yet. The bundle is the

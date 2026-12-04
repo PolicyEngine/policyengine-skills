@@ -567,7 +567,7 @@ def test_data_pattern_questions_come_in_the_same_order(path: Path, heading: str)
 
 @pytest.mark.parametrize(("path", "heading"), DATA_PATTERN_SECTIONS, ids=DATA_PATTERN_SECTION_IDS)
 def test_rate_limits_are_no_reason_and_model_version_depends_on_weekly_bundles(path: Path, heading: str) -> None:
-    # A rate limit is never a reason for an own backend. The internal API's model
+    # A rate limit is never a reason for an own backend. API v1's model
     # version is one only until the policyengine package's model bundle is
     # updated weekly.
     section = single_spaced(section_text(path, heading))
