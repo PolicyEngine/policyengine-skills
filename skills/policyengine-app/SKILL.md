@@ -117,7 +117,7 @@ the `v2*.ts` files (such as `v2UserClient.ts`, `v2Me.ts` and `v2AdminUsers.ts`) 
 `flagship*Store.ts` and `reformStore.ts`, which call `/v2/` routes for the signed-in user, saved
 policies, households and reports, shared reports and administration. API v2 calculates
 households asynchronously (submit, then poll), axes included. See the policyengine-api skill for
-both APIs.
+API v1 and API v2.
 
 ## Verification discipline
 

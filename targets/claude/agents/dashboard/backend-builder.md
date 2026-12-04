@@ -32,7 +32,7 @@ Builds the data layer for a dashboard based on the approved `plan.yaml`.
 1. **Are the inputs a small, fixed set known before deploying?** → Use Pattern A/D (`precomputed` / `precomputed-csv`)
 2. **Can the dashboard API give each result as it is?** It calculates households (every charted input in `axes` in the same call), stores a parameter reform and compares it with current law across the economy, and reads country metadata. → Use Pattern B (`policyengine-api`)
 3. **Does it need an internal API route outside those four, used unchanged?** → Ask for a new dashboard operation (policyengine-api-access), and precompute until it ships
-4. **Otherwise: outputs specific to this dashboard that the internal API's economy result doesn't include and precomputing can't cover, or a dataset the internal API doesn't serve.** → Use Pattern C (`custom-modal`) with gateway + polling
+4. **Otherwise: outputs specific to this dashboard that API v1's economy result doesn't include and precomputing can't cover, or a dataset the internal API doesn't serve.** → Use Pattern C (`custom-modal`) with gateway + polling
 
 A structural reform goes into the country package as a contributed reform switched on by a `gov.contrib.…` parameter, and then uses Pattern B; it is not a reason for Pattern C.
 

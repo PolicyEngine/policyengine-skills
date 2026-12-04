@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T20:43:40.699899Z",
+  "generated_at": "2026-12-04T20:50:58.134759Z",
   "counts": {
     "skill": 26,
     "agent": 36,
@@ -416,7 +416,7 @@
       ],
       "registry_notes": "A newer artifact explicitly supersedes this one. Prefer the replacement.",
       "references": {},
-      "body_length": 8231
+      "body_length": 8239
     },
     {
       "id": "policyengine-calibration-diagnostics",
@@ -1115,7 +1115,7 @@
       "use_instead": [],
       "registry_notes": "Recommended for the listed scope.",
       "references": {},
-      "body_length": 20028
+      "body_length": 20018
     },
     {
       "id": "policyengine-uk",
@@ -2224,7 +2224,7 @@
           "deploy-dashboard"
         ]
       },
-      "body_length": 25882
+      "body_length": 25872
     },
     {
       "id": "dashboard-architecture-validator",
@@ -2485,7 +2485,7 @@
           "analyze-policy"
         ]
       },
-      "body_length": 27602
+      "body_length": 27592
     },
     {
       "id": "dashboard-scaffold",
@@ -8250,13 +8250,13 @@
         "kind": "agent",
         "id": "backend-builder"
       },
-      "score": 0.325,
+      "score": 0.3218,
       "shared_terms": [
         "api",
         "dashboard",
-        "internal",
         "client",
         "economy",
+        "internal",
         "simulation",
         "data",
         "country"
@@ -8460,13 +8460,13 @@
         "kind": "agent",
         "id": "backend-builder"
       },
-      "score": 0.4835,
+      "score": 0.4744,
       "shared_terms": [
         "api",
         "dashboard",
-        "internal",
         "backend",
         "client",
+        "internal",
         "modal",
         "pattern",
         "four"
@@ -9006,7 +9006,7 @@
         "kind": "agent",
         "id": "backend-builder"
       },
-      "score": 0.1992,
+      "score": 0.1988,
       "shared_terms": [
         "modal",
         "backend",
@@ -10014,7 +10014,7 @@
         "kind": "agent",
         "id": "backend-builder"
       },
-      "score": 0.1665,
+      "score": 0.1662,
       "shared_terms": [
         "modal",
         "backend",
@@ -12387,7 +12387,7 @@
         "kind": "agent",
         "id": "dashboard-architecture-validator"
       },
-      "score": 0.2096,
+      "score": 0.2092,
       "shared_terms": [
         "modal",
         "backend",
@@ -12408,7 +12408,7 @@
         "kind": "agent",
         "id": "dashboard-integrator"
       },
-      "score": 0.3982,
+      "score": 0.3974,
       "shared_terms": [
         "api",
         "backend",
@@ -12429,7 +12429,7 @@
         "kind": "agent",
         "id": "dashboard-plan-validator"
       },
-      "score": 0.2065,
+      "score": 0.2061,
       "shared_terms": [
         "plan",
         "api",
@@ -12450,7 +12450,7 @@
         "kind": "agent",
         "id": "dashboard-planner"
       },
-      "score": 0.3507,
+      "score": 0.349,
       "shared_terms": [
         "dashboard",
         "api",
@@ -12471,7 +12471,7 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.5138,
+      "score": 0.5139,
       "shared_terms": [
         "dashboard",
         "api",
@@ -12492,7 +12492,7 @@
         "kind": "agent",
         "id": "microsim-runner"
       },
-      "score": 0.1834,
+      "score": 0.183,
       "shared_terms": [
         "api",
         "data",
@@ -12513,7 +12513,7 @@
         "kind": "command",
         "id": "create-dashboard"
       },
-      "score": 0.2034,
+      "score": 0.2039,
       "shared_terms": [
         "dashboard",
         "plan",
@@ -12534,7 +12534,7 @@
         "kind": "command",
         "id": "deploy-dashboard"
       },
-      "score": 0.3915,
+      "score": 0.3924,
       "shared_terms": [
         "modal",
         "dashboard",
@@ -12555,15 +12555,15 @@
         "kind": "command",
         "id": "new-tool"
       },
-      "score": 0.2151,
+      "score": 0.2138,
       "shared_terms": [
         "api",
         "dashboard",
         "modal",
-        "internal",
         "custom",
-        "client",
+        "internal",
         "precomputed",
+        "client",
         "page"
       ]
     },
