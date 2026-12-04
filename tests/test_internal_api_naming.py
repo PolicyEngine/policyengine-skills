@@ -1,0 +1,126 @@
+"""The catalog calls api.policyengine.org's service "the internal API", never "the Public API".
+
+Only PolicyEngine's own servers may call ``policyengine-api`` (api.policyengine.org), so
+"Public API" misdescribes it. Text and code here name it "the internal API"; "API v1"
+and "API v2" name its two sets of routes where text contrasts them.
+
+Names that exist outside this repository keep their spelling: policyengine-app-v2's
+``packages/public-api-forwarding/``, ``app/src/libs/publicApiRoute/`` and its cache
+namespace ``"policyengine-public-api"``, policyengine-api's ``PUBLIC_API_SERVER_CLIENT_IDS``
+setting, and ``NEXT_PUBLIC_*`` variable names.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+THIS_FILE = Path(__file__).resolve()
+TEMPLATES_DIR = REPO_ROOT / "skills" / "policyengine-api-access" / "templates"
+
+# Spellings of "public API" as a name: prose, kebab-case, snake_case and CamelCase. The
+# letters match in any case; the boundaries are case-sensitive, so "PublicApiToken" ends at
+# its capital. The prose plural "public APIs" (any library's public interface) is a
+# different meaning and is allowed, but "public_apis_release" is a name and is not.
+PUBLIC_API_NAME = re.compile(r"(?<![a-z])(?i:public[-_ ]?api)(?:(?![a-z])|s(?!\b))")
+EXTERNAL_LITERALS = (
+    "packages/public-api-forwarding",
+    "publicApiRoute",
+    '"policyengine-public-api"',
+    "PUBLIC_API_SERVER_CLIENT_IDS",
+    # The browser-guidance test's pattern for variable names in user code.
+    "|PUBLIC_API|",
+)
+NEXT_PUBLIC_VARIABLE = re.compile(r"NEXT_PUBLIC_API\w*")
+
+
+def tracked_text_files() -> list[Path]:
+    listing = subprocess.run(
+        ["git", "ls-files"], cwd=REPO_ROOT, check=True, capture_output=True, text=True
+    ).stdout.splitlines()
+    files = []
+    for relative_path in listing:
+        path = REPO_ROOT / relative_path
+        if path.resolve() == THIS_FILE or not path.is_file():
+            continue
+        try:
+            path.read_text()
+        except UnicodeDecodeError:
+            continue
+        files.append(path)
+    return files
+
+
+def public_api_names(text: str) -> list[str]:
+    for literal in EXTERNAL_LITERALS:
+        text = text.replace(literal, "")
+    text = NEXT_PUBLIC_VARIABLE.sub("", text)
+    return [match.group(0) for match in PUBLIC_API_NAME.finditer(text)]
+
+
+def test_naming_check_finds_each_spelling_and_allows_external_literals() -> None:
+    for offending in (
+        "the Public API",
+        "public API",
+        "public-api-token",
+        "public_api_token.py",
+        "PublicApiTokenProvider",
+        "call_public_api",
+        "test_weekly_check_counts_the_public_apis_release",
+    ):
+        assert public_api_names(offending), offending
+    for allowed in (
+        "type hints on public APIs",
+        "`packages/public-api-forwarding/src/accessToken.ts`",
+        "`app/src/libs/publicApiRoute/allowList.ts`",
+        'getCache({ namespace: "policyengine-public-api" })',
+        "PUBLIC_API_SERVER_CLIENT_IDS",
+        "NEXT_PUBLIC_API_URL",
+        "the internal API",
+    ):
+        assert not public_api_names(allowed), allowed
+
+
+def test_no_tracked_file_calls_the_service_the_public_api() -> None:
+    offenders = {
+        str(path.relative_to(REPO_ROOT)): names
+        for path in tracked_text_files()
+        if (names := public_api_names(path.read_text()))
+    }
+    assert not offenders, offenders
+
+
+def test_no_tracked_file_is_named_for_the_public_api() -> None:
+    listing = subprocess.run(
+        ["git", "ls-files"], cwd=REPO_ROOT, check=True, capture_output=True, text=True
+    ).stdout.splitlines()
+    assert not [name for name in listing if public_api_names(name)]
+
+
+def test_token_template_is_named_for_the_internal_api() -> None:
+    template = TEMPLATES_DIR / "internal_api_token.py"
+    assert template.is_file()
+    assert not (TEMPLATES_DIR / "public_api_token.py").exists()
+    spec = importlib.util.spec_from_file_location("internal_api_token", template)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["internal_api_token"] = module
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        del sys.modules["internal_api_token"]
+    for name in (
+        "InternalApiSettings",
+        "InternalApiSettingsError",
+        "InternalApiTokenProvider",
+        "InternalApiTokenError",
+        "call_internal_api",
+    ):
+        assert hasattr(module, name), name
+    template_text = template.read_text()
+    assert '"internal-api-token"' in template_text
+    assert 'add_local_python_source("internal_api_token")' in template_text
