@@ -75,7 +75,7 @@ An audit has two stages. Keep them apart in the spec and in the report.
    |---|---|
    | `TAXSIM` | Run NBER TAXSIM-35 through `policyengine-taxsim taxsim input.csv` (from [policyengine-taxsim](https://github.com/PolicyEngine/policyengine-taxsim)). TAXSIM-35 covers tax years from the 1960s, so **stage R runs even when the decision is `CONDITIONAL` for years**. Build the TAXSIM input CSV from the paper's households or sample. |
    | `PolicyEngine` | Pin the policyengine-us version that the paper names and rerun its code or households. |
-   | `own_microsim` | Run the authors' replication package if it is public. If it is not, record "no replication package" and skip stage R. |
+   | `own_microsim` | Run the authors' replication package if it is public. If it is not, record "no replication package" and skip stage R. When `replication_access` is `none` (an agency model on restricted data, for example the ERS tax model on ARMS), mark the audit **validation only** in the spec and the report title before you start. |
    | `other_model`, `none`, `unclear` | Skip stage R. Record the reason. |
 
    Stage R can fail because the tool changed since the paper (TAXSIM has no version
@@ -139,6 +139,12 @@ Rules:
   working paper) and for a replication package or results repository. If the numbers
   changed between the version the policy document cites and the latest version, report
   both. A policy document that uses superseded numbers is a finding in its own right.
+- **Check the paper against itself.** When the paper gives a total in one table and a
+  share, a count and a mean in another, compute share × count × mean and compare it with
+  the total. In testing, ERR-328's Table 13 CTC totals were about half of what its Table 5
+  implies, and its childless EITC total was about 1/140 of what Table 8 implies. Report such
+  a gap as an internal inconsistency. It does not depend on PolicyEngine, so it holds even
+  when stage R and stage V are weak.
 - Find the exact law year. If the paper says "$1,400 refundable maximum", that is 2018–2020
   law, not 2022 ($1,500). Use the paper's stated rules to pin the year.
 - Record the paper's income concept (AGI, earnings, cash income, SPM resources), its unit of
@@ -368,6 +374,20 @@ Classify each claim:
 | `DISCREPANCY` | Outside tolerance, and no documented difference explains it. A candidate paper error. |
 | `PE_GAP` | PolicyEngine is missing or wrong on the rule. File it as a model issue, not a paper finding. |
 
+**Population test.** When PolicyEngine has no exact proxy for the paper's population (for
+example farm households, small-business owners or a program's caseload), a population
+difference can absorb almost any gap. Before you write `EXPLAINED` for a population reason:
+1. Define 2 or 3 proxy groups (for example any nonzero Schedule F income, Schedule F income of
+   at least $10,000, and Schedule F income of at least 25% of total income).
+2. Rerun every claim on each group, and report the group's size, mean income and the share
+   above $200,000 AGI next to the paper's values.
+3. Write `EXPLAINED` for population only when the gap moves with the group in a way that
+   the group profile explains. A gap that stays the same in all groups is not a population
+   difference: check one household by hand (for example a rates reform on a joint couple
+   with and without children).
+4. A total that matches only because a larger population offsets a smaller mean is
+   `EXPLAINED`, not `MATCH`. Report both parts.
+
 **Before you write `DISCREPANCY`, do all of these:**
 1. Reproduce the difference in a small, separate script with one household.
 2. Check your own test inputs (filing status, ages, year, the reform dict). Most first-run
@@ -443,4 +463,6 @@ backdate parameters inside an audit. Model work goes to a policyengine-us issue 
 - [ ] Ported-law reform dict reviewed line by line
 - [ ] Every number in the report comes from a model run
 - [ ] Each DISCREPANCY passed the four checks
+- [ ] Paper totals checked against its own shares, counts and means
+- [ ] Population-based EXPLAINED claims tested on 2 or 3 proxy groups
 - [ ] Versions and dataset recorded

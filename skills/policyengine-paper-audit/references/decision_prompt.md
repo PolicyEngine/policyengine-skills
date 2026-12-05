@@ -66,6 +66,7 @@ Work in this order.
 9. **Consistency.** A `not_auditable` claim always has an empty `audit_types` list. Every claim with an audit type has coverage `feasible_now`, `blocked_years` or `blocked_program`. The decision must follow from the claims: `INCLUDE` needs at least one `feasible_now` claim; `CONDITIONAL` needs no `feasible_now` claim and at least one blocked claim; `EXCLUDE` needs every claim to be `not_auditable` (so a claim that rule 6 or 7 sets aside is `not_auditable`).
 10. **Citing context.** When the citing context shows that recent policy documents still use a rules-based quantity from old law, a `CURRENT_LAW_UPDATE` is feasible now. Without that evidence, do not assume it.
 11. **Simulation tool.** Record the tool that the paper uses to compute its taxes or benefits in `simulation_tool`: `TAXSIM` (NBER TAXSIM, any version), `PolicyEngine`, `own_microsim` (the authors' own tax or benefit calculator), `other_model` (another named model, for example TPC, ITEP, CBO or a CGE model), `none` (no rules computation) or `unclear`. This field does not change the decision. It tells the auditor how to replicate the paper with its own tool before PolicyEngine checks it. A paper that uses TAXSIM for years before PolicyEngine coverage is still `CONDITIONAL`, but the auditor can replicate it with TAXSIM-35.
+12. **Replication access.** Record in `replication_access` whether an outside auditor can rerun the paper with its own tool and data: `public` (the tool and the data are public, for example TAXSIM-35 on CPS ASEC or a posted replication package), `tool_only` (the tool is public but the data are restricted, for example TAXSIM on IRS or confidential Census microdata), `none` (the tool is not public, for example an agency's own model on restricted survey data such as ARMS) or `unclear`. With `none`, the audit is validation only: stage R is not possible. This field does not change the decision.
 
 ## Output
 
@@ -75,6 +76,7 @@ Return only one JSON object, with no text before or after it:
 {
   "decision": "INCLUDE | CONDITIONAL | EXCLUDE",
   "simulation_tool": "TAXSIM | PolicyEngine | own_microsim | other_model | none | unclear",
+  "replication_access": "public | tool_only | none | unclear",
   "confidence": "high | medium | low",
   "one_line_reason": "string, at most 30 words",
   "claims": [
