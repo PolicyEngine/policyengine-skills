@@ -91,6 +91,14 @@ An audit has two stages. Keep them apart in the spec and in the report.
    PolicyEngine that did not exist in 2016, and TAXSIM and PolicyEngine matched to the cent
    for 2023. For stage R, use the `taxsim` subcommand, which runs only TAXSIM-35.
 
+   **Caution:** the `policyengine` subcommand and the stdin mode (`policyengine-taxsim <
+   input.csv`) do the opposite. They send every row before 2021 to the TAXSIM binary, and
+   say so only in one log line ("routed to TAXSIM"). For a 2018–2020 stage V, their output is
+   TAXSIM output. In testing, a 2019 CPS run gave a file identical to the `taxsim` output.
+   For 2018–2020, call the runner from Python:
+   `StitchedRunner(df, pe_min_year=2018).run()` (from
+   `policyengine_taxsim.runners.stitched_runner`), or use `compare`.
+
 An audit result does not need to be negative to be useful. Report what each stage found.
 
 ## Coverage table (policyengine-us `programs.yaml`)
