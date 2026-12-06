@@ -143,6 +143,12 @@ the paper. Do not round them.
 ```
 
 Rules:
+- **Start from the citation.** Audit the claim that the policy document uses, not only the
+  paper's headline. The Policy Replication site gives each citation's quote, section and
+  document: `https://policyreplications.jordanwick.com/paper/<paper_id>?format=json`
+  (`citations[].context_sentence`, `section`, `org`, `date`). In testing, two audited papers were
+  cited for other claims than their headline (an underreporting remark, and an estate tax
+  number that PolicyEngine does not model). Mark each spec entry `cited: true` or `false`.
 - **Check the version.** Search for a newer version of the paper (journal version, revised
   working paper) and for a replication package or results repository. If the numbers
   changed between the version the policy document cites and the latest version, report
