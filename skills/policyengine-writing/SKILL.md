@@ -43,18 +43,22 @@ PolicyEngine's writing emphasizes clarity, precision, and objectivity.
 
 A research post shows what PolicyEngine's model finds. Settle these before drafting:
 
-1. **The headline number and its chart.** Decide the one figure the post shows (per state,
-   per income band, per reform), the measure behind it, and the chart that shows it.
-   Describing how a law works supports that number and never replaces it.
-2. **The model's own population results.** Report what the microsimulation gives on its
-   microdata (Microcosm, the enhanced CPS). Don't swap in a stylized assumption, such as a
-   flat share of income or one household, for the population result. If a result looks
-   wrong, explain the gap or leave the result out.
+1. **The headline number and its chart.** Decide the primary figure the post shows (per
+   state, per income band, per reform), the measure behind it, and the chart that shows it.
+   Give that figure in the opening paragraph and its chart right after. Describing how a law
+   works supports the number and never replaces it.
+2. **The model's own population results.** Base population claims on the microsimulation
+   run on the country's microdata, and name the model version and data. Don't swap in a
+   stylized assumption, such as a flat share of income or one household, for the population
+   result; label household examples as examples. If a result looks wrong, find the cause
+   before publishing: fix the model, explain the mechanism, or leave the result out and say
+   what the post doesn't cover.
 3. **Charts and tables.** Use a state map for results by state, a chart by income for rates,
    and a table for four or more parallel items instead of a list.
-4. **The law, stated flatly.** The model encodes PolicyEngine's reading of the law, so state
-   each rule without "by our reading". Collect the points a legislature or agency hasn't
-   settled in one methodology note.
+4. **State the law directly.** The model encodes PolicyEngine's reading of the law, so state
+   each settled rule without "by our reading" and cite its source. Where a legislature or
+   agency hasn't settled a point an estimate depends on, name the assumption the model makes,
+   once, in the methodology note.
 
 ## Sentences
 
@@ -769,9 +773,9 @@ Before publishing, verify:
 - [ ] Avoid all superlatives
 - [ ] Structure with clear hierarchy
 - [ ] Open with key quantitative findings
-- [ ] Lead with the model's headline number, with its chart near the top
-- [ ] Use the model's population results on its microdata, not a stylized stand-in
-- [ ] State rules flatly; put unsettled law in one methodology note
+- [ ] Give the headline number in the opening paragraph and its chart right after
+- [ ] Base population claims on the microsimulation run, not a stylized stand-in
+- [ ] State settled rules directly; name each unsettled-law assumption once, in the methodology note
 - [ ] Specify model version and assumptions
 - [ ] Link to PolicyEngine when relevant
 - [ ] Acknowledge limitations directly
