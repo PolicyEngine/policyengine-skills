@@ -10,7 +10,7 @@ description: Audit a state income tax PR, or a state's current parameters, again
 - a value that is wrong for the tax year, whether the error is new or has been there for years;
 - a change announced for the tax year that the model lacks, including a credit, deduction or subtraction that first applies in the tax year.
 
-A gap that predates the tax year is a lead, not a core finding: a rule the formula has never enforced, a provision that existed before the tax year and was never modeled, a missing entry for an earlier year. The audit lists the leads it meets, labels them pre-existing, does not verify them and does not look for more. After the audit, a later session verifies each group of leads against the law before fixing anything. A lead confirmed that way may go into the tax year's update PR, because every state gets one update PR and older fixes belong there too; it may also go into a PR of its own. An unverified lead never goes into a PR. Until someone takes them, leads belong in an issue.
+A gap that predates the tax year is an older gap: a rule the formula has never enforced, a provision that existed before the tax year and was never modeled, a missing entry for an earlier year. Audit agents report the older gaps they meet while checking values and do not search for more. The audit then verifies every one of them against the law (Phase 6b), so each reaches the report with a verdict. Confirmed older gaps go into the tax year's update PR, because every state gets one update PR and older fixes belong there too. An unverified gap never goes into a PR.
 
 **Statute over form.** Where enacted law and a form, its instructions or an agency publication disagree, the law governs and the form fills gaps where the law is silent. The audit reports such a case as a source conflict, not as a mismatch, so the update can record it among the repository's source conflicts.
 
@@ -77,7 +77,7 @@ Shell variables do not persist between tool calls. Start every later shell call 
 
 ### Time budget
 
-A run should finish within 40 minutes. Two waits set the pace, the source search and the audit agents, so each runs as several agents in parallel and every agent gets a time limit:
+A run should finish within 50 minutes. Three waits set the pace, the source search, the audit agents and the older-gap checks, so each runs as several agents in parallel and every agent gets a time limit:
 
 | Step | Minutes |
 |---|---|
@@ -85,7 +85,8 @@ A run should finish within 40 minutes. Two waits set the pace, the source search
 | Source search, up to three agents in parallel | 10 |
 | Validate the booklet, split the files, write the brief | 3 |
 | Audit agents, all in parallel | 12 |
-| Reconcile, verify mismatches, write the report | 10 |
+| Reconcile and verify mismatches, while the older-gap agents run in parallel | 12 |
+| Check the older-gap verdicts, write the report | 8 |
 
 An agent that reaches its limit reports what it has and lists what is left. Send what is left to one follow-up agent only while the run is under 25 minutes old; after that it goes under "Not checked". Check the clock when each wait ends:
 
@@ -612,7 +613,7 @@ SOURCES
   or value that follows a ruling recorded there is not an issue. Say whether your
   {year} sources still show the conflict, and whether an entry's years need extending.
 - Open PRs that change this state's files: {RUN_DIR}/open-prs.tsv. Name the PR beside
-  any finding or lead whose files it changes.
+  any finding or older gap whose files it changes.
 - Repository snapshot (read-only): {SNAPSHOT}
 
 Read PDF pages directly with the Read tool and its `pages` argument, at most 20 pages
@@ -727,7 +728,7 @@ c. FORMULA ISSUES: a rule in the source that the formula does not enforce. Tag e
    Also name any register.txt entry that your sources settle or contradict.
 d. MISSING FROM REPO: provisions in your pages that the model does not have, tagged
    NEW FOR {year} or PRE-EXISTING by the same test. Fetch the form or schedule where
-   each one enters the return, so the lead carries its amounts and lines; a provision
+   each one enters the return, so the gap carries its amounts and lines; a provision
    the model lacks is a reason to fetch its form, not to skip it.
 e. UNRESOLVED details: what you tried. For a document you could not obtain, write
    EXTERNAL SOURCE NEEDED with its name and the value in question. Search the law files
@@ -795,7 +796,7 @@ For each mismatch:
 
 5. **Classify it.** A model value that follows the law where a form differs is not a wrong value: it is a source conflict (below). A DATED entry that differs from the source is a wrong value. A CARRIED value that differs means the parameter needs its own entry for the tax year, which is the usual finding when a new tax year is first audited. Either way it is a core finding, because the value is wrong for the tax year. If the earlier entries carry the same error (the same wrong column or filing status), say so in the Fix column: the fix may correct an earlier entry only on the statute or on a source for that entry's own year.
 
-6. **Check for logic gaps.** The value may be right while the formula does not enforce every rule (e.g., a hard AGI cap the code does not implement). A formula issue comes from one agent. Read the formula and the page yourself for each one tagged NEW FOR {year}: it is a core finding and goes under "Formula issues new for {year}". When the rule restates an older one (a new subdivision that spells out what an earlier cross-reference already required), read the {year-1} form too: if it carries the same rule, the model was already wrong, and the Fix column says from which year. A PRE-EXISTING one is a lead: leave it unverified and list it under "Pre-existing gaps".
+6. **Check for logic gaps.** The value may be right while the formula does not enforce every rule (e.g., a hard AGI cap the code does not implement). A formula issue comes from one agent. Read the formula and the page yourself for each one tagged NEW FOR {year}: it is a core finding and goes under "Formula issues new for {year}". When the rule restates an older one (a new subdivision that spells out what an earlier cross-reference already required), read the {year-1} form too: if it carries the same rule, the model was already wrong, and the Fix column says from which year. A PRE-EXISTING one is an older gap: Phase 6b verifies it.
 
 7. **Only if the page is still unclear** (a poor scan, or the page and the extract disagree), render that one page and read the image. This is the only rendering step in the audit:
    ```bash
@@ -819,7 +820,56 @@ awk -v RS='\f' 'tolower($ 0) ~ /code[s]? [0-9, and]*393/ {n = split(FILENAME, a,
 
 In the pilot, Oregon's new subtraction for charitable gifts by nonitemizers was also added back on the Kids Credit worksheet two pages after the page that introduced it.
 
-A provision that is new for the tax year and missing from the model is the largest kind of missed change: the update has to add a variable, its parameters and its tests, not one dated entry. Report it as a missed change of kind "new provision", with the form line or schedule code where it enters the return and the pages that define who qualifies and how much. A change to a provision that existed before the tax year and that the model never had is not a missed change: it goes under "Pre-existing gaps".
+A provision that is new for the tax year and missing from the model is the largest kind of missed change: the update has to add a variable, its parameters and its tests, not one dated entry. Report it as a missed change of kind "new provision", with the form line or schedule code where it enters the return and the pages that define who qualifies and how much. A change to a provision that existed before the tax year and that the model never had is not a missed change: it is an older gap, verified in Phase 6b.
+
+---
+
+## Phase 6b: Verify the older gaps
+
+Every older gap gets a verdict before the report goes out, so the update PR can carry the confirmed ones without another round. Start this phase as soon as Phase 5 is done, and finish Phase 6 and Phase 7 while its agents run.
+
+Collect the PRE-EXISTING formula issues and missing provisions from the audit agents' sections c and d. Merge the ones two agents reported, and group them by program: the folder under `tax/income`, or the form that carries them. Spawn one verification agent per group, all in one message and in the background, with a 12-minute limit. Split a group of more than about eight gaps. Give each agent the gaps as the audit agents reported them (path, rule, source page, worked example), the open PRs from `open-prs.tsv` that change the group's files, and the group's `register.txt` entries.
+
+```
+You are verifying older gaps that a state tax audit found in {State}'s income tax model.
+
+TASK: Report only. Read files and download sources. Do NOT edit repository files, and
+do NOT run tests, the model or any code that imports policyengine.
+
+GAPS: {one block per gap: id, variable or parameter path, the rule as reported, source
+  and page, worked example}
+OPEN PRS on these files: {number, title, author, or "none"}. Read each diff with
+  `gh pr diff N --repo {BASE_REPO}` before calling a gap covered.
+REGISTER ENTRIES for this program: {from register.txt, or "none"}
+Repository snapshot (read-only): {SNAPSHOT}
+Sources already saved: {RUN_DIR}/sources. Search the law agent's saved titles before
+  fetching anything.
+
+For each gap:
+1. Read the statute first, then the agency's rule and the form, for {year} and for the
+   gap's first year. Where the law and the form disagree, the law governs. Where the
+   law is silent, the rule or the form fills the gap.
+2. Read the model's formula and parameters and say what the model does today.
+3. Work the example by hand under the law and under the model.
+4. Give one verdict:
+   - CONFIRMED: the law requires it and the model's existing variables can compute it
+   - CONFIRMED, NEEDS INPUT: the law requires it, but the model has no variable for a
+     fact it turns on. Name the fact and the form line where the filer enters it.
+   - SOURCE CONFLICT: the law and the form disagree. Quote both and say which one the
+     model follows.
+   - COVERED: an open PR already makes the change. Name it.
+   - REFUTED: quote the text that refutes it.
+5. Give the first year the rule applies, with a source for each year a fix would touch.
+
+{SOURCE RULES block, with a tag unique to this agent}
+
+REPORT, one block per gap: verdict | the deciding text (short quote, document, page or
+section) | first year | what the model does today | the example under the law and under
+the model, in dollars | the files a fix changes | the reforms in {RUN_DIR}/reforms.tsv
+that redefine those variables.
+```
+
+When the agents finish, check every CONFIRMED and SOURCE CONFLICT verdict yourself against the quoted text: read the page or section, not the agent's summary. A verdict that does not hold up is listed under "Not checked" with the reason. A new source conflict joins the report's source conflicts with its register candidate. Keep the REFUTED ones in the report with the text that refutes them, so the next audit does not report them again.
 
 ---
 
@@ -1075,7 +1125,7 @@ A changed reference that points at a PDF this run has not downloaded gets the sa
 
 ### Match findings to open PRs and issues
 
-Use `open-prs.tsv` and `open-issues.tsv` from Phase 1. Name the PR or issue beside any finding or lead it already addresses: a change the default branch misses may already be in an open draft. Read the description of each PR and issue that overlaps a finding before you call the finding untracked.
+Use `open-prs.tsv` and `open-issues.tsv` from Phase 1. Name the PR or issue beside any finding or older gap it already addresses: a change the default branch misses may already be in an open draft. Read the description of each PR and issue that overlaps a finding before you call the finding untracked.
 
 ### Write the report
 
@@ -1094,11 +1144,11 @@ Always use `--body-file`. An inline `--body "..."` lets the shell expand every `
 ````markdown
 ## State tax parameter audit
 
-**Result**: {st} {year} | sources: {FINAL / DRAFT / NONE} | program forms: {n} of {m} final | {n} wrong values | {n} need a {year} entry | {n} missed changes, {n} of them new provisions | {n} source conflicts | {n} reference corrections | {n} not confirmed for {year} | {n} not checked | {n} pre-existing leads | {m} minutes
+**Result**: {st} {year} | sources: {FINAL / DRAFT / NONE} | program forms: {n} of {m} final | {n} wrong values | {n} need a {year} entry | {n} missed changes, {n} of them new provisions | {n} source conflicts | {n} reference corrections | {n} not confirmed for {year} | {n} not checked | {n} older gaps: {n} confirmed, {n} need an input, {n} refuted | {m} minutes
 
 **Update issue**: #{STATE_ISSUE} {title}, or "none found"
 
-Value issues, changes for {year}, formula issues new for {year}, source conflicts and reference corrections are verified and belong in the {year} update. Pre-existing gaps are unverified leads: verify each group against the law before it goes into any PR.
+Every finding is verified. Value issues, changes for {year}, formula issues new for {year}, source conflicts, reference corrections and the confirmed older gaps all belong in the {year} update.
 
 ### Sources
 - **Main booklet**: [Document title](URL), {final / DRAFT}, revised {date}
@@ -1190,13 +1240,13 @@ Where the law and a form disagree. The model should follow the law; the update r
 ### Not checked
 {Unresolved items, documents that could not be obtained, files no agent covered, local taxes with their own forms}
 
-### Pre-existing gaps (leads, not verified)
+### Older gaps (verified)
 
-These predate {year}. Group them by program: each group is the brief for one verification session, which checks the leads against the law before fixing anything. Check the open PRs and issues above before starting one.
+These predate {year}. Each was verified against the law in Phase 6b. The confirmed ones go into the {year} update PR, grouped here by program.
 
-| Program | Gap | Kind | Since | Example | Needs input | Source | Open PR or issue |
-|---|---|---|---|---|---|---|---|
-| credit, deduction or other program | description, with the variable or parameter path | formula rule / provision not modeled / earlier-year entry / possible source conflict | first year, if the source gives it | the inputs, and the model's result against the source's, in dollars | the fact the model has no input for, or "no" | [Title, p.NN](URL#page=NN) | number, or none |
+| Program | Gap | Kind | Since | Verdict | Deciding text | Example | Needs input | Open PR or issue |
+|---|---|---|---|---|---|---|---|---|
+| credit, deduction or other program | description, with the variable or parameter path | formula rule / provision not modeled / earlier-year entry | first year | confirmed / confirmed, needs input / source conflict / covered / refuted | short quote, [Title, p.NN](URL#page=NN) or section | the inputs, and the model's result against the law's, in dollars | the fact the model has no input for, or "no" | number, or none |
 ````
 
 ### Clean up
@@ -1207,31 +1257,29 @@ Run this whether the audit succeeded or failed. Keep the sources and the report.
 git -C "$WORKTREE_ROOT" worktree remove "$SNAPSHOT" || echo "snapshot not removed: $SNAPSHOT"
 ```
 
-### Offer the update and the leads
+### Offer the update PR
 
 End your reply with this offer, after the report and the clean-up. Build it from the report and do no new reading.
 
-**The {year} update PR.** Every state gets one, even when the only work is the {year} references: the forms have only just come out, so the references always need a refresh. It carries the core findings, the source conflicts, the reference corrections and the {year} references to add.
-
-**The leads.** List one line per program group: the program, the number of leads, the earliest "Since" year, how many need an input the model lacks, and any open PR or issue that already covers it. Then ask the user, for each group, whether to verify it and add what is confirmed to the {year} update PR, verify it in a PR of its own, or leave it for later. A group left for later can go into one issue that holds its session brief, if the user asks for it.
+**The {year} update PR.** Every state gets one, even when the only work is the {year} references: the forms have only just come out, so the references always need a refresh. It carries the core findings, the source conflicts, the reference corrections, the {year} references to add and every confirmed older gap. A confirmed gap that needs an input goes in too when the input is a single amount the filer enters on a named form line and the rule around it is simple; list the others as confirmed but not modeled, with the input each needs. List what the PR will carry, with the older gaps by program group, and ask once whether to open it. Do not ask group by group: the older gaps are already verified.
 
 When the report names an update issue, also offer to tick its audit box.
 
-If your tools can open a separate session, propose one per piece of work for the user to start. If they cannot, print each session brief in a code block for the user to paste into a new session. A session brief gives:
+If your tools can open a separate session, propose one for the update for the user to start. If they cannot, print the session brief in a code block for the user to paste into a new session. A session brief gives:
 
 - the state, the tax year, the audited commit, the report's path and the run's folder, whose sources and value lists the session reuses instead of fetching again;
-- each item with its variable or parameter path, kind, first year, example and source link with the page;
+- each item with its variable or parameter path, kind, first year, verdict, deciding text, example and source link with the page;
 - the reforms in `reforms.tsv` that redefine a variable the session may change;
 - the open PRs and issues that touch the same files;
 - these instructions:
-  1. Work in a worktree branched from the default branch. With several lead groups, give each its own worktree and merge them into the update branch at the end.
-  2. Verify every lead against the law before changing anything. Report a lead the law does not support instead of fixing it. Leave out a lead that needs an input the model lacks unless the fix adds that input.
+  1. Work in a worktree branched from the default branch. With several program groups, give each its own worktree and merge them into the update branch at the end.
+  2. Re-read the deciding text for each older gap while you fix it. Report one that no longer holds up instead of fixing it.
   3. Find the first year of every rule you fix, and fix every year the law supports, with a source for each year's value.
   4. Where the law and a form disagree, follow the law, add the candidate to `source_conflicts/candidates.yaml` and list it in the PR body.
   5. For each variable you change, update every reform that redefines it and add a reform test.
   6. Add a test case on each side of every threshold you touch, with expected values from the law's figures, not from rounded table figures.
   7. Give each document one reference entry, with its pages in the title as the repository's reference rules ask.
-  8. Open the PR as a draft with the tax year's label, if the repository has one. Start its body with `Part of #{STATE_ISSUE}`; the issue stays open until its release box is ticked. List the source conflicts, the leads confirmed but not fixed, the modeling choices to review and the open PRs that change the same files.
+  8. Open the PR as a draft with the tax year's label, if the repository has one. Start its body with `Part of #{STATE_ISSUE}`; the issue stays open until its release box is ticked. List the source conflicts, the gaps confirmed but not modeled, the refuted ones, the modeling choices to review and the open PRs that change the same files.
 
 The audit itself starts nothing: never start a session, open a PR, file an issue or tick a box without the user's answer.
 
@@ -1246,7 +1294,7 @@ One run audits one state. For a sweep of a tax year:
 3. Give every run the same `--out DIR`, so the reports end up together. The **Result** line at the top of each report is made for collating.
 4. Run a few states at a time. Each run spawns up to three source agents and three to eight audit agents, and is budgeted at 40 minutes (see "Time budget").
 5. When the sweep is done, remove the shared snapshot: `git worktree remove RUN_DIR/snapshot`.
-6. When one session runs several states, make the offer once, after the last state, with every state's update PR and lead groups in one list.
+6. When one session runs several states, make the offer once, after the last state, with every state's update PR in one list.
 
 Re-run a state when its final booklet replaces a draft, or when a program form that the report lists as a draft or as not published comes out. A new run never reads an earlier run's downloads.
 
@@ -1261,7 +1309,7 @@ Re-run a state when its final booklet replaces a draft, or when a program form t
 5. **Agents find official sources themselves**, under the source rules. A prior-year document, a withholding table and an unenacted bill never settle a value.
 6. **Every program form is looked for**: the form list starts from every document the state's own files cite, the forms agent adds the forms the agency lists for the model's other programs, each form ends with a status, and the report names every form that has no final edition for the tax year.
 7. **Verify all mismatches**: none is reported on one agent's word.
-8. **One tax year**: the core findings are values wrong for the tax year and changes announced for it, new provisions included. An older gap is a lead: label it pre-existing, do not verify it and do not search for more. Close the run by offering the update PR and each group of leads, which a later session verifies before any of it goes into a PR.
+8. **One tax year, older gaps verified**: the core findings are values wrong for the tax year and changes announced for it, new provisions included. Agents report the older gaps they meet and do not search for more; Phase 6b verifies every one against the law. Close the run by offering the update PR, which carries the core findings and every confirmed older gap.
 9. **Account for every file**: each line of `files.txt` ends up in a value list or under "Not checked".
 10. **Always cite**: every finding cites the PDF page (`#page=XX`) or, for an HTML source, the section.
 11. **Tolerance**: rates and DATED amounts must match exactly. Flag a CARRIED or derived dollar amount that is off by more than 30 cents.
