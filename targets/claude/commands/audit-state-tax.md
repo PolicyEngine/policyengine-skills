@@ -697,7 +697,8 @@ a. VALUE LIST: write it to {RUN_DIR}/values-{tag}.tsv, tab-separated, one line p
    HTML page), so the update PR can cite it without another search. In your message,
    give only the counts by status and the lines that are not MATCH. Status is one of:
    - MATCH
-   - MISMATCH
+   - MISMATCH: the source states another value. A rule the formula does not enforce
+     is a formula issue under c, not a MISMATCH line.
    - SOURCE CONFLICT: the law and a form disagree. Put the law's value in the
      source_value column and the form's value in your message.
    - NOT CONFIRMED FOR {year}: only a {year-1} document supports the value
@@ -951,6 +952,9 @@ for name, link, _, title in refs:
     url = bare(link)
     if url in index or not url.endswith(".pdf"):
         continue
+    # An edition that names another year (past-year/2023/511-Pkt.pdf) is cited on purpose
+    if url_years(link) - {year}:
+        continue
     for final in finals.get(edition_key(url), []):
         report("earlier-edition", name, link, f"the run's final edition is {final}")
 
@@ -976,7 +980,8 @@ def spellings(value):
         return forms + ([percent] if "." in percent else [])
     if number == int(number):
         whole = int(number)
-        return [f"{whole:,}", str(whole)] if abs(whole) >= 100 else []
+        # Statutes print cents, as in "10,000.00 dollars"
+        return [f"{whole:,}", str(whole), f"{whole:,}.00"] if abs(whole) >= 100 else []
     return [f"{number:,.2f}", f"{number:.2f}"]
 
 
@@ -1060,6 +1065,7 @@ Then check by hand what the script can't:
 - **Printed page versus PDF page.** Authors often use the printed page number at the bottom of the page instead of the PDF page number. The two differ by the page offset.
 - **Titles that name another state's form**, such as "Form 1040ME" on a New Jersey parameter. Report the right title.
 - **Statute and session-law citations.** For each reference that cites a section or a chapter for a value in scope, open the cited text and check that it holds the value. A wrong chapter or section is a reference correction.
+- **Page anchors into a whole compiled code title**, such as Oklahoma's `os68.pdf`. The publisher recompiles the title when laws change, so the pages move: check the section heading on the cited page, and prefer the publisher's link to the section itself.
 
 A changed reference that points at a PDF this run has not downloaded gets the same checks against that file. A single-page PDF needs no `#page` fragment.
 
