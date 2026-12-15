@@ -315,7 +315,7 @@ def test_template_raises_a_refused_request_without_requesting_another_token() ->
     )
     for _ in range(3):
         with pytest.raises(urllib.error.HTTPError) as refusal:
-            token_module.call_public_api(tokens, "POST", "/us/calculate", {"household": {}})
+            token_module.call_public_api(tokens, "POST", "/v2/household-calculations", {"household": {}})
         assert refusal.value.code == 401
     assert len(opener.token_requests) == 1
     assert [header for _, _, header in opener.api_requests] == ["Bearer token-1"] * 3
@@ -485,10 +485,12 @@ def test_template_replaces_a_short_token_halfway_through_its_life() -> None:
 
 
 def test_skill_says_the_calculation_returns_only_the_variables_asked_for() -> None:
-    # The dashboard API's calculation is API v1's /{country}/calculate, which adds no
-    # omitted variables (add_missing=False): outputs are asked for with null.
-    text = skill_text()
-    assert "/{country}/calculate" in text
+    # The dashboard API's calculation is API v2's /v2/household-calculations
+    # (PolicyEngine/policyengine-app-v2#1615), which adds no omitted variables
+    # (add_missing_variables is false): outputs are asked for with null.
+    text = single_spaced(skill_text())
+    assert "`POST /api/household/calculate` calculates on API v2's `/v2/household-calculations`" in text
+    assert "is the Public API's `/{country}/calculate`" not in text
     assert "with `null` for the year" in text
 
 
@@ -717,7 +719,7 @@ def test_developers_ask_in_a_new_issue_or_slack() -> None:
 
 
 def test_integrator_retries_only_502_and_503() -> None:
-    # A household calculation's 504 comes after a 750-second wait
+    # A household calculation's 504 comes after a 10-minute wait
     # (app-v2#1560), so retrying it could hold one calculation for 25 minutes.
     integrator = INTEGRATOR_FILE.read_text()
     assert "retry: 1" not in integrator, "a fixed retry repeats a 429 inside the same minute"
@@ -751,13 +753,17 @@ def test_skill_says_what_a_dashboard_for_another_country_does() -> None:
     assert "`policyengine-canada`" in text
 
 
-def test_504_row_gives_the_household_calculation_its_750_second_wait() -> None:
-    # PolicyEngine/policyengine-app-v2#1560: HOUSEHOLD_CALCULATION_WAIT_MILLISECONDS
-    # is 750_000, the calculator route's wait; the other routes keep theirs.
+def test_504_row_gives_the_household_calculation_its_10_minute_wait() -> None:
+    # PolicyEngine/policyengine-app-v2#1615: the household route reads API v2's
+    # calculation for up to 10 minutes; the other routes keep their waits.
     row = error_table_row(skill_text(), "504", "Dashboard API")
-    assert "750 s for a household calculation" in row
+    assert "10 minutes for a household calculation" in row
     assert "40 s for a policy or a comparison read" in row and "60 s for metadata" in row
     assert "100 s" not in skill_text()
+    assert "750 s" not in skill_text()
+    integrator = (REPO_ROOT / "targets/claude/agents/dashboard/dashboard-integrator.md").read_text()
+    assert "750 s" not in integrator
+    assert "has already waited 10 minutes" in integrator
 
 
 # Changes from the dashboard-builder review's second round (2026-11-12).
@@ -809,7 +815,7 @@ def test_precomputed_dashboard_may_run_the_pinned_package_when_the_check_fails()
 
 
 def test_precompute_example_waits_longer_than_the_route() -> None:
-    # The household route waits up to 750 s and may run for 800 s (app-v2#1560).
+    # The household route waits up to 10 minutes and may run for 800 s (app-v2#1615).
     timeouts = re.findall(r"timeout=(\d+)", precompute_script_section())
     assert timeouts and all(int(seconds) > 800 for seconds in timeouts), timeouts
 
@@ -919,3 +925,121 @@ def test_planner_custom_modal_example_gives_a_reason_step_4_allows() -> None:
     assert len(reasons) == 1, reasons
     assert "parameter" not in reasons[0], reasons[0]
     assert "model-version check" in reasons[0], reasons[0]
+
+
+# D3 · 8 of the API v2 migration: household calculations move from API v1's
+# /{country}/calculate to API v2's /v2/household-calculations.
+
+
+def test_template_example_submits_and_polls_api_v2_household_calculations() -> None:
+    # API v1's /{country}/calculate is being removed; servers submit an inline
+    # household to API v2 and read the calculation until it finishes.
+    template = TOKEN_TEMPLATE.read_text()
+    assert '"/us/calculate"' not in template
+    assert '"POST", "/v2/household-calculations"' in template
+    assert '"GET", f"/v2/household-calculations/{' in template
+    assert '"country_id": "us"' in template and '"year":' in template
+    assert 'calculation["status"] == "succeeded"' in template
+    assert 'calculation["status"] == "failed"' in template
+
+
+def test_skill_says_which_households_the_dashboard_api_refuses() -> None:
+    # PolicyEngine/policyengine-app-v2#1615: API v2 calculates one year, so the
+    # route refuses a household whose values name several years or another period.
+    text = single_spaced(skill_text())
+    assert "values name several years" in text
+    assert "calculated for the current calendar year" in text
+
+
+# Review round 1 of D3 · 8.
+
+
+def test_skill_documents_the_dashboard_household_shape_itself() -> None:
+    # The policyengine-api skill now shows API v2's plain values; the dashboard
+    # API takes values keyed by period, and a household naming no year is
+    # calculated for the current calendar year, so the shape is given here.
+    text = single_spaced(skill_text())
+    assert "nest values by year; read variable and parameter names from the metadata). See the policyengine-api skill." not in text
+    assert "keys each value by its year" in text
+    tools = single_spaced(TOOLS_SKILL_FILE.read_text())
+    assert "policyengine-api for the household shapes" not in tools
+
+
+def test_skill_lists_the_periods_the_dashboard_household_calculation_refuses() -> None:
+    # PolicyEngine/policyengine-app-v2#1613's helper takes a year, months of it
+    # or the eternity period, and years 1900 to 2200 only.
+    text = single_spaced(skill_text())
+    assert "the eternity period" in text
+    assert "a year outside 1900 to 2200" in text
+
+
+def test_tools_skill_says_household_calculations_may_run_another_model_release() -> None:
+    patterns = single_spaced(section_text(TOOLS_SKILL_FILE, "## Data and backend patterns"))
+    assert "household calculations run on API v2's simulation service" in patterns
+
+
+def test_backend_builder_says_household_calculations_go_to_api_v2() -> None:
+    builder = (REPO_ROOT / "targets/claude/agents/dashboard/backend-builder.md").read_text()
+    assert "forwards each operation to the Public API" not in builder
+    assert "household calculations to API v2" in builder
+
+
+def test_no_skill_describes_the_retired_v2_alpha() -> None:
+    for relative in (
+        "skills/policyengine-api-access/SKILL.md",
+        "skills/policyengine-api/SKILL.md",
+        "skills/policyengine-app/SKILL.md",
+        "skills/README.md",
+        "docs/when-to-use.md",
+        "targets/claude/agents/dashboard/dashboard-planner.md",
+        "targets/codex/agents/policyengine-app-v2/AGENTS.md",
+        "targets/codex/agents/policyengine-api-v2/AGENTS.md",
+        "targets/claude/agents/dashboard/dashboard-scaffold.md",
+        "scripts/functional_tags.json",
+    ):
+        text = (REPO_ROOT / relative).read_text().lower()
+        for retired in ("v2 alpha", "api-v2 alpha", "v2 adapter", "remain on v1", "v2 service architecture"):
+            assert retired not in text, (relative, retired)
+
+
+def test_template_example_stops_polling_after_a_deadline() -> None:
+    template = TOKEN_TEMPLATE.read_text()
+    assert "time.monotonic()" in template
+    assert "raise TimeoutError" in template
+
+
+# Review round 2 of D3 · 8.
+
+
+def test_template_example_gives_modal_a_timeout_past_its_deadline() -> None:
+    # Modal stops a function after 300 s by default, before a 600 s deadline.
+    template = TOKEN_TEMPLATE.read_text()
+    assert "timeout=900" in template
+
+
+def test_app_skill_names_the_api_v2_clients_in_app_src_api() -> None:
+    app_skill = (REPO_ROOT / "skills/policyengine-app/SKILL.md").read_text()
+    assert "v2UserClient.ts" in app_skill
+    assert "| `app/src/api/` | API v1 fetchers |" not in app_skill
+
+
+def test_skill_says_a_plain_null_comes_back_uncalculated() -> None:
+    # PolicyEngine/policyengine-app-v2#1613 gives back a plain value as sent.
+    text = single_spaced(skill_text())
+    assert "a plain `null` comes back uncalculated" in text
+    assert "an empty period object" in text and "an axis `period` that isn't a year" in text
+
+
+# Review round 3 of D3 · 8.
+
+
+def test_app_skill_names_every_kind_of_api_v2_client() -> None:
+    app_skill = (REPO_ROOT / "skills/policyengine-app/SKILL.md").read_text()
+    for client_files in ("`v2*.ts`", "`flagship*Store.ts`", "`reformStore.ts`"):
+        assert app_skill.count(client_files) == 2, client_files
+
+
+def test_scaffold_structure_applies_to_every_data_pattern() -> None:
+    scaffold = (REPO_ROOT / "targets/claude/agents/dashboard/dashboard-scaffold.md").read_text()
+    assert "#### For patterns with an API client" not in scaffold
+    assert "# API stub client" not in scaffold
