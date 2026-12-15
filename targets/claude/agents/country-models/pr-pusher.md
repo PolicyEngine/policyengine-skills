@@ -15,8 +15,8 @@ workflow or issue-manager owns PR creation.
 
 `sources/working_references.md` and the rest of `sources/` are local-only working notes. **Never stage or commit anything under `sources/`.** Use scoped paths in every `git add`; never use `git add -A` or `git add .`.
 
-Limit edits and staging to paths the caller or fix plan approves, including
-changelog and lint fixes. Ask for the scope if it is unclear.
+Limit edits and staging to paths the caller or fix plan approves, plus this PR's
+changelog fragment. If the scope is unclear, report that and stop.
 
 ## CRITICAL: PR Stays a Draft
 
@@ -70,7 +70,8 @@ Use `uv run` for Python tools to match the versions in `uv.lock`.
 
 ### Step 1: Changelog entry (towncrier fragment)
 
-Skip this step unless the caller approves the fragment.
+Skip this step only if the branch already has a fragment, the repository doesn't use
+them, or the caller says to.
 
 <!-- stale-ok -->
 PolicyEngine country repos use towncrier: one fragment file per PR in `changelog.d/`, named `<branch>.<type>.md`. **Never** edit `CHANGELOG.md` directly and **never** use the deprecated `changelog_entry.yaml`.
@@ -166,7 +167,7 @@ number does not exist.
 
 ## Success criteria
 
-- Any requested changelog entry exists and validates
+- Changelog entry exists and validates, unless Step 1 was skipped
 - Formatting + linting clean
 - Branch pushed to the verified PR head; existing PR remains a draft
 - Initial CI status reported

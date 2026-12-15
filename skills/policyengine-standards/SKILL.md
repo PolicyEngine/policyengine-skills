@@ -78,8 +78,9 @@ readers, even when the code merges cleanly.
 ## Creating pull requests
 
 Use `/create-pr` or follow these steps directly. Set `REPO` to the target owner/repo,
-`BASE` to the selected base branch and `BRANCH` to the branch you pushed there.
-Keep the pushed commit as `PUSHED_SHA`. Set `TITLE` and `BODY`.
+`BASE` to the selected base branch and `BRANCH` to the branch you pushed there. Push to
+the PolicyEngine repo, not a fork. Keep the pushed commit as `PUSHED_SHA`. Set `TITLE`
+and `BODY`.
 
 Run this as a background shell call and follow it to the end in the same session.
 Retry when checks haven't appeared yet or the CLI reports pending checks (exit 8).
@@ -89,12 +90,17 @@ PR_URL=$(gh pr create --repo "$REPO" --base "$BASE" --head "$BRANCH" \
   --draft --title "$TITLE" --body "$BODY") || exit 1
 echo "$PR_URL"
 wait_for_ci() {
+  tries=0
   until checks=$(gh pr checks "$PR_URL" --watch --fail-fast 2>&1); do
     rc=$?
     case "$rc:$checks" in
-      8:*|1:"no checks reported"*) sleep 10 ;;
+      8:*) ;;
+      1:"no checks reported"*)
+        tries=$((tries + 1))
+        [ "$tries" -lt 30 ] || { echo "No checks after 5 minutes" >&2; return 1; } ;;
       *) printf '%s\n' "$checks" >&2; return "$rc" ;;
     esac
+    sleep 10
   done
   printf '%s\n' "$checks"
 }
@@ -105,7 +111,9 @@ gh pr ready "$PR_URL"
 ```
 
 If CI fails, leave the PR in draft and pass `PR_URL`, `PUSHED_SHA` and the failing
-checks to `fix-pr`. Report CLI errors or a changed head and stop.
+checks to `fix-pr`. Report CLI errors or a changed head and stop. If no checks appear,
+look for a merge conflict first: GitHub doesn't run PR workflows on a conflicting branch.
+Some repos have no PR checks at all.
 
 Marking a PR ready can start checks that skip drafts, such as policyengine-core's
 comparison with policyengine-us. Before merging, let those checks register and run
