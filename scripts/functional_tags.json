@@ -753,7 +753,7 @@
     {
       "id": "create-pr",
       "role": "workflow:create-pr",
-      "summary": "Create a draft PR, verify required CI results for the current candidate before marking ready, and hand failed checks to the fix workflow.",
+      "summary": "Creates a draft PR and follows policyengine-standards to watch CI, mark it ready or hand failures to fix-pr.",
       "scope_repos": [
         "all"
       ],

@@ -111,6 +111,10 @@ delete it. A skill that is precise per token beats one that is comprehensive and
 
 ## Making local edits take effect
 
+Codex reads skills through symlinks in `$CODEX_HOME/skills` (default `~/.codex/skills`).
+After adding or renaming a skill, rerun `./scripts/install_codex.sh` from the updated
+checkout to refresh those links. Restart Codex if the new name does not appear.
+
 Claude Code caches plugins and does not pick up edits to cache files directly. After changing
 source, rebuild the wrapper, clear the cache, and start a new session:
 
@@ -121,11 +125,6 @@ rm -rf ~/.claude/plugins/cache/policyengine-claude
 
 To publish for everyone: open a PR to `policyengine-skills` main; on merge, the sync workflow
 pushes the wrapper to `policyengine-claude`; users clear their cache and restart to pick it up.
-
-Codex reads skills through symlinks in `~/.codex/skills` (or `$CODEX_HOME/skills` when
-`CODEX_HOME` is set). Fast-forward the linked checkout. Rerun `scripts/install_codex.sh` when
-skills are added or renamed. Codex detects changes automatically. Restart it if the update
-does not appear.
 
 ## Updating examples (e.g. annual year bump)
 

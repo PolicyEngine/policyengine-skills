@@ -13,23 +13,16 @@ operations onto Claude Code mechanics and adds nothing else.
 - **"Delegate role X"** → spawn an agent with the type from the table below and a
   prompt containing: the role's task spec from the canonical workflow, the concrete
   `RUN_ROOT`/`WORKTREE_ID`/`PREFIX` values, the file paths it reads and writes, and —
-  for fix roles — "fix ONLY the issues assigned to you in the fix plan" plus "DO NOT
+  for fix roles other than fix-pusher — "fix ONLY the issues assigned to you in the fix plan" plus "DO NOT
   commit; fix-pusher handles all commits". Include `Load skills:` lines naming the
-  role's skills from the canonical Roles table. For API, frontend, and app PRs, omit the
-  country-model skills. Tell fix-ci, fix-verifier, and fix-pusher to use the
-  repository's native commands and conventions.
-- **Phase 4 formatting** → assign formatting-only issues to fix-pusher in both modes.
-  Pass the approved paths and test manifest. Tell it to check the write scope of
-  `make format` and use the repository's formatter on approved paths if the target
-  would edit other files. Have it compare the diffs before and after formatting,
-  rerun the original formatting check and any native checks affected by executable
-  changes, and report the results before staging or committing.
+  role's skills from the canonical Roles table.
+- For formatting in either mode, send fix-pusher a formatting-only request with
+  approved paths and affected checks. Skip push permission checks and return
+  without staging. Send a separate push request only after verification in push mode.
 - **Guarded push** → pass fix-pusher the captured `PR_NUMBER`, `BASE_REPO_URL`,
-  `HEAD_REPO_URL`, `HEAD_BRANCH`, pre-edit `EXPECTED_HEAD_SHA`, and Phase 4 results.
-  Pass the current approved plan and authorized formatting and changelog scope.
-  Instruct it to inspect the whole staged diff against that scope before any commit.
-  Include the canonical instructions for the repository's changelog, rebase and
-  affected checks, live head comparison, and explicit `--force-with-lease` push.
+  `HEAD_REPO_URL`, `HEAD_BRANCH`, and pre-edit `EXPECTED_HEAD_SHA`. It fetches the base
+  branch from `BASE_REPO_URL` for the canonical rebase, must compare the live remote head
+  to that SHA after rebasing, and uses the canonical explicit `--force-with-lease` push.
 - **Namespacing** → plugin agents and skills are namespaced by the *installed plugin*
   (e.g. `complete:country-models:rules-engineer` under the complete bundle, but a
   different prefix under other bundles). Resolve every agent and skill name in this
@@ -46,7 +39,9 @@ operations onto Claude Code mechanics and adds nothing else.
 
 ## Role → agent type
 
-Agent names below are unprefixed; resolve them per the namespacing rule above.
+For API and app PRs, use `general-purpose` for all roles with the repository's
+own commands. Skip country-model skills. For country models, resolve these names
+using the namespacing rule above.
 
 | Canonical role | Agent |
 |---|---|
@@ -56,10 +51,7 @@ Agent names below are unprefixed; resolve them per the namespacing rule above.
 | fix-variables | `rules-engineer` |
 | fix-tests | `test-creator` |
 | fix-code (non-country-model PRs) | `general-purpose` |
-| fix-ci (country-model PRs) | `ci-fixer` |
-| fix-ci (API, frontend, and app PRs) | `general-purpose` |
-| fix-verifier (country-model PRs) | `implementation-validator` |
-| fix-verifier (API, frontend, and app PRs) | `general-purpose` |
-| fix-pusher (country-model PRs) | `pr-pusher` |
-| fix-pusher (API, frontend, and app PRs) | `general-purpose` |
+| fix-ci | `ci-fixer` |
+| fix-verifier | `implementation-validator` |
+| fix-pusher | `pr-pusher` |
 | comment-writer | `general-purpose` |
