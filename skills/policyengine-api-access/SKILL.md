@@ -334,13 +334,13 @@ Also:
    it needs (production, and staging if previews or local work call the Public API too), and
    whether it uses `/v2/team-reports`.
 2. The Public API's maintainers create a machine-to-machine application in each tenant, with only the
-   `client_credentials` grant and a grant for that tenant's audience, and put the secret straight
-   into your caller's secret store. A secret never goes in an issue, a chat message, a PR or a
-   file.
+   `client_credentials` grant and a grant for that tenant's audience.
 3. They give the client's grant for that tenant's audience the permission
    `internal_api:access`. A server that creates, reads, changes or deletes team reports through
-   `/v2/team-reports` also gets `team_reports:write`. api.policyengine.org itself needs no
-   setting change and no redeployment: the permissions are given in Auth0 alone.
+   `/v2/team-reports` also gets `team_reports:write`. Only then do they put the secret straight
+   into your caller's secret store, so the server's first token already holds the permissions.
+   A secret never goes in an issue, a chat message, a PR or a file. api.policyengine.org itself
+   needs no setting change and no redeployment: the permissions are given in Auth0 alone.
 4. Check it: `GET /health` with the token answers 200. The Public API checks a sent token on
    every route, including `/health`, so 401 "Authentication is required" there means the
    client's grant lacks `internal_api:access`, the client, tenant or audience is wrong, the
