@@ -330,9 +330,9 @@ Also:
 ### Getting a client
 
 1. Ask for a client for your caller in a new issue in `PolicyEngine/policyengine-api`, in
-   PolicyEngine's Slack, or both. Say which repository and service it is, and which
-   environments it needs: production, and staging if previews or local work call the Public
-   API too.
+   PolicyEngine's Slack, or both. Say which repository and service it is, which environments
+   it needs (production, and staging if previews or local work call the Public API too), and
+   whether it uses `/v2/team-reports`.
 2. The Public API's maintainers create a machine-to-machine application in each tenant, with only the
    `client_credentials` grant and a grant for that tenant's audience, and put the secret straight
    into your caller's secret store. A secret never goes in an issue, a chat message, a PR or a
