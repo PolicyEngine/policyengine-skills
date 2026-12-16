@@ -174,6 +174,17 @@ def test_skill_points_servers_at_the_token_template() -> None:
     assert "templates/public_api_token.py" in skill_text()
 
 
+def test_getting_a_client_gives_access_through_the_auth0_grant() -> None:
+    # api.policyengine.org accepts a server whose token holds internal_api:access, and its
+    # team-report routes also need team_reports:write. Nothing is listed or redeployed on
+    # its side, and a token issued before the grant changed is dropped or left to expire.
+    steps = single_spaced(section_text(SKILL_FILE, "### Getting a client"))
+    assert "`internal_api:access`" in steps
+    assert "`team_reports:write`" in steps
+    assert "Only then deploy" not in steps
+    assert "24 hours" in steps
+
+
 # --- templates/public_api_token.py -----------------------------------------
 
 
