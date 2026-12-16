@@ -513,9 +513,12 @@ from pathlib import Path
 snapshot, st, run = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
 entries = []
 for path in sorted((snapshot / "source_conflicts").glob("*.yaml")):
-    # Each entry starts at "- id: ..." in column 0 and runs to the next one
+    # Each entry starts at "- id: ..." in column 0 and runs to the next one. The
+    # backlog's ids carry the state (us-ny:...); the register's ids are short, with
+    # the state on a jurisdiction line, and markers cite them as us-ny:{id}.
     for block in re.split(r"(?m)^(?=- id: )", path.read_text()):
-        if block.startswith(f"- id: us-{st}:"):
+        registered = re.search(rf"(?m)^  jurisdiction: us-{st}\s*$", block)
+        if block.startswith(f"- id: us-{st}:") or registered:
             entries.append(f"# {path.name}\n{block.rstrip()}\n")
 (run / "register.txt").write_text("\n".join(entries))
 names = {Path(line).stem for line in (run / "files.txt").read_text().split() if line.endswith(".py")}
@@ -737,11 +740,12 @@ f. SOURCES USED: every document beyond those listed above, with its title, type,
    host, local path and what it settled. Mark each one that is a program form missing
    from your list, and say whether it is final or a draft.
 g. SOURCE CONFLICTS: for each one, the fields of a register candidate, ready to paste:
-   id (us-{st}:short-kebab-name), program, years (from, to if it ended), question (one
-   sentence), sources (at least two, each with kind, citation and URL with page or
-   section), readings (statute: ..., other: ...), example (one household in dollars
-   under each reading), and what the model follows now (statute, other, or
-   not-modelled when the model has neither rule).
+   id (us-{st}:short-kebab-name), program, years (from, to if it ended, and type: tax),
+   question (one sentence), sources (at least two, each with kind, citation and URL with
+   page or section), readings (statute: ..., other: ...), example (one household in
+   dollars under each reading), and what the model follows now: statute,
+   conflicting-source (the form's reading), gap-fill (the law is silent and the form
+   fills the gap), not-modelled (the model has neither rule) or unknown.
 
 Never report a value you have not read in the source. If you are unsure, mark it
 UNRESOLVED and move on.
@@ -907,10 +911,12 @@ def bare(url):
 
 
 def url_years(url):
-    # Four-digit years anywhere, and two-digit years in the file name (m1sa-23.pdf)
+    # Four-digit years anywhere, and two-digit years in the file name (m1sa-23.pdf).
+    # A two-digit number past next year is a form number (OR-40, PA-40, D-40), not a
+    # year. Hawaii's n11ins.pdf still reads as 2011.
     url = urllib.parse.unquote(url.split("#")[0])
     short = re.findall(r"(?<![0-9])[0-9]{2}(?![0-9])", url.rsplit("/", 1)[-1])
-    return set(YEAR.findall(url)) | {"20" + y for y in short}
+    return set(YEAR.findall(url)) | {"20" + y for y in short if int("20" + y) <= int(year) + 1}
 
 
 def edition_key(url):
@@ -1218,6 +1224,7 @@ Where the law and a form disagree. The model should follow the law; the update r
   program: income-tax
   years:
     from: {first year}
+    type: tax
   question: {one sentence}
   sources:
   - kind: statute
@@ -1231,8 +1238,14 @@ Where the law and a form disagree. The model should follow the law; the update r
     other: {what the form does}
   example: {one household in dollars under each reading}
   pe_us:
-    follows: {statute / other / not-modelled}
+    follows: {statute / conflicting-source / gap-fill / not-modelled / unknown}
+    code:
+    - {each file that holds the deciding line}
+    prs: []
+  state: unreviewed
 ```
+
+`test_candidate_fields` in `policyengine_us/tests/code_health/test_source_conflicts.py` checks these fields: `years.type` is one of `calendar`, `tax`, `federal-fiscal`, `state-fiscal` or `program`; `pe_us.follows` is one of the five values above; `state` stays `unreviewed` until a reviewer looks at the entry and marks it `open` or `ruled`; every source URL is https; and every `code` path is a file in the repository. Add `to:` under `years` when the conflict ended. Run the code health tests after pasting.
 
 ### Value issues not from this PR
 {PR target only: values wrong for {year} that the PR did not introduce}
