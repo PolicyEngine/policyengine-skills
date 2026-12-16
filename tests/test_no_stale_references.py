@@ -78,6 +78,12 @@ FORBIDDEN: list[tuple[re.Pattern[str], str]] = [
         "mark deliberate history notes with <!-- stale-ok -->",
     ),
     (
+        re.compile(r"\bPUBLIC_API_SERVER_CLIENT_IDS\b"),
+        "api.policyengine.org no longer reads this list of client IDs; a server gets "
+        "access through the internal_api:access permission in its Auth0 grant "
+        "(policyengine-api-access, 'Getting a client')",
+    ),
+    (
         re.compile(r"npm install @policyengine/design-system|design-system@"),
         "deprecated package; new work consumes @policyengine/ui-kit",
     ),

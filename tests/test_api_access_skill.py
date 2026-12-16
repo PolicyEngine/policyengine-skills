@@ -73,7 +73,7 @@ SERVER_CONTRACT_FACTS = (
     "policyengine-api-staging.uk.auth0.com",
     "https://api.policyengine.org/",
     "https://staging-api.policyengine.org/",
-    "PUBLIC_API_SERVER_CLIENT_IDS",
+    "internal_api:access",
     "POLICYENGINE_API_URL",
     "POLICYENGINE_API_AUTH0_DOMAIN",
     "POLICYENGINE_API_AUTH0_AUDIENCE",
@@ -303,9 +303,10 @@ def test_template_replaces_the_token_five_minutes_before_it_expires() -> None:
 
 
 def test_template_raises_a_refused_request_without_requesting_another_token() -> None:
-    # A 401 means the client is not on the allow list, or its tenant or audience is
-    # wrong; a new token would be refused too, and each one counts against the
-    # tenant's monthly machine-to-machine allowance (app-v2's forwarder never retries).
+    # A 401 means the client's grant lacks internal_api:access, or its tenant or
+    # audience is wrong; a new token carries the same grant and would be refused too,
+    # and each one counts against the tenant's monthly machine-to-machine allowance
+    # (app-v2's forwarder never retries).
     token_module = load_token_module()
     opener = RecordingOpener()
     opener.refuse_next_api_requests = 3
