@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T11:39:45.988342Z",
+  "generated_at": "2026-12-16T14:01:02.167158Z",
   "counts": {
     "skill": 26,
     "agent": 36,
@@ -343,7 +343,7 @@
       "id": "policyengine-api-access",
       "kind": "skill",
       "name": "policyengine-api-access",
-      "description": "Load before writing or reviewing code that reaches the PolicyEngine Public API\n(api.policyengine.org) from a dashboard, tool, backend, Modal app, Vercel function or CI\njob. The Public API serves only PolicyEngine's servers: pages call www.policyengine.org's\ndashboard API through @policyengine/api-client, and servers send their own Auth0\nclient-credentials token. Covers the rules, the four dashboard operations, polling, allowed\norigins, cached server tokens, getting a client, local development and previews, asking for a\nnew operation, and 401/403/429/503.\nTriggers: api.policyengine.org, Public API, dashboard API, @policyengine/api-client, household\ncalculate from the browser, economy comparison polling, NEXT_PUBLIC_API_URL, VITE_API_URL,\nAuth0 client credentials, server token, PUBLIC_API_SERVER_CLIENT_IDS, Authentication is\nrequired, CORS error from the API.\nNOT for: Python analysis (policyengine skill) or the Public API's own endpoints and code\n(policyengine-api).",
+      "description": "Load before writing or reviewing code that reaches the PolicyEngine Public API\n(api.policyengine.org) from a dashboard, tool, backend, Modal app, Vercel function or CI\njob. The Public API serves only PolicyEngine's servers: pages call www.policyengine.org's\ndashboard API through @policyengine/api-client, and servers send their own Auth0\nclient-credentials token. Covers the rules, the four dashboard operations, polling, allowed\norigins, cached server tokens, getting a client, local development and previews, asking for a\nnew operation, and 401/403/429/503.\nTriggers: api.policyengine.org, Public API, dashboard API, @policyengine/api-client, household\ncalculate from the browser, economy comparison polling, NEXT_PUBLIC_API_URL, VITE_API_URL,\nAuth0 client credentials, server token, internal_api:access, Authentication is\nrequired, CORS error from the API.\nNOT for: Python analysis (policyengine skill) or the Public API's own endpoints and code\n(policyengine-api).",
       "category": "apps",
       "path": "skills/policyengine-api-access/SKILL.md",
       "tools": [],
@@ -370,12 +370,12 @@
       "registry_status": "recommended",
       "registry_owner": "Frontend & product",
       "recommended_for": [
-        "Load this skill for work involving: Load before writing or reviewing code that reaches the PolicyEngine Public API\n(api.policyengine.org) from a dashboard, tool, backend, Modal app, Vercel function or CI\njob. The Public API serves only PolicyEngine's servers: pages call www.policyengine.org's\ndashboard API through @policyengine/api-client, and servers send their own Auth0\nclient-credentials token. Covers the rules, the four dashboard operations, polling, allowed\norigins, cached server tokens, getting a client, local development and previews, asking for a\nnew operation, and 401/403/429/503.\nTriggers: api.policyengine.org, Public API, dashboard API, @policyengine/api-client, household\ncalculate from the browser, economy comparison polling, NEXT_PUBLIC_API_URL, VITE_API_URL,\nAuth0 client credentials, server token, PUBLIC_API_SERVER_CLIENT_IDS, Authentication is\nrequired, CORS error from the API.\nNOT for: Python analysis (policyengine skill) or the Public API's own endpoints and code\n(policyengine-api)."
+        "Load this skill for work involving: Load before writing or reviewing code that reaches the PolicyEngine Public API\n(api.policyengine.org) from a dashboard, tool, backend, Modal app, Vercel function or CI\njob. The Public API serves only PolicyEngine's servers: pages call www.policyengine.org's\ndashboard API through @policyengine/api-client, and servers send their own Auth0\nclient-credentials token. Covers the rules, the four dashboard operations, polling, allowed\norigins, cached server tokens, getting a client, local development and previews, asking for a\nnew operation, and 401/403/429/503.\nTriggers: api.policyengine.org, Public API, dashboard API, @policyengine/api-client, household\ncalculate from the browser, economy comparison polling, NEXT_PUBLIC_API_URL, VITE_API_URL,\nAuth0 client credentials, server token, internal_api:access, Authentication is\nrequired, CORS error from the API.\nNOT for: Python analysis (policyengine skill) or the Public API's own endpoints and code\n(policyengine-api)."
       ],
       "use_instead": [],
       "registry_notes": "Recommended for the listed scope.",
       "references": {},
-      "body_length": 28110
+      "body_length": 28555
     },
     {
       "id": "policyengine-app",
@@ -8187,7 +8187,7 @@
         "kind": "skill",
         "id": "policyengine-api-access"
       },
-      "score": 0.5895,
+      "score": 0.5923,
       "shared_terms": [
         "api",
         "client",
@@ -8271,7 +8271,7 @@
         "kind": "agent",
         "id": "dashboard-planner"
       },
-      "score": 0.1964,
+      "score": 0.1965,
       "shared_terms": [
         "api",
         "dashboard",
@@ -8397,7 +8397,7 @@
         "kind": "skill",
         "id": "policyengine-app"
       },
-      "score": 0.2341,
+      "score": 0.2335,
       "shared_terms": [
         "api",
         "app",
@@ -8418,12 +8418,12 @@
         "kind": "skill",
         "id": "policyengine-tools"
       },
-      "score": 0.2212,
+      "score": 0.2244,
       "shared_terms": [
         "api",
         "org",
-        "public",
         "dashboard",
+        "public",
         "backend",
         "app",
         "vercel",
@@ -8439,12 +8439,12 @@
         "kind": "agent",
         "id": "backend-builder"
       },
-      "score": 0.4841,
+      "score": 0.4903,
       "shared_terms": [
         "api",
         "dashboard",
-        "public",
         "backend",
+        "public",
         "client",
         "modal",
         "pattern",
@@ -8460,7 +8460,7 @@
         "kind": "agent",
         "id": "dashboard-integrator"
       },
-      "score": 0.4221,
+      "score": 0.4268,
       "shared_terms": [
         "api",
         "client",
@@ -8481,14 +8481,14 @@
         "kind": "agent",
         "id": "dashboard-planner"
       },
-      "score": 0.2687,
+      "score": 0.2772,
       "shared_terms": [
         "dashboard",
         "api",
         "public",
         "credential",
-        "server",
         "pages",
+        "server",
         "backend",
         "modal"
       ]
@@ -8502,7 +8502,7 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.3159,
+      "score": 0.3203,
       "shared_terms": [
         "api",
         "dashboard",
@@ -8523,7 +8523,7 @@
         "kind": "agent",
         "id": "microsim-runner"
       },
-      "score": 0.1907,
+      "score": 0.1937,
       "shared_terms": [
         "api",
         "org",
@@ -8544,7 +8544,7 @@
         "kind": "command",
         "id": "create-dashboard"
       },
-      "score": 0.2106,
+      "score": 0.2158,
       "shared_terms": [
         "dashboard",
         "page",
@@ -8565,15 +8565,15 @@
         "kind": "command",
         "id": "deploy-dashboard"
       },
-      "score": 0.1798,
+      "score": 0.1842,
       "shared_terms": [
         "dashboard",
         "modal",
         "app",
         "api",
-        "public",
         "backend",
         "authentication",
+        "public",
         "token"
       ]
     },
@@ -8586,7 +8586,7 @@
         "kind": "command",
         "id": "new-tool"
       },
-      "score": 0.2952,
+      "score": 0.2981,
       "shared_terms": [
         "api",
         "dashboard",
@@ -8838,7 +8838,7 @@
         "kind": "skill",
         "id": "policyengine-data"
       },
-      "score": 0.3185,
+      "score": 0.3184,
       "shared_terms": [
         "microcosm",
         "calibration",
@@ -12870,7 +12870,7 @@
         "kind": "agent",
         "id": "dashboard-planner"
       },
-      "score": 0.2097,
+      "score": 0.2098,
       "shared_terms": [
         "plan",
         "dashboard",
@@ -12996,7 +12996,7 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.3299,
+      "score": 0.33,
       "shared_terms": [
         "dashboard",
         "plan",
@@ -13017,7 +13017,7 @@
         "kind": "command",
         "id": "create-dashboard"
       },
-      "score": 0.3494,
+      "score": 0.3495,
       "shared_terms": [
         "dashboard",
         "planner",
@@ -13059,7 +13059,7 @@
         "kind": "command",
         "id": "new-tool"
       },
-      "score": 0.171,
+      "score": 0.1711,
       "shared_terms": [
         "dashboard",
         "api",
@@ -13080,7 +13080,7 @@
         "kind": "command",
         "id": "text-to-reform"
       },
-      "score": 0.1588,
+      "score": 0.1589,
       "shared_terms": [
         "api",
         "description",
@@ -13311,7 +13311,7 @@
         "kind": "command",
         "id": "analyze-policy"
       },
-      "score": 0.3005,
+      "score": 0.3004,
       "shared_terms": [
         "dataset",
         "year",
@@ -13353,7 +13353,7 @@
         "kind": "command",
         "id": "text-to-reform"
       },
-      "score": 0.1768,
+      "score": 0.1767,
       "shared_terms": [
         "reform",
         "dict",
