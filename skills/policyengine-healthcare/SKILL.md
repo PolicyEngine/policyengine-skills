@@ -31,7 +31,7 @@ programs use **policyengine-us**, for the shared calculation/reform mechanics us
 Verified against policyengine 4.21.0 / policyengine-us 1.764.6 (2026-07). Re-verify variable names
 and parameter values before reporting.
 
-## The one gotcha that dominates everything: health coverage is excluded from net income
+## The one gotcha that dominates everything: Medicaid and CHIP are excluded from net income
 
 `gov.simulation.include_health_benefits_in_net_income` defaults to **False**. Medicaid, CHIP,
 the Medicare Savings Programs (`msp_cost`) and the state health programs flow through
@@ -41,21 +41,23 @@ reform that only changes Medicaid or CHIP benefit amounts produces a **$0 change
 reform by net-income change and get zero, this is why.
 
 The ACA premium tax credit is the exception: the default `household_net_income` **does include**
-it, as a refundable tax credit (`premium_tax_credit_in_force`, counted in
-`household_refundable_tax_credits`; `income_tax` leaves it out; checked with policyengine-us
-2.145.3). A reform that changes `aca_ptc` changes `household_net_income`. So does a reform that
-moves people between Medicaid and the credit: a Medicaid expansion that moves a Texas adult from
-the credit onto Medicaid lowers `household_net_income` by the credit they lose, while
-`household_net_income_including_health_benefits` changes by the Medicaid value less that credit.
-Score such reforms with the measures below, never with `household_net_income`.
+it, as a refundable tax credit (counted in `household_refundable_tax_credits`; `income_tax` leaves
+it out; checked with policyengine-us 2.145.3). The amount it counts is `premium_tax_credit_in_force`:
+the credit the tax unit uses, which is `aca_ptc` capped at the premium of the plan it enrolls in,
+and 0 if it doesn't enroll. A reform that changes that amount changes `household_net_income`. So
+does a reform that moves people between Medicaid and the credit: a Medicaid expansion that moves a
+Texas adult from the credit onto Medicaid lowers `household_net_income` by the credit they used.
+`household_net_income_including_health_benefits` counts the credit as `assigned_aca_ptc` instead
+(`aca_ptc` for a tax unit that takes up coverage, otherwise 0), so it changes by the Medicaid value
+less that amount. Score such reforms with the measures below, never with `household_net_income`.
 
 Measure health impact one of these ways instead:
 
 - **`household_net_income_including_health_benefits`** — the same net income *with* health coverage
   folded in: it adds `healthcare_benefit_value` and subtracts the PTC that `household_net_income`
   already counts, so the PTC is counted once.
-- **The program variable directly** — `aca_ptc` (tax_unit), `medicaid` (person), summed or
-  differenced across baseline and reform.
+- **The program variable directly** — `aca_ptc` (tax_unit; `premium_tax_credit_in_force` for the
+  credit actually used), `medicaid` (person), summed or differenced across baseline and reform.
 - **Population cost: `pe.us.calculate_budgetary_impact`.** Its `total` already adds the
   shared-funding health-program cost (Medicaid / CHIP / Medicare Savings Programs) on top of
   Δtax − Δbenefits, so it captures the health split automatically — do not hand-roll it from
