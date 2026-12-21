@@ -2,9 +2,9 @@
 name: policyengine-healthcare
 description: |
   US healthcare domain knowledge (Medicaid, ACA premium tax credit, CHIP, Medicare) for analysts
-  using the policyengine package. Load for: why ACA PTC and Medicaid changes show $0 in
-  household_net_income (the include_health_benefits_in_net_income gotcha) and how to measure health
-  impact instead; the aca_ptc / medicaid / medicaid_category / slcsp / is_aca_ptc_eligible /
+  using the policyengine package. Load for: why Medicaid and CHIP (not ACA PTC) changes show $0
+  in household_net_income (the include_health_benefits_in_net_income gotcha) and how to measure
+  health impact instead; the aca_ptc / medicaid / medicaid_category / slcsp / is_aca_ptc_eligible /
   per_capita_chip variables; Medicaid category precedence (42 CFR 435.119); the _fc/_nfc split; why
   a flat reform dict fails on required_contribution_percentage; slcsp returning $0 for the
   ineligible; and what "IRA reform" means.
@@ -29,19 +29,25 @@ programs use **policyengine-us**, for the shared calculation/reform mechanics us
 Verified against policyengine 4.21.0 / policyengine-us 1.764.6 (2026-07). Re-verify variable names
 and parameter values before reporting.
 
-## The one gotcha that dominates everything: health benefits are excluded from net income
+## The one gotcha that dominates everything: health coverage is excluded from net income
 
-`gov.simulation.include_health_benefits_in_net_income` defaults to **False**. ACA PTC, Medicaid,
-CHIP, and Medicare cost flow through `household_health_benefits`, which the default
-`household_net_income` **does not include**. So a reform that changes `aca_ptc` or `medicaid`
-produces a **$0 change in `household_net_income`** — the single biggest time-sink in health
-analysis. If you score a PTC or Medicaid reform by net-income change and get zero, this is why.
+`gov.simulation.include_health_benefits_in_net_income` defaults to **False**. Medicaid, CHIP,
+the Medicare Savings Programs (`msp_cost`) and the state health programs flow through
+`household_health_benefits`, which the default `household_net_income` **does not include**. So a
+reform that changes `medicaid` produces a **$0 change in `household_net_income`** — the single
+biggest time-sink in health analysis. If you score a Medicaid or CHIP reform by net-income change
+and get zero, this is why.
+
+The ACA premium tax credit is the exception: the default `household_net_income` **does include**
+it, as a refundable tax credit (`premium_tax_credit_in_force`, counted in
+`household_refundable_tax_credits`; `income_tax` leaves it out). A reform that changes `aca_ptc`
+changes `household_net_income`.
 
 Measure health impact one of these ways instead:
 
-- **`household_net_income_including_health_benefits`** — the same net income *with* health benefits
-  folded in. Its difference from `household_net_income` is exactly the household's health-benefit
-  value.
+- **`household_net_income_including_health_benefits`** — the same net income *with* health coverage
+  folded in: it adds `healthcare_benefit_value` and subtracts the PTC that `household_net_income`
+  already counts, so the PTC is counted once.
 - **The program variable directly** — `aca_ptc` (tax_unit), `medicaid` (person), summed or
   differenced across baseline and reform.
 - **Population cost: `pe.us.calculate_budgetary_impact`.** Its `total` already adds the
@@ -60,13 +66,20 @@ r = pe.us.calculate_household(
     tax_unit={"filing_status": "SINGLE"},
     household={"state_code": "TX", "county_fips": "48201"},
     year=2026,
-    extra_variables=["aca_ptc", "household_net_income_including_health_benefits"],
+    extra_variables=[
+        "aca_ptc",
+        "premium_tax_credit_in_force",
+        "household_net_income_including_health_benefits",
+    ],
 )
 assert round(r.tax_unit.aca_ptc, 2) == 6_635.45          # a real PTC...
-# ...but it is NOT in default net income; the gap is exactly the PTC:
-gap = (r.household.household_net_income_including_health_benefits
-       - r.household.household_net_income)
-assert round(gap, 2) == round(r.tax_unit.aca_ptc, 2)
+# ...and default net income counts it, as a refundable tax credit:
+assert round(r.tax_unit.premium_tax_credit_in_force, 2) == round(r.tax_unit.aca_ptc, 2)
+# The PTC is this household's only health benefit, so folding health
+# coverage in adds nothing:
+assert round(r.household.household_net_income_including_health_benefits, 2) == round(
+    r.household.household_net_income, 2
+)
 ```
 
 And the toggle itself:
