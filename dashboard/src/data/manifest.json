@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T14:23:40.579330Z",
+  "generated_at": "2026-12-22T14:44:19.787110Z",
   "counts": {
     "skill": 26,
     "agent": 36,
@@ -770,7 +770,7 @@
       "use_instead": [],
       "registry_notes": "Recommended for the listed scope.",
       "references": {},
-      "body_length": 10986
+      "body_length": 10968
     },
     {
       "id": "policyengine-model-development",
@@ -7956,7 +7956,7 @@
         "kind": "skill",
         "id": "policyengine-healthcare"
       },
-      "score": 0.1536,
+      "score": 0.1559,
       "shared_terms": [
         "household",
         "tax",
@@ -8922,7 +8922,7 @@
         "kind": "skill",
         "id": "policyengine-healthcare"
       },
-      "score": 0.155,
+      "score": 0.1548,
       "shared_terms": [
         "credit",
         "household",
@@ -9384,7 +9384,7 @@
         "kind": "skill",
         "id": "policyengine-uk"
       },
-      "score": 0.2567,
+      "score": 0.26,
       "shared_terms": [
         "household",
         "income",
@@ -9405,12 +9405,12 @@
         "kind": "skill",
         "id": "policyengine-us"
       },
-      "score": 0.324,
+      "score": 0.3333,
       "shared_terms": [
         "tax",
         "income",
-        "household",
         "unit",
+        "household",
         "medicaid",
         "credit",
         "net",
@@ -9426,13 +9426,13 @@
         "kind": "skill",
         "id": "policyengine-user-guide"
       },
-      "score": 0.1783,
+      "score": 0.1785,
       "shared_terms": [
         "household",
         "income",
         "reform",
-        "net",
         "tax",
+        "net",
         "impact",
         "benefits",
         "credit"
@@ -9447,7 +9447,7 @@
         "kind": "command",
         "id": "household-calc"
       },
-      "score": 0.2053,
+      "score": 0.2052,
       "shared_terms": [
         "household",
         "net",
