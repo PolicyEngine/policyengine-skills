@@ -275,8 +275,8 @@ Fixed comparisons of a reform with current law work the same way. Send
 and `run` its answer gives. After a 429 to the start, wait 60 seconds and send it again. Poll
 the way `compareEconomy` does for pages: read every 5 seconds until `status` is `ok`, and give
 up after 30 minutes; after a 429, wait for `Retry-After`, or 60 seconds when there is none;
-after another 502, 503 or 504, wait for `Retry-After`, or 5 seconds, and stop after the fourth
-in a row; and stop at once on `status: "error"`, because reading a failed comparison again
+after a 502, 503 or 504, wait for `Retry-After`, or 5 seconds, and stop after the fourth in a
+row; and stop at once on `status: "error"`, because reading a failed comparison again
 gives the same answer. A loop that only waits for `ok` keeps reading a failed comparison until
 the job's time limit, which is six hours by default on GitHub Actions.
 
@@ -422,6 +422,7 @@ could be read), `message`, `body` and `retryAfterSeconds`. The dashboard API's o
 | Status | From | Meaning | What to do |
 |---|---|---|---|
 | 400 | Dashboard API | A missing or unknown field, a malformed value, or a reform naming a parameter API v2 doesn't have | Fix the request; `message` names the field or the parameters |
+| 400–599 | API v2, passed on | An economy comparison or catalog read that API v2 refused or failed. The dashboard API passes on API v2's status, JSON body and `Retry-After` unchanged: for example 404 for a `run` that isn't the `report`'s, or 422 for a query value API v2 can't read | Below 500, fix the request from the error's `body`; otherwise retry later with back-off, after `Retry-After` when there is one |
 | 401 | Public API | `{"status":"error","message":"Authentication is required"}` with `WWW-Authenticate: Bearer`. Usually the server's own token: an invalid or expired token, a client whose grant lacks `internal_api:access`, a token issued before its client's grant held `internal_api:access`, a client token from another tenant, two `Authorization` headers, or no server credential. A user route answers the same when the server forwards no user credential | Server: do not request another token, which would be refused too while the grant is unchanged and counts against the tenant's monthly allowance. On a user route, check first that the request forwarded the user's credential; otherwise check that the client's grant for that environment's audience holds `internal_api:access` and that the token's tenant and audience are that environment's. If the grant was corrected after the server's token was issued, drop that token ("Getting a client", step 5); otherwise report it. Page: the website's own credential failed; show an error, do not retry in a loop |
 | 401 | Public API user routes | `WWW-Authenticate: Bearer error="invalid_token"` and "The bearer access token is invalid": the forwarded `PolicyEngine-User-Authorization` token is invalid or expired | Keep the server token; the user signs in again |
 | 403 | Dashboard API | "Pages on this origin may not call the dashboard API." The page's origin is not allowed | Serve the page through its rewrite in `appZoneRoutes.ts`, or add its exact host to the allow list in `cors.ts`. A cross-origin page cannot read this answer: the browser reports a CORS error and the client throws with `status` `null` |

@@ -205,7 +205,8 @@ The patterns:
   user-entered income/family/state, plus comparing a reform across the economy, and the
   country's variables, parameters and parameter values. The page calls www.policyengine.org's
   dashboard API (`POST /api/household/calculate`, `POST` then `GET /api/economy/compare`,
-  `GET /api/metadata/{country}` and `GET /api/metadata/v2/{path}`), whose server adds
+  `GET /api/metadata/{country}`, and `GET /api/metadata/v2/{path}` for the catalog reads of
+  variables and parameters), whose server adds
   PolicyEngine's credential and sends economy comparisons, catalog reads and household
   calculations to API v2. Always up to date; network latency. Never call the Public API
   (api.policyengine.org) from the page. See policyengine-api-access for the operations,
