@@ -1013,6 +1013,7 @@ def test_tools_skill_says_requests_run_on_api_v1s_py_version() -> None:
     patterns = single_spaced(section_text(TOOLS_SKILL_FILE, "## Data and backend patterns"))
     assert "whose model release is set separately and may differ" not in patterns
     assert "household calculations and economy comparisons run on API v2, on the .py version API v1 is deployed with" in patterns
+    assert "the `policyengine` package release API v1 pins" in patterns
     assert "`result.version`" in patterns
 
 
@@ -1030,6 +1031,7 @@ INSTRUCTIONS_FOR_DASHBOARDS = (
     CREATE_DASHBOARD_FILE,
     BACKEND_BUILDER_FILE,
     PLANNER_FILE,
+    NEW_TOOL_FILE,
 )
 DELETED_REQUEST_PATTERNS = (
     r"/api/policies",
@@ -1073,7 +1075,12 @@ def test_skill_describes_the_economy_comparison_request() -> None:
     assert "after another 502" not in precompute_script_section()
     polling = single_spaced(skill_text().split("**Polling.**", 1)[1].split("\n\n", 1)[0])
     assert "HTTP 200 with `status: \"error\"`" in polling
-    assert "thrown at once" in polling
+    assert "is thrown at once as a `PolicyEngineApiError` with `status` 200" in polling
+    # compareEconomy takes the reform from 0.3.0 on; 0.1 and 0.2 take policy IDs.
+    assert "`@policyengine/api-client` 0.3.0" in text
+    # A reform from /analyze-policy may hold API v1's ".inf".
+    command = single_spaced(CREATE_DASHBOARD_FILE.read_text())
+    assert 'as the text "Infinity" or "-Infinity"' in command
     assert "502 with" not in polling
     # The 502 row of a failed comparison goes: the new route never answers that way.
     rows = [table_row for table_row in skill_text().splitlines() if table_row.startswith("| 502 |")]
@@ -1125,6 +1132,26 @@ def test_errors_table_says_api_v2_refusals_are_passed_on() -> None:
     rows = [table_row for table_row in skill_text().splitlines() if "| API v2, passed on |" in table_row]
     assert len(rows) == 1, rows
     assert "a `run` that isn't the `report`'s" in rows[0] and "`Retry-After`" in rows[0], rows[0]
+    # A passed-on 429 needs a wait, not a corrected request.
+    assert "A 429: wait for `Retry-After`" in rows[0], rows[0]
+
+
+def test_skill_says_what_each_catalog_function_resolves_with() -> None:
+    # getVariables, getParameters and getDynamicParameters resolve with an
+    # object whose list is one of its fields, and take no type argument.
+    text = skill_text()
+    assert "const { variables } = await policyengine.getVariables(" in text
+    assert "const variables = await" not in text
+    for function_name, result_type in (
+        ("getVariables", "CatalogVariables"),
+        ("getParameterChildren", "CatalogParameterChild"),
+        ("getParameters", "CatalogParameters"),
+        ("getDynamicParameters", "CatalogDynamicParameters"),
+        ("getParameterSearchFile", "ParameterSearchFile"),
+    ):
+        rows = [table_row for table_row in text.splitlines() if table_row.startswith("| `") and f"`{function_name}(" in table_row]
+        assert len(rows) == 1 and f"`{result_type}`" in rows[0], (function_name, rows)
+    assert "the five catalog functions have types of their own" in single_spaced(text)
 
 
 def test_no_skill_describes_the_retired_v2_alpha() -> None:
