@@ -15,6 +15,11 @@ cannot drift from them unnoticed.
 ``templates/public_api_token.py`` is the token cache servers copy. Its tests
 use a fake opener and a dict as the shared store, so they never call Auth0 or
 the Public API.
+
+The economy comparison's start (``POST /api/economy/compare``), its read by
+report and run, and ``@policyengine/api-client`` 0.3.0 are the exception: they
+follow task E8 · 8 of the API v2 migration, read from its design and its branch
+before it merged.
 """
 
 from __future__ import annotations
@@ -788,6 +793,8 @@ def test_504_row_gives_the_household_calculation_its_10_minute_wait() -> None:
     row = error_table_row(skill_text(), "504", "Dashboard API")
     assert "10 minutes for a household calculation on API v2" in row
     assert "40 s for each request a comparison start or read sends to API v2" in row
+    # E8 · 8: all of one start's or read's requests share 100 s.
+    assert "100 s for all of them together" in row
     assert "60 s for metadata" in row
     assert "40 s for a policy" not in row
     assert "100 s" not in skill_text()
@@ -870,6 +877,7 @@ def test_create_dashboard_precomputes_comparisons_through_the_dashboard_api() ->
     command = single_spaced(CREATE_DASHBOARD_FILE.read_text())
     assert "`POST /us/policy`" not in command
     assert "/api/policies" not in command
+    assert "`policy`, `baseline`" not in command
     assert "`POST https://www.policyengine.org/api/economy/compare`" in command
     assert "`GET https://www.policyengine.org/api/economy/compare?country=&report=&run=`" in command
 
@@ -1078,6 +1086,10 @@ def test_skill_describes_the_economy_comparison_request() -> None:
     assert "is thrown at once as a `PolicyEngineApiError` with `status` 200" in polling
     # compareEconomy takes the reform from 0.3.0 on; 0.1 and 0.2 take policy IDs.
     assert "`@policyengine/api-client` 0.3.0" in text
+    # E8 · 8 refuses a comparison of more than 500 parameters.
+    assert "at most 500 parameters" in text
+    # A start can take about 110 s, so a script's request waits longer.
+    assert "about 110 seconds" in precompute_script_section()
     # A reform from /analyze-policy may hold API v1's ".inf".
     command = single_spaced(CREATE_DASHBOARD_FILE.read_text())
     assert 'as the text "Infinity" or "-Infinity"' in command
@@ -1111,6 +1123,11 @@ def test_dashboard_agents_compare_a_reform_without_storing_it() -> None:
     assert "from the country's metadata" not in builder
     assert "the catalog reads of variables and parameters" in builder
     assert "outside the dashboard API's operations" in builder
+    # A variable's entity is the singular key; the household uses the plural.
+    assert "names the group it belongs to in the singular" in builder
+    # One list names one result: the comparison now runs on API v2.
+    for path in (BACKEND_BUILDER_FILE, PLANNER_FILE, TOOLS_SKILL_FILE):
+        assert "the Public API's economy result" not in path.read_text(), path.name
     planner = single_spaced(PLANNER_FILE.read_text())
     assert "the country's variables, parameters and parameter values" in planner
     tools = single_spaced(TOOLS_SKILL_FILE.read_text())
@@ -1132,8 +1149,10 @@ def test_errors_table_says_api_v2_refusals_are_passed_on() -> None:
     rows = [table_row for table_row in skill_text().splitlines() if "| API v2, passed on |" in table_row]
     assert len(rows) == 1, rows
     assert "a `run` that isn't the `report`'s" in rows[0] and "`Retry-After`" in rows[0], rows[0]
-    # A passed-on 429 needs a wait, not a corrected request.
+    # A passed-on 429 needs a wait, not a corrected request; a passed-on 401 or
+    # 403 is the website's own credential, which a page can't correct.
     assert "A 429: wait for `Retry-After`" in rows[0], rows[0]
+    assert "A 401 or 403:" in rows[0], rows[0]
 
 
 def test_skill_says_what_each_catalog_function_resolves_with() -> None:
