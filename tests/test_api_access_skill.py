@@ -56,8 +56,10 @@ DASHBOARD_API_OPERATIONS = (
     "GET /api/metadata/{country}",
     "GET /api/metadata/v2/{path}",
 )
-# What @policyengine/api-client 0.3.0 exports (E8 · 8 removed createPolicy and
-# getEconomyComparison; E8 · 3 added the five catalog reads in 0.2.0).
+# The client exports the skill names. Each must be in @policyengine/api-client
+# 0.3.0, which E8 · 8 publishes without createPolicy and getEconomyComparison;
+# E8 · 3 added the five catalog reads in 0.2.0. These tests read the skill, not
+# the package.
 API_CLIENT_METHODS = (
     "createPolicyEngineApiClient",
     "calculateHousehold",
@@ -757,7 +759,7 @@ def test_team_vercel_hosts_work_before_the_rewrite() -> None:
     assert "`/deploy-dashboard`" in text
 
 
-def test_pages_take_metadata_names_at_build_time() -> None:
+def test_pages_load_only_the_parameters_they_show() -> None:
     # A page reads the parameters it shows through the catalog reads, one
     # folder at a time, not the whole metadata.
     text = single_spaced(skill_text())
@@ -1067,6 +1069,8 @@ def test_skill_describes_the_economy_comparison_request() -> None:
     assert "Query `country`, `report`, `run`" in text
     assert "an infinite value is sent as the text \"Infinity\" or \"-Infinity\"" in text
     assert "policy IDs" not in text
+    # The failed-comparison 502 is gone, so no other 502 is "another".
+    assert "after another 502" not in precompute_script_section()
     polling = single_spaced(skill_text().split("**Polling.**", 1)[1].split("\n\n", 1)[0])
     assert "HTTP 200 with `status: \"error\"`" in polling
     assert "thrown at once" in polling
@@ -1094,11 +1098,33 @@ def test_dashboard_agents_compare_a_reform_without_storing_it() -> None:
     builder = single_spaced(BACKEND_BUILDER_FILE.read_text())
     assert "sends economy comparisons, catalog reads and household calculations to API v2" in builder
     assert "pass the reform to `compareEconomy` as `reform`" in builder
+    # After E8 · 11 the metadata request gives only the versions; the variables
+    # and parameters come from the catalog reads.
+    assert "reads country metadata" not in builder
+    assert "from the country's metadata" not in builder
+    assert "the catalog reads of variables and parameters" in builder
+    assert "outside the dashboard API's operations" in builder
     planner = single_spaced(PLANNER_FILE.read_text())
     assert "the country's variables, parameters and parameter values" in planner
     tools = single_spaced(TOOLS_SKILL_FILE.read_text())
     assert "plus comparing a reform" in tools
     assert "sends economy comparisons, catalog reads and household calculations to API v2" in tools
+    assert "the catalog reads of variables and parameters" in tools
+
+
+def test_new_tool_names_no_policy_operation() -> None:
+    # E8 · 11 deletes POST /api/policies; the access skill no longer has it.
+    command = single_spaced(NEW_TOOL_FILE.read_text())
+    assert "(policies," not in command
+    assert "The policyengine-api-access skill has the other operations (economy comparisons with polling" in command
+
+
+def test_errors_table_says_api_v2_refusals_are_passed_on() -> None:
+    # The comparison and catalog routes pass API v2's refusals on unchanged,
+    # such as 404 for a run that isn't the report's.
+    rows = [table_row for table_row in skill_text().splitlines() if "| API v2, passed on |" in table_row]
+    assert len(rows) == 1, rows
+    assert "a `run` that isn't the `report`'s" in rows[0] and "`Retry-After`" in rows[0], rows[0]
 
 
 def test_no_skill_describes_the_retired_v2_alpha() -> None:
