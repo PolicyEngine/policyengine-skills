@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T16:11:21.814030Z",
+  "generated_at": "2026-12-23T16:26:38.276236Z",
   "counts": {
     "skill": 26,
     "agent": 36,
@@ -375,7 +375,7 @@
       "use_instead": [],
       "registry_notes": "Recommended for the listed scope.",
       "references": {},
-      "body_length": 33381
+      "body_length": 33762
     },
     {
       "id": "policyengine-app",
@@ -1123,7 +1123,7 @@
       "use_instead": [],
       "registry_notes": "Recommended for the listed scope.",
       "references": {},
-      "body_length": 20209
+      "body_length": 20212
     },
     {
       "id": "policyengine-uk",
@@ -2230,7 +2230,7 @@
           "deploy-dashboard"
         ]
       },
-      "body_length": 26084
+      "body_length": 26234
     },
     {
       "id": "dashboard-architecture-validator",
@@ -2491,7 +2491,7 @@
           "analyze-policy"
         ]
       },
-      "body_length": 27644
+      "body_length": 27647
     },
     {
       "id": "dashboard-scaffold",
@@ -8250,11 +8250,11 @@
         "kind": "agent",
         "id": "backend-builder"
       },
-      "score": 0.3414,
+      "score": 0.332,
       "shared_terms": [
         "api",
-        "public",
         "dashboard",
+        "public",
         "client",
         "economy",
         "simulation",
@@ -8460,13 +8460,13 @@
         "kind": "agent",
         "id": "backend-builder"
       },
-      "score": 0.5093,
+      "score": 0.5015,
       "shared_terms": [
         "api",
         "dashboard",
         "backend",
-        "public",
         "client",
+        "public",
         "modal",
         "pattern",
         "access"
@@ -9027,7 +9027,7 @@
         "kind": "agent",
         "id": "backend-builder"
       },
-      "score": 0.2008,
+      "score": 0.202,
       "shared_terms": [
         "modal",
         "backend",
@@ -10014,14 +10014,14 @@
         "kind": "agent",
         "id": "backend-builder"
       },
-      "score": 0.1779,
+      "score": 0.1773,
       "shared_terms": [
         "modal",
         "backend",
         "api",
         "dashboard",
-        "public",
         "custom",
+        "public",
         "pattern",
         "required"
       ]
@@ -12261,7 +12261,7 @@
         "kind": "agent",
         "id": "dashboard-architecture-validator"
       },
-      "score": 0.2087,
+      "score": 0.2101,
       "shared_terms": [
         "modal",
         "backend",
@@ -12282,7 +12282,7 @@
         "kind": "agent",
         "id": "dashboard-integrator"
       },
-      "score": 0.4072,
+      "score": 0.4026,
       "shared_terms": [
         "api",
         "backend",
@@ -12303,7 +12303,7 @@
         "kind": "agent",
         "id": "dashboard-plan-validator"
       },
-      "score": 0.199,
+      "score": 0.2,
       "shared_terms": [
         "plan",
         "api",
@@ -12324,7 +12324,7 @@
         "kind": "agent",
         "id": "dashboard-planner"
       },
-      "score": 0.3573,
+      "score": 0.362,
       "shared_terms": [
         "dashboard",
         "api",
@@ -12345,7 +12345,7 @@
         "kind": "agent",
         "id": "dashboard-scaffold"
       },
-      "score": 0.5161,
+      "score": 0.5204,
       "shared_terms": [
         "dashboard",
         "api",
@@ -12366,7 +12366,7 @@
         "kind": "agent",
         "id": "microsim-runner"
       },
-      "score": 0.1841,
+      "score": 0.1813,
       "shared_terms": [
         "api",
         "data",
@@ -12387,7 +12387,7 @@
         "kind": "command",
         "id": "create-dashboard"
       },
-      "score": 0.2113,
+      "score": 0.2214,
       "shared_terms": [
         "dashboard",
         "plan",
@@ -12408,7 +12408,7 @@
         "kind": "command",
         "id": "deploy-dashboard"
       },
-      "score": 0.3961,
+      "score": 0.4013,
       "shared_terms": [
         "modal",
         "dashboard",
@@ -12429,7 +12429,7 @@
         "kind": "command",
         "id": "new-tool"
       },
-      "score": 0.2237,
+      "score": 0.2231,
       "shared_terms": [
         "api",
         "dashboard",

@@ -131,8 +131,9 @@ const { version } = await policyengine.getMetadata<{ version: string }>("uk");
   parameter. JSON has no infinite number and JavaScript writes `Infinity` as `null`, so an
   infinite value is sent as the text "Infinity" or "-Infinity". A parameter API v2 doesn't
   have, or a dynamic parameter (one that `getDynamicParameters` lists), is refused with 400
-  naming it. `year` is four digits; `region` is `us`, `uk` or one of API v2's sub-national
-  region codes, such as `state/mo`, at most 200 characters.
+  naming it. A comparison names at most 500 parameters, in `reform` and `baseline` together.
+  `year` is four digits; `region` is `us`, `uk` or one of API v2's sub-national region codes,
+  such as `state/mo`, at most 200 characters.
 - `household` keys each value by its year (`age: { 2026: 40 }`), by months of that year
   (`"2026-01"`), or by the eternity period (`ETERNITY`), as in the example above; read
   variable and parameter names with `getVariables` and `getParameterChildren`. A household
@@ -277,7 +278,8 @@ def calculate_household(country: str, household: dict, policy: dict | None = Non
 
 Fixed comparisons of a reform with current law work the same way. Send
 `POST https://www.policyengine.org/api/economy/compare` with JSON
-`{country, region, year, reform}` (the rules under the table above), then read
+`{country, region, year, reform}` (the rules under the table above), giving its request a time
+limit longer than the start can take, about 110 seconds, then read
 `GET https://www.policyengine.org/api/economy/compare?country=&report=&run=` with the `report`
 and `run` its answer gives. After a 429 to the start, wait 60 seconds and send it again. Poll
 the way `compareEconomy` does for pages: read every 5 seconds until `status` is `ok`, and give
@@ -429,7 +431,7 @@ could be read), `message`, `body` and `retryAfterSeconds`. The dashboard API's o
 | Status | From | Meaning | What to do |
 |---|---|---|---|
 | 400 | Dashboard API | A missing or unknown field, a malformed value, or a reform naming a parameter API v2 doesn't have | Fix the request; `message` names the field or the parameters |
-| 400–599 | API v2, passed on | An economy comparison or catalog read that API v2 refused or failed. The dashboard API passes on API v2's status, JSON body and `Retry-After` unchanged: for example 404 for a `run` that isn't the `report`'s, or 422 for a query value API v2 can't read | A 429: wait for `Retry-After`, or 60 seconds when there is none, before sending again. Another status below 500: fix the request from the error's `body`. 500 or more: retry later with back-off, after `Retry-After` when there is one |
+| 400–599 | API v2, passed on | A request the dashboard API sent on to API v2, such as an economy comparison or a catalog read, that API v2 refused or failed. The dashboard API passes on API v2's status, JSON body and `Retry-After` unchanged: for example 404 for a `run` that isn't the `report`'s, or 422 for a query value API v2 can't read | A 429: wait for `Retry-After`, or 60 seconds when there is none, before sending again. A 401 or 403: API v2 refused the website's own credential, as in the Public API's 401 row; show an error and don't retry. Another status below 500: fix the request from the error's `body`. 500 or more: retry later with back-off, after `Retry-After` when there is one |
 | 401 | Public API | `{"status":"error","message":"Authentication is required"}` with `WWW-Authenticate: Bearer`. Usually the server's own token: an invalid or expired token, a client whose grant lacks `internal_api:access`, a token issued before its client's grant held `internal_api:access`, a client token from another tenant, two `Authorization` headers, or no server credential. A user route answers the same when the server forwards no user credential | Server: do not request another token, which would be refused too while the grant is unchanged and counts against the tenant's monthly allowance. On a user route, check first that the request forwarded the user's credential; otherwise check that the client's grant for that environment's audience holds `internal_api:access` and that the token's tenant and audience are that environment's. If the grant was corrected after the server's token was issued, drop that token ("Getting a client", step 5); otherwise report it. Page: the website's own credential failed; show an error, do not retry in a loop |
 | 401 | Public API user routes | `WWW-Authenticate: Bearer error="invalid_token"` and "The bearer access token is invalid": the forwarded `PolicyEngine-User-Authorization` token is invalid or expired | Keep the server token; the user signs in again |
 | 403 | Dashboard API | "Pages on this origin may not call the dashboard API." The page's origin is not allowed | Serve the page through its rewrite in `appZoneRoutes.ts`, or add its exact host to the allow list in `cors.ts`. A cross-origin page cannot read this answer: the browser reports a CORS error and the client throws with `status` `null` |
@@ -442,7 +444,7 @@ could be read), `message`, `body` and `retryAfterSeconds`. The dashboard API's o
 | 502 | Dashboard API | The website could not get its credential, the back end could not be reached, answered with a redirect, gave a success answer that couldn't be read, or refused to read a household calculation it had accepted | Retry later with back-off |
 | 503 | Public API | `{"status":"error","message":"Authentication is unavailable"}`: it could not check the token (Auth0's signing keys unreachable, or its own settings) | Keep the token; retry with back-off. It is not a refusal of the client |
 | 503 | Dashboard API | Its own settings are missing or incomplete, for example on a website preview | Not retryable; report it to the website's maintainers |
-| 504 | Dashboard API | The back end did not finish in time (10 minutes for a household calculation on API v2, 40 s for each request a comparison start or read sends to API v2, 60 s for metadata) | Retry later with back-off. A household calculation has already waited 10 minutes, so a page shows the failure instead of retrying it |
+| 504 | Dashboard API | The back end did not finish in time (10 minutes for a household calculation on API v2, 40 s for each request a comparison start or read sends to API v2, and 100 s for all of them together, 60 s for metadata) | Retry later with back-off. A household calculation has already waited 10 minutes, so a page shows the failure instead of retrying it |
 
 ## Related skills
 

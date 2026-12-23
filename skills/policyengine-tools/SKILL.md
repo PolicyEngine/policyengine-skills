@@ -152,7 +152,7 @@ so precomputed presets next to a free-input household calculator make it B.
    accepts and uses its answer as it comes back, with nothing computed on top. Precompute
    until it ships.
 4. **C, the dashboard's own backend (`custom-modal`)**, for what is left: outputs specific to
-   this dashboard that the Public API's economy result doesn't include and precomputing can't
+   this dashboard that the dashboard API's economy result doesn't include and precomputing can't
    cover, such as custom income brackets for a reform the user designs, or a dataset the
    Public API doesn't serve. It runs `policyengine` in its own process and doesn't call the
    Public API, so it needs no Auth0 client.
