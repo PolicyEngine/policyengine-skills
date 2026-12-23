@@ -75,7 +75,9 @@ microsimulations in headless mode. For `precomputed` data patterns, fetch
 impacts from www.policyengine.org's dashboard API instead, which needs no
 credential: start each comparison with
 `POST https://www.policyengine.org/api/economy/compare` and JSON
-`{country, region, year, reform}`, then read
+`{country, region, year, reform}`, each infinite value in `reform` sent
+as the text "Infinity" or "-Infinity" (a reform from `/analyze-policy` may
+hold API v1's `.inf`), then read
 `GET https://www.policyengine.org/api/economy/compare?country=&report=&run=`
 with the `report` and `run` its answer gives, by the polling rules in
 policyengine-api-access, "From a dashboard's precompute script": every 5

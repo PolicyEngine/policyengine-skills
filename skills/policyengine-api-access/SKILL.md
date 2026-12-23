@@ -68,6 +68,11 @@ catalog reads keep API v2's own paths, after `/api/metadata/v2/`.
 npm install @policyengine/api-client
 ```
 
+`compareEconomy` takes the reform itself from `@policyengine/api-client` 0.3.0 on; versions 0.1
+and 0.2 take the IDs of stored policies instead. npm's `^` range below 1.0 never moves to a newer
+minor version, so a dashboard on `^0.1` or `^0.2` changes its range to `^0.3.0` before it calls
+`compareEconomy` as below.
+
 ```ts
 import {
   createPolicyEngineApiClient,
@@ -96,7 +101,7 @@ const impact = await policyengine.compareEconomy(
   { onProgress: (answer) => console.log(answer.status) },
 );
 
-const variables = await policyengine.getVariables("us");
+const { variables } = await policyengine.getVariables("us");
 const { version } = await policyengine.getMetadata<{ version: string }>("uk");
 ```
 
@@ -110,11 +115,11 @@ const { version } = await policyengine.getMetadata<{ version: string }>("uk");
 
 | Catalog read (`path`) | Other query parameters | Client function | It resolves with |
 |---|---|---|---|
-| `model-catalog/variables` | — | `getVariables(country)` | every variable of the model, with its entity, label and unit |
-| `parameters/children` | `parent_path`, `offset`, `limit` | `getParameterChildren(country, parentPath)` | what is directly in one folder of parameters, such as `gov.irs.credits`: its folders and its parameters, without values; `""` is the top level. It sends as many requests as the folder needs, 500 children each |
-| `model-catalog/parameters` | `name`, 1 to 100 times | `getParameters(country, names)` | the named parameters, with their values under current law |
-| `model-catalog/dynamic-parameters` | — | `getDynamicParameters(country)` | every dynamic parameter, such as a labour supply elasticity, with its values; the other reads leave these out |
-| `parameters/search-file` | — | `getParameterSearchFile(country)` | the name and label of every parameter under `gov`, for a search: about 24 MB for the US, 1 MB compressed |
+| `model-catalog/variables` | — | `getVariables(country)` | a `CatalogVariables`, whose `variables` lists every variable of the model, with its entity, label and unit |
+| `parameters/children` | `parent_path`, `offset`, `limit` | `getParameterChildren(country, parentPath)` | a list of `CatalogParameterChild`: what is directly in one folder of parameters, such as `gov.irs.credits`, its folders and its parameters, without values; `""` is the top level. It sends as many requests as the folder needs, 500 children each |
+| `model-catalog/parameters` | `name`, 1 to 100 times | `getParameters(country, names)` | a `CatalogParameters`, whose `parameters` lists the named parameters with their values under current law, and `missing_names` the names the model has no parameter for |
+| `model-catalog/dynamic-parameters` | — | `getDynamicParameters(country)` | a `CatalogDynamicParameters`, whose `parameters` lists every dynamic parameter, such as a labour supply elasticity, with its values; the other reads leave these out |
+| `parameters/search-file` | — | `getParameterSearchFile(country)` | a `ParameterSearchFile`, the name and label of every parameter under `gov`, for a search: about 24 MB for the US, 1 MB compressed |
 
 - `country` is `us` or `uk`. An unknown body field (household calculation, economy-comparison
   start) or query parameter (economy-comparison read, `/api/metadata/v2/` reads) is refused
@@ -146,8 +151,10 @@ const { version } = await policyengine.getMetadata<{ version: string }>("uk");
   one household with `axes` (`[[{ name: "employment_income", period: "2026", min: 0, max:
   200000, count: 41 }]]`) and its value `null`; each output comes back as a list over the
   points. Never send one calculation per point: the limit is 30 a minute.
-- Each method takes `{ signal }` to cancel. The result type is a type argument
-  (`calculateHousehold<MyHousehold>(…)`), not checked at run time.
+- Each method takes `{ signal }` to cancel. The result type of `calculateHousehold`,
+  `compareEconomy` and `getMetadata` is a type argument (`calculateHousehold<MyHousehold>(…)`),
+  not checked at run time; the five catalog functions have types of their own, which the
+  package exports.
 
 **Polling.** `compareEconomy` sends the start once; a start that isn't answered with 201,
 429 included, is thrown at once, as `calculateHousehold` does. It then reads the comparison
@@ -422,7 +429,7 @@ could be read), `message`, `body` and `retryAfterSeconds`. The dashboard API's o
 | Status | From | Meaning | What to do |
 |---|---|---|---|
 | 400 | Dashboard API | A missing or unknown field, a malformed value, or a reform naming a parameter API v2 doesn't have | Fix the request; `message` names the field or the parameters |
-| 400–599 | API v2, passed on | An economy comparison or catalog read that API v2 refused or failed. The dashboard API passes on API v2's status, JSON body and `Retry-After` unchanged: for example 404 for a `run` that isn't the `report`'s, or 422 for a query value API v2 can't read | Below 500, fix the request from the error's `body`; otherwise retry later with back-off, after `Retry-After` when there is one |
+| 400–599 | API v2, passed on | An economy comparison or catalog read that API v2 refused or failed. The dashboard API passes on API v2's status, JSON body and `Retry-After` unchanged: for example 404 for a `run` that isn't the `report`'s, or 422 for a query value API v2 can't read | A 429: wait for `Retry-After`, or 60 seconds when there is none, before sending again. Another status below 500: fix the request from the error's `body`. 500 or more: retry later with back-off, after `Retry-After` when there is one |
 | 401 | Public API | `{"status":"error","message":"Authentication is required"}` with `WWW-Authenticate: Bearer`. Usually the server's own token: an invalid or expired token, a client whose grant lacks `internal_api:access`, a token issued before its client's grant held `internal_api:access`, a client token from another tenant, two `Authorization` headers, or no server credential. A user route answers the same when the server forwards no user credential | Server: do not request another token, which would be refused too while the grant is unchanged and counts against the tenant's monthly allowance. On a user route, check first that the request forwarded the user's credential; otherwise check that the client's grant for that environment's audience holds `internal_api:access` and that the token's tenant and audience are that environment's. If the grant was corrected after the server's token was issued, drop that token ("Getting a client", step 5); otherwise report it. Page: the website's own credential failed; show an error, do not retry in a loop |
 | 401 | Public API user routes | `WWW-Authenticate: Bearer error="invalid_token"` and "The bearer access token is invalid": the forwarded `PolicyEngine-User-Authorization` token is invalid or expired | Keep the server token; the user signs in again |
 | 403 | Dashboard API | "Pages on this origin may not call the dashboard API." The page's origin is not allowed | Serve the page through its rewrite in `appZoneRoutes.ts`, or add its exact host to the allow list in `cors.ts`. A cross-origin page cannot read this answer: the browser reports a CORS error and the client throws with `status` `null` |

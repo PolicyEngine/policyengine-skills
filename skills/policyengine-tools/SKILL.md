@@ -169,8 +169,8 @@ so precomputed presets next to a free-input household calculator make it B.
 
 **When the Public API's model is older than the release the dashboard needs** (the dashboard
 API's household calculations and economy comparisons run on API v2, on the .py version API v1
-is deployed with, whose country package release `GET /api/metadata/{country}` gives as
-`result.version`), check whether the
+is deployed with: the `policyengine` package release API v1 pins. `GET /api/metadata/{country}`
+gives that release's country package version as `result.version`), check whether the
 `policyengine` package's model bundle is updated weekly yet. The bundle is the
 `policyengine-us` and `policyengine-uk` versions each `policyengine` release pins in its
 `models` extra; the Public API runs the bundle its `policyengine` pin names. List the
