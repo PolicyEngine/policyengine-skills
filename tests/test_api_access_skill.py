@@ -797,7 +797,9 @@ def test_504_row_gives_the_household_calculation_its_10_minute_wait() -> None:
     assert "100 s for all of them together" in row
     assert "60 s for metadata" in row
     assert "40 s for a policy" not in row
-    assert "100 s" not in skill_text()
+    # The household route's older 100 s wait is gone; the only 100 s left is
+    # the comparison's shared limit.
+    assert skill_text().count("100 s") == 1
     assert "750 s" not in skill_text()
     integrator = (REPO_ROOT / "targets/claude/agents/dashboard/dashboard-integrator.md").read_text()
     assert "750 s" not in integrator
