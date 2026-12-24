@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T18:18:14.254547Z",
+  "generated_at": "2026-12-24T18:18:16.564608Z",
   "counts": {
     "skill": 26,
     "agent": 36,
@@ -1310,7 +1310,7 @@
       "use_instead": [],
       "registry_notes": "Recommended for the listed scope.",
       "references": {},
-      "body_length": 42967
+      "body_length": 43138
     },
     {
       "id": "review-program",

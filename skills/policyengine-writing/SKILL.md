@@ -538,9 +538,9 @@ the research and home page cards show only part of it:
 
 Keep the main objects inside the central 48% of the width and the middle 38% of the height,
 and leave only surface, light and shadow outside that zone. The zone fits every box above,
-even when a mouse pointer makes the cards zoom the cover 3% to 5%, so write it into the
-image prompt. Then mark the zone on the exported cover, or crop a temporary copy to it, and
-check that every main object sits inside. If one doesn't, change the composition and
+even when a reader hovers over a card and the site zooms the cover 3% to 5%, so write it
+into the image prompt. Then mark the zone on the exported cover, or crop a temporary copy to
+it, and check that every main object sits inside. If one doesn't, change the composition and
 generate the cover again. Ship the full 1800×840 file, not the preview.
 
 On a 320 px phone, the research card shows 58% of a 1200×630 launch card's width. On
@@ -562,9 +562,10 @@ SPM covers' setting, a light oak table by a window, and spells out the crop zone
 The second shows how far the scene can move. It puts the camera at floor level on a porch
 in low autumn sun, with the objects just right of center and clear of both edges. It asks
 only for open space at the sides, with no zone on either axis. Its cover loses the cap's
-right end on a 375 px phone and the tops of the boots in the small home cards. Add the full
-zone when you adapt it. The prompt comes from a Veterans Day post on state income taxes on
-military retired pay (PolicyEngine/veterans-day-2026, `post/cover_prompt.md`):
+right end in the research card on a 375 px phone and the tops of the boots in the small home
+cards. Add the full zone when you adapt it. The prompt comes from a Veterans Day post on
+state income taxes on military retired pay (PolicyEngine/veterans-day-2026,
+`post/cover_prompt.md`):
 
 > Photorealistic editorial still life, camera low and close to the floor of a pale weathered
 > wooden front porch, late-afternoon November sun low from the right, warm raking light and
@@ -619,9 +620,10 @@ When you grade a registered prediction in a post, or explain why the model misse
   reasons that have nothing to do with the economy. Keep the statistic the question asks
   about, whether a total, a mean or a median. Use figures on common controls, such as the
   publisher's restated earlier year, when they exist. When counts jump with the controls,
-  check a total against the change per recipient, and hold the age mix fixed only when the
-  question holds it fixed. Say when the two years rest on different controls, and treat
-  them as separate cross-sections, not a panel.
+  compare the change in a total with the change per recipient and in the number of
+  recipients, and hold the age mix fixed only when the question holds it fixed. Say when
+  the two years rest on different controls, and treat them as separate cross-sections, not
+  a panel.
 - **Show sampling error before claiming a pattern.** Pick the statistic that matches the
   claim: the gap between the bottom decile and all earners, say, or a slope for a trend.
   Compute it inside each draw, using the survey's replicate weights when it publishes them,
@@ -946,7 +948,8 @@ Before publishing, verify:
 - [ ] Check mechanism claims against the code, test, or primary source
 - [ ] Draw charts as ```` ```chart ```` blocks; no chart PNGs or Plotly JSON in new posts
 - [ ] Use a photographic cover with nothing legible (or a typographic card for a launch), never a chart, and unlike recent covers
-- [ ] Mark the central 48% of the exported cover's width and the middle 38% of its height (for a launch card's words, the central half and the middle third), and check that every main object sits inside
+- [ ] For a photographic cover, mark the central 48% of the exported cover's width and the middle 38% of its height, and check that every main object sits inside
+- [ ] For a launch card, mark the central half of its width and the middle third of its height, and check that every word sits inside
 - [ ] Name the model and its version in the body; put other package versions, script paths, commit hashes and rerun steps in footnotes
 - [ ] For graded forecasts, lead with totals, label order-dependent splits, and give the sampling error of any pattern
 
