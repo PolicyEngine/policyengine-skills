@@ -16,8 +16,9 @@ where it stands as a whole token, and at each position the longest one
 standing there wins. A hyphen extends repo names and slug aliases.
 A dot before a slug extends it, and a dot followed by another hostname label
 extends a hostname alias. Hyphens still delimit word aliases ("SNAP-eligible"
-mentions SNAP). An all-capitals term requires its original case. Other terms
-ignore ASCII case. The whole body counts.
+mentions SNAP). An all-capitals term, or a repo name that is a common word
+("strategy"), requires its original case. Other terms ignore ASCII case. The
+whole body counts.
 """
 
 from __future__ import annotations
@@ -35,6 +36,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from scripts.build_manifest import (
+    COMMON_WORD_REPOS,
     KNOWN_REPOS,
     REPO_ALIASES,
     REPO_MATCHER,
@@ -68,6 +70,13 @@ NOT_A_MENTION = [
     "Compile foo.cpp first.",
     "Filter by tag (`salt`, `ctc`, `eitc`).",
     "Edit crm.py first.",
+    # A repo name that is a common word counts only as written.
+    "## Strategy",
+    "Marriage penalty",
+    "Newsletters",
+    "ATLAS, Pulse and Mortality",
+    # A letter outside ASCII is still a letter, so it makes a longer word.
+    "éSSI",
     # A repo name inside a longer token: a skill name, a file name, another
     # repo's name, a deployment's hostname.
     "Load policyengine-model-development before you edit a variable.",
@@ -110,6 +119,13 @@ MENTIONS = [
     ("Examples: `aca-calc`.", ["ACA-Calc"]),
     ("Clone policyengine/POLICYENGINE-UK.", ["policyengine-uk"]),
     ("policyengine_us/tests/policy/contrib", ["policyengine-us"]),
+    # One-word repo names that aren't common words still count in any case.
+    ("GiveCalc and PolicyBench", ["policybench", "givecalc"]),
+    ("Clone PolicyEngine/strategy.", ["strategy"]),
+    # Folding the text must not move a later mention: str.casefold makes "ß"
+    # two characters, and str.lower makes "İ" two.
+    ("Straße: see policyengine-us.", ["policyengine-us"]),
+    ("İ policyengine-us", ["policyengine-us"]),
     # The longest name standing at a position wins.
     ("See policyengine-us-data.", ["policyengine-us-data"]),
     ("See policyengine-us-data, then policyengine-us.", ["policyengine-us-data", "policyengine-us"]),
@@ -191,6 +207,15 @@ def test_every_known_repo_name_targets_exactly_itself():
     for repo in KNOWN_REPOS:
         assert REPO_MATCHER(repo) == [repo], repo
         assert REPO_MATCHER(repo.replace("-", "_")) == [repo], repo
+
+
+def test_common_word_repos_are_known_and_count_only_as_written():
+    # A name that left the inventory would make its entry dead.
+    assert COMMON_WORD_REPOS <= set(KNOWN_REPOS)
+    for repo in COMMON_WORD_REPOS:
+        assert REPO_MATCHER(repo) == [repo], repo
+        assert REPO_MATCHER(repo.title()) == [], repo
+        assert REPO_MATCHER(repo.upper()) == [], repo
 
 
 def test_every_alias_targets_a_known_repo():
@@ -290,14 +315,15 @@ def test_a_hyphen_joins_a_word_alias_without_hiding_it(term):
 
 @settings(deadline=None)
 @given(TERM, st.sampled_from([str.lower, str.upper, str.swapcase, str.title]))
-def test_only_terms_outside_capitals_ignore_case(term_alias, recase):
+def test_terms_in_capitals_and_common_words_keep_their_case(term_alias, recase):
     # "PIP" in capitals is Personal Independence Payment; "pip" installs
     # Python packages. "universal credit" is still Universal Credit, and
     # "PolicyEngine-US" is still policyengine-us.
     term, alias = term_alias
     variant = recase(term)
     matcher, expected = one_term_matcher(term, alias)
-    counts = variant == term or not term.isupper()
+    exact = term.isupper() or (not alias and term in COMMON_WORD_REPOS)
+    counts = variant == term or not exact
     assert matcher(f"see {variant} here") == (expected if counts else [])
 
 
@@ -378,7 +404,8 @@ def reference_targets(text: str, repos: list[str], aliases: dict[str, list[str]]
             word = alias and "-" not in term and "." not in term
             end = i + len(term)
             after = text[end] if end < len(text) else ""
-            if not term.isupper():
+            exact = term.isupper() or (not alias and term in COMMON_WORD_REPOS)
+            if not exact:
                 same = text[i:end].lower() == term.lower()
             else:
                 same = text[i:end] == term

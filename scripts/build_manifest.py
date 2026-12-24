@@ -389,6 +389,13 @@ REPO_ALIASES: dict[str, list[str]] = {
     "policyengine-api": ["api.policyengine.org", "REST API", "Flask"],
 }
 
+# Repo names that are also common English words. They count only as written, so
+# "## Strategy", "Marriage penalty" and "Newsletters" name no repo. Other
+# one-word names ("givecalc", "policybench") still count in any case.
+COMMON_WORD_REPOS = frozenset(
+    {"atlas", "marriage", "mortality", "newsletters", "pulse", "strategy"}
+)
+
 # Lowercases A-Z and nothing else, so a folded text keeps every index.
 ASCII_LOWER = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
 
@@ -411,9 +418,13 @@ class RepoTerm:
         """Whether this term counts whatever the case of its ASCII letters.
 
         All-capitals terms keep their case to avoid matches such as
-        "uv pip install", "foo.cpp" and "snap-back". Other terms ignore ASCII
-        case, including "aca-calc", "PolicyEngine-US" and "universal credit".
+        "uv pip install", "foo.cpp" and "snap-back". Repo names in
+        COMMON_WORD_REPOS keep theirs to avoid matching a capitalized word in
+        a heading. Other terms ignore ASCII case, including "aca-calc",
+        "PolicyEngine-US" and "universal credit".
         """
+        if not self.alias and self.text in COMMON_WORD_REPOS:
+            return False
         return not self.text.isupper()
 
     @property
