@@ -75,7 +75,7 @@ If the plan uses `custom-modal` without a clear justification, flag this to the 
 
 The repository already exists (created by `/init-dashboard`) and the current working directory is the repo root. Generate files directly here.
 
-#### For API v2 Alpha pattern:
+#### Project structure (every data pattern):
 
 ```
 DASHBOARD_NAME/
@@ -94,7 +94,7 @@ DASHBOARD_NAME/
 │   └── (from plan.yaml components — only custom ones not in ui-kit)
 ├── lib/
 │   ├── api/
-│   │   ├── client.ts              # API v2 alpha stub client
+│   │   ├── client.ts              # Data client for the plan's data pattern
 │   │   ├── types.ts               # Request/response types from plan
 │   │   └── fixtures.ts            # Mock data for stubs
 │   ├── embedding.ts
@@ -333,7 +333,7 @@ Generate `lib/api/types.ts` with TypeScript types matching the plan's endpoint i
 
 Generate `lib/api/fixtures.ts` with mock data from `plan.yaml`'s `stub_fixtures`.
 
-**For `policyengine-api` or API v2 alpha patterns**, generate `lib/api/client.ts` with synchronous fetch stubs that return fixture data. For `policyengine-api`, add `@policyengine/api-client` to the dependencies; the backend-builder replaces the stubs with calls through it (policyengine-api-access skill). Never generate a stub or constant that names api.policyengine.org.
+**For the `policyengine-api` pattern**, generate `lib/api/client.ts` with synchronous fetch stubs that return fixture data. For `policyengine-api`, add `@policyengine/api-client` to the dependencies; the backend-builder replaces the stubs with calls through it (policyengine-api-access skill). Never generate a stub or constant that names api.policyengine.org.
 
 **For `custom-modal` pattern**, generate `lib/api/client.ts` with the gateway polling pattern:
 
@@ -608,7 +608,7 @@ Do NOT use `public/favicon.svg` + `icons: { icon: '/favicon.svg' }` in metadata 
 
 #### Embedding Boilerplate
 
-Generate country detection, hash sync, and share URL helpers in `lib/embedding.ts`:
+Generate country detection, hash sync, and share URL helpers in `lib/embedding.ts`. Hash sync only updates the page's own address: policyengine.org serves each dashboard at its own address, so don't send the hash to a parent page with `postMessage`.
 
 ```typescript
 export function getCountryFromHash(): string {
@@ -624,11 +624,7 @@ export function updateHash(params: Record<string, string>, countryId: string) {
   const p = new URLSearchParams();
   Object.entries(params).forEach(([k, v]) => p.set(k, v));
   if (countryId !== "us" && !isEmbedded()) p.set("country", countryId);
-  const hash = `#${p.toString()}`;
-  window.history.replaceState(null, "", hash);
-  if (isEmbedded()) {
-    window.parent.postMessage({ type: "hashchange", hash }, "*");
-  }
+  window.history.replaceState(null, "", `#${p.toString()}`);
 }
 
 export function getShareUrl(countryId: string, slug: string): string {

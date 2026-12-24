@@ -94,7 +94,7 @@ These get pulled in automatically by their trigger keywords, but useful to know 
 - `policyengine-app` — working on policyengine-app-v2 itself
 
 **API integration**:
-- `policyengine-api` — REST endpoints (v1 production, api-v2 alpha); analysts calling from Python should use the `policyengine` skill instead
+- `policyengine-api` — REST endpoints (API v1, and API v2's household calculations); analysts calling from Python should use the `policyengine` skill instead
 - `policyengine-api-access` — reaching the Public API from a dashboard page (the dashboard API through `@policyengine/api-client`) or from a server (its own Auth0 client); browser code never calls api.policyengine.org
 
 ## Common workflows (recipes)
@@ -182,6 +182,6 @@ Most gaps identified in the initial pass were filled in a follow-up PR. Remainin
 
 - `/household-calc` — single-household calculation entry point
 - `/text-to-reform` — Stage 1+2 of `/analyze-policy` as a standalone
-- `/prior-analysis` — wraps `scripts/analyses_kb.py` search
+- `/prior-analysis` — wraps `scripts/analyses_kb.py search`
 - `/prior-scores` — wraps `prior-scores-finder` agent + scorekeepers registry
 - `/create-dashboard` vs `/new-tool` boundary clarified in each command's description

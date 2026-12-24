@@ -305,3 +305,41 @@ def test_first_401_row_does_not_claim_a_malformed_anonymous_header_gets_the_same
     skill = (REPO_ROOT / "skills/policyengine-api-access/SKILL.md").read_text()
     rows_401 = [row for row in skill.split("## Errors", 1)[1].splitlines() if row.startswith("| 401 ")]
     assert rows_401 and not any("malformed `PolicyEngine-Unauthenticated-User`" in row for row in rows_401)
+
+
+def api_skill_route_rows() -> dict[str, str]:
+    rows = {}
+    for row in API_SKILL.read_text().splitlines():
+        cells = [cell.strip() for cell in row.strip().strip("|").split("|")]
+        if row.startswith("| `/") and len(cells) == 3:
+            rows[f"{cells[1]} {cells[0]}"] = cells[2]
+    return rows
+
+
+def test_api_skill_lists_api_v2_household_calculations() -> None:
+    # API v1's /{country}/calculate and /calculate-full are being removed; a
+    # household is calculated by submitting to API v2 and reading the result.
+    rows = api_skill_route_rows()
+    assert "POST `/v2/household-calculations`" in rows
+    assert "GET `/v2/household-calculations/{calculation_id}`" in rows
+    for removed_route in ("POST `/{country}/calculate`", "POST `/{country}/calculate-full`"):
+        assert "being removed" in rows[removed_route], removed_route
+        assert "`/v2/household-calculations`" in rows[removed_route], removed_route
+
+
+def test_api_skill_describes_api_v2_not_the_retired_monorepo() -> None:
+    # API v2 is policyengine-api's /v2/ routes and the simulation service, not
+    # the policyengine-api-v2 alpha's three services.
+    text = API_SKILL.read_text()
+    for retired in ("api-full", "api-tagger", "make up", "v2 API — alpha", "policyengine-api-v2-alpha PR #77"):
+        assert retired not in text, retired
+    assert "## API v2" in text
+    assert "`missing_parameters`" in text
+
+
+def test_api_skill_example_gives_api_v2_plain_values_for_the_year() -> None:
+    # API v2's inline household holds one plain value per variable for `year`,
+    # not values keyed by period as /calculate's do.
+    text = API_SKILL.read_text()
+    assert '"year": 2026' in text
+    assert '"age": 40' in text

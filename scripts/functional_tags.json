@@ -156,7 +156,7 @@
     {
       "id": "policyengine-api",
       "role": "apps:api",
-      "summary": "Consuming and developing the PolicyEngine APIs: v1 production endpoints, api-v2 alpha.",
+      "summary": "Consuming and developing the PolicyEngine APIs: API v1 endpoints, API v2 household calculations.",
       "scope_repos": [
         "policyengine-api",
         "policyengine-api-v2"
@@ -676,7 +676,7 @@
     {
       "id": "audit-state-tax",
       "role": "workflow:audit-state-tax",
-      "summary": "Audits a state income tax PR's parameter values against an official PDF and posts verification.",
+      "summary": "Audits a state income tax PR, or a state's current parameters, against the official instruction booklet and reports the differences.",
       "scope_repos": [
         "policyengine-us"
       ],
@@ -753,7 +753,7 @@
     {
       "id": "create-pr",
       "role": "workflow:create-pr",
-      "summary": "Creates draft PR, polls CI to completion, marks ready on success or auto-triggers /fix-pr on failure.",
+      "summary": "Creates a draft PR and follows policyengine-standards to watch CI, mark it ready or hand failures to fix-pr.",
       "scope_repos": [
         "all"
       ],
