@@ -15,6 +15,11 @@ cannot drift from them unnoticed.
 ``templates/public_api_token.py`` is the token cache servers copy. Its tests
 use a fake opener and a dict as the shared store, so they never call Auth0 or
 the Public API.
+
+The economy comparison's start (``POST /api/economy/compare``), its read by
+report and run, and ``@policyengine/api-client`` 0.3.0 are the exception: they
+follow task E8 · 8 of the API v2 migration, read from its design and its branch
+before it merged.
 """
 
 from __future__ import annotations
@@ -51,17 +56,25 @@ BUNDLES_WITH_SKILL = (
 
 DASHBOARD_API_OPERATIONS = (
     "POST /api/household/calculate",
-    "POST /api/policies",
+    "POST /api/economy/compare",
     "GET /api/economy/compare",
     "GET /api/metadata/{country}",
+    "GET /api/metadata/v2/{path}",
 )
+# The client exports the skill names. Each must be in @policyengine/api-client
+# 0.3.0, which E8 · 8 publishes without createPolicy and getEconomyComparison;
+# E8 · 3 added the five catalog reads in 0.2.0. These tests read the skill, not
+# the package.
 API_CLIENT_METHODS = (
     "createPolicyEngineApiClient",
     "calculateHousehold",
-    "createPolicy",
-    "getEconomyComparison",
     "compareEconomy",
     "getMetadata",
+    "getVariables",
+    "getParameterChildren",
+    "getParameters",
+    "getDynamicParameters",
+    "getParameterSearchFile",
     "PolicyEngineApiError",
     "EconomyComparisonTimeoutError",
 )
@@ -73,7 +86,7 @@ SERVER_CONTRACT_FACTS = (
     "policyengine-api-staging.uk.auth0.com",
     "https://api.policyengine.org/",
     "https://staging-api.policyengine.org/",
-    "PUBLIC_API_SERVER_CLIENT_IDS",
+    "internal_api:access",
     "POLICYENGINE_API_URL",
     "POLICYENGINE_API_AUTH0_DOMAIN",
     "POLICYENGINE_API_AUTH0_AUDIENCE",
@@ -172,6 +185,18 @@ def test_skill_says_how_to_handle_each_refusal(status_code: str) -> None:
 
 def test_skill_points_servers_at_the_token_template() -> None:
     assert "templates/public_api_token.py" in skill_text()
+
+
+def test_getting_a_client_gives_access_through_the_auth0_grant() -> None:
+    # api.policyengine.org accepts a server whose token holds internal_api:access, and its
+    # team-report routes also need team_reports:write. The step that held back the server's
+    # deployment is gone, and a token issued before the grant changed is dropped or left to
+    # expire.
+    steps = single_spaced(section_text(SKILL_FILE, "### Getting a client"))
+    assert "`internal_api:access`" in steps
+    assert "`team_reports:write`" in steps
+    assert "Only then deploy" not in steps
+    assert "24 hours" in steps
 
 
 # --- templates/public_api_token.py -----------------------------------------
@@ -303,9 +328,10 @@ def test_template_replaces_the_token_five_minutes_before_it_expires() -> None:
 
 
 def test_template_raises_a_refused_request_without_requesting_another_token() -> None:
-    # A 401 means the client is not on the allow list, or its tenant or audience is
-    # wrong; a new token would be refused too, and each one counts against the
-    # tenant's monthly machine-to-machine allowance (app-v2's forwarder never retries).
+    # A 401 means the client's grant lacks internal_api:access, or its tenant or
+    # audience is wrong; a new token carries the same grant and would be refused too,
+    # and each one counts against the tenant's monthly machine-to-machine allowance
+    # (app-v2's forwarder never retries).
     token_module = load_token_module()
     opener = RecordingOpener()
     opener.refuse_next_api_requests = 3
@@ -315,7 +341,7 @@ def test_template_raises_a_refused_request_without_requesting_another_token() ->
     )
     for _ in range(3):
         with pytest.raises(urllib.error.HTTPError) as refusal:
-            token_module.call_public_api(tokens, "POST", "/us/calculate", {"household": {}})
+            token_module.call_public_api(tokens, "POST", "/v2/household-calculations", {"household": {}})
         assert refusal.value.code == 401
     assert len(opener.token_requests) == 1
     assert [header for _, _, header in opener.api_requests] == ["Bearer token-1"] * 3
@@ -485,10 +511,12 @@ def test_template_replaces_a_short_token_halfway_through_its_life() -> None:
 
 
 def test_skill_says_the_calculation_returns_only_the_variables_asked_for() -> None:
-    # The dashboard API's calculation is API v1's /{country}/calculate, which adds no
-    # omitted variables (add_missing=False): outputs are asked for with null.
-    text = skill_text()
-    assert "/{country}/calculate" in text
+    # The dashboard API's calculation is API v2's /v2/household-calculations
+    # (PolicyEngine/policyengine-app-v2#1615), which adds no omitted variables
+    # (add_missing_variables is false): outputs are asked for with null.
+    text = single_spaced(skill_text())
+    assert "`POST /api/household/calculate` calculates on API v2's `/v2/household-calculations`" in text
+    assert "is the Public API's `/{country}/calculate`" not in text
     assert "with `null` for the year" in text
 
 
@@ -534,10 +562,11 @@ DATA_PATTERN_SECTIONS = (
 DATA_PATTERN_SECTION_IDS = ("policyengine-tools", "dashboard-planner", "backend-builder")
 
 # www.policyengine.org's firewall limits per IP address a minute (tracker 2.3 · 6).
+# Since E8 · 7 the comparison rule counts each start with the reads.
 RATE_LIMITS_PER_MINUTE = {
     "household calculations": 30,
-    "economy-comparison reads": 120,
-    "policy creations and metadata reads": 300,
+    "economy-comparison starts and reads": 120,
+    "metadata reads": 300,
 }
 
 
@@ -589,9 +618,12 @@ def test_skill_keeps_pages_at_half_of_each_rate_limit() -> None:
         assert f"{limit} {name}" in text, f"the {name} limit is not stated"
         assert f"{limit // 2} {name}" in text, f"no budget of {limit // 2} {name} a minute"
     # compareEconomy reads every 5 seconds, so each running comparison is
-    # 12 reads a minute; five at once is the 60-read budget.
+    # 12 reads a minute, and its start counts with them: four at once send 52
+    # requests in their first minute, within the 60-request budget; five
+    # would send 65.
     assert "12 reads a minute" in text
-    assert "at most five comparisons at once" in text
+    assert "at most four comparisons at once" in text
+    assert "at most five comparisons at once" not in text
 
 
 def test_new_operation_section_says_when_to_ask_and_suggests_no_client() -> None:
@@ -717,7 +749,7 @@ def test_developers_ask_in_a_new_issue_or_slack() -> None:
 
 
 def test_integrator_retries_only_502_and_503() -> None:
-    # A household calculation's 504 comes after a 750-second wait
+    # A household calculation's 504 comes after a 10-minute wait
     # (app-v2#1560), so retrying it could hold one calculation for 25 minutes.
     integrator = INTEGRATOR_FILE.read_text()
     assert "retry: 1" not in integrator, "a fixed retry repeats a 429 inside the same minute"
@@ -732,10 +764,14 @@ def test_team_vercel_hosts_work_before_the_rewrite() -> None:
     assert "`/deploy-dashboard`" in text
 
 
-def test_pages_take_metadata_names_at_build_time() -> None:
+def test_pages_load_only_the_parameters_they_show() -> None:
+    # A page reads the parameters it shows through the catalog reads, one
+    # folder at a time, not the whole metadata.
     text = single_spaced(skill_text())
     assert "- Read the metadata once per page load." not in skill_text()
-    assert "about 75 MB uncompressed" in text
+    assert "75 MB" not in text
+    assert "one folder of parameters at a time with `getParameterChildren`" in text
+    assert "`getParameters`" in text and "only when a visitor searches" in text
     assert "at build time" in text
 
 
@@ -751,13 +787,23 @@ def test_skill_says_what_a_dashboard_for_another_country_does() -> None:
     assert "`policyengine-canada`" in text
 
 
-def test_504_row_gives_the_household_calculation_its_750_second_wait() -> None:
-    # PolicyEngine/policyengine-app-v2#1560: HOUSEHOLD_CALCULATION_WAIT_MILLISECONDS
-    # is 750_000, the calculator route's wait; the other routes keep theirs.
+def test_504_row_gives_the_household_calculation_its_10_minute_wait() -> None:
+    # PolicyEngine/policyengine-app-v2#1615: the household route reads API v2's
+    # calculation for up to 10 minutes; the other routes keep their waits.
     row = error_table_row(skill_text(), "504", "Dashboard API")
-    assert "750 s for a household calculation" in row
-    assert "40 s for a policy or a comparison read" in row and "60 s for metadata" in row
-    assert "100 s" not in skill_text()
+    assert "10 minutes for a household calculation on API v2" in row
+    assert "40 s for each request a comparison start or read sends to API v2" in row
+    # E8 · 8: all of one start's or read's requests share 100 s.
+    assert "100 s for all of them together" in row
+    assert "60 s for metadata" in row
+    assert "40 s for a policy" not in row
+    # The household route's older 100 s wait is gone; the only 100 s left is
+    # the comparison's shared limit.
+    assert skill_text().count("100 s") == 1
+    assert "750 s" not in skill_text()
+    integrator = (REPO_ROOT / "targets/claude/agents/dashboard/dashboard-integrator.md").read_text()
+    assert "750 s" not in integrator
+    assert "has already waited 10 minutes" in integrator
 
 
 # Changes from the dashboard-builder review's second round (2026-11-12).
@@ -809,7 +855,7 @@ def test_precomputed_dashboard_may_run_the_pinned_package_when_the_check_fails()
 
 
 def test_precompute_example_waits_longer_than_the_route() -> None:
-    # The household route waits up to 750 s and may run for 800 s (app-v2#1560).
+    # The household route waits up to 10 minutes and may run for 800 s (app-v2#1615).
     timeouts = re.findall(r"timeout=(\d+)", precompute_script_section())
     assert timeouts and all(int(seconds) > 800 for seconds in timeouts), timeouts
 
@@ -829,10 +875,13 @@ def test_integrator_keeps_the_last_answer_and_explains_a_429() -> None:
 
 
 def test_create_dashboard_precomputes_comparisons_through_the_dashboard_api() -> None:
+    # E8 · 8: one start, then reads of the report and run it names.
     command = single_spaced(CREATE_DASHBOARD_FILE.read_text())
     assert "`POST /us/policy`" not in command
-    assert "https://www.policyengine.org/api/policies" in command
-    assert "/api/economy/compare" in command
+    assert "/api/policies" not in command
+    assert "`policy`, `baseline`" not in command
+    assert "`POST https://www.policyengine.org/api/economy/compare`" in command
+    assert "`GET https://www.policyengine.org/api/economy/compare?country=&report=&run=`" in command
 
 
 def test_new_tool_menu_and_hosts_match_the_skill() -> None:
@@ -919,3 +968,269 @@ def test_planner_custom_modal_example_gives_a_reason_step_4_allows() -> None:
     assert len(reasons) == 1, reasons
     assert "parameter" not in reasons[0], reasons[0]
     assert "model-version check" in reasons[0], reasons[0]
+
+
+# D3 · 8 of the API v2 migration: household calculations move from API v1's
+# /{country}/calculate to API v2's /v2/household-calculations.
+
+
+def test_template_example_submits_and_polls_api_v2_household_calculations() -> None:
+    # API v1's /{country}/calculate is being removed; servers submit an inline
+    # household to API v2 and read the calculation until it finishes.
+    template = TOKEN_TEMPLATE.read_text()
+    assert '"/us/calculate"' not in template
+    assert '"POST", "/v2/household-calculations"' in template
+    assert '"GET", f"/v2/household-calculations/{' in template
+    assert '"country_id": "us"' in template and '"year":' in template
+    assert 'calculation["status"] == "succeeded"' in template
+    assert 'calculation["status"] == "failed"' in template
+
+
+def test_skill_says_which_households_the_dashboard_api_refuses() -> None:
+    # PolicyEngine/policyengine-app-v2#1615: API v2 calculates one year, so the
+    # route refuses a household whose values name several years or another period.
+    text = single_spaced(skill_text())
+    assert "values name several years" in text
+    assert "calculated for the current calendar year" in text
+
+
+# Review round 1 of D3 · 8.
+
+
+def test_skill_documents_the_dashboard_household_shape_itself() -> None:
+    # The policyengine-api skill now shows API v2's plain values; the dashboard
+    # API takes values keyed by period, and a household naming no year is
+    # calculated for the current calendar year, so the shape is given here.
+    text = single_spaced(skill_text())
+    assert "nest values by year; read variable and parameter names from the metadata). See the policyengine-api skill." not in text
+    assert "keys each value by its year" in text
+    tools = single_spaced(TOOLS_SKILL_FILE.read_text())
+    assert "policyengine-api for the household shapes" not in tools
+
+
+def test_skill_lists_the_periods_the_dashboard_household_calculation_refuses() -> None:
+    # PolicyEngine/policyengine-app-v2#1613's helper takes a year, months of it
+    # or the eternity period, and years 1900 to 2200 only.
+    text = single_spaced(skill_text())
+    assert "the eternity period" in text
+    assert "a year outside 1900 to 2200" in text
+
+
+def test_tools_skill_says_requests_run_on_api_v1s_py_version() -> None:
+    # Since PolicyEngine/policyengine-api#4455, API v1 names its installed .py
+    # version on every request to API v2, so household calculations and
+    # economy comparisons both run on the release the metadata reports.
+    patterns = single_spaced(section_text(TOOLS_SKILL_FILE, "## Data and backend patterns"))
+    assert "whose model release is set separately and may differ" not in patterns
+    assert "household calculations and economy comparisons run on API v2, on the .py version API v1 is deployed with" in patterns
+    assert "the `policyengine` package release API v1 pins" in patterns
+    assert "`result.version`" in patterns
+
+
+def test_backend_builder_says_household_calculations_go_to_api_v2() -> None:
+    builder = (REPO_ROOT / "targets/claude/agents/dashboard/backend-builder.md").read_text()
+    assert "forwards each operation to the Public API" not in builder
+    assert "household calculations to API v2" in builder
+
+
+# E8 · 10 of the API v2 migration: economy comparisons move to API v2, and E8 · 11
+# deletes the website's older policy and comparison requests.
+INSTRUCTIONS_FOR_DASHBOARDS = (
+    SKILL_FILE,
+    TOOLS_SKILL_FILE,
+    CREATE_DASHBOARD_FILE,
+    BACKEND_BUILDER_FILE,
+    PLANNER_FILE,
+    NEW_TOOL_FILE,
+)
+DELETED_REQUEST_PATTERNS = (
+    r"/api/policies",
+    r"\bcreatePolicy\b",
+    r"getEconomyComparison",
+    r"current_law_id",
+    r"retry_after_seconds",
+    r"four (dashboard )?operations",
+    r"those four",
+    r"the four can",
+    r"storing a reform",
+    r"stored parameter reform",
+    r"stores a parameter reform",
+)
+
+
+def instruction_file_id(path: Path) -> str:
+    """A skill by its folder's name, any other file by its own."""
+    return path.parent.name if path.name == "SKILL.md" else path.name
+
+
+@pytest.mark.parametrize("path", INSTRUCTIONS_FOR_DASHBOARDS, ids=instruction_file_id)
+def test_instructions_name_no_request_the_website_deletes(path: Path) -> None:
+    matches = [
+        f"{line_number}: {line}"
+        for line_number, line in enumerate(path.read_text().splitlines(), start=1)
+        for pattern in DELETED_REQUEST_PATTERNS
+        if re.search(pattern, line)
+    ]
+    assert matches == [], matches
+
+
+def test_skill_describes_the_economy_comparison_request() -> None:
+    text = single_spaced(skill_text())
+    assert "`{country, region, year, reform, baseline?}`" in text
+    assert "201 `{report, run}`" in text
+    assert "Query `country`, `report`, `run`" in text
+    assert "an infinite value is sent as the text \"Infinity\" or \"-Infinity\"" in text
+    assert "policy IDs" not in text
+    # The failed-comparison 502 is gone, so no other 502 is "another".
+    assert "after another 502" not in precompute_script_section()
+    polling = single_spaced(skill_text().split("**Polling.**", 1)[1].split("\n\n", 1)[0])
+    assert "HTTP 200 with `status: \"error\"`" in polling
+    assert "is thrown at once as a `PolicyEngineApiError` with `status` 200" in polling
+    # compareEconomy takes the reform from 0.3.0 on; 0.1 and 0.2 take policy IDs.
+    assert "`@policyengine/api-client` 0.3.0" in text
+    # E8 · 8 refuses a comparison of more than 500 parameters.
+    assert "at most 500 parameters" in text
+    # A start can take about 110 s, so a script's request waits longer.
+    assert "about 110 seconds" in precompute_script_section()
+    # A reform from /analyze-policy may hold API v1's ".inf".
+    command = single_spaced(CREATE_DASHBOARD_FILE.read_text())
+    assert 'as the text "Infinity" or "-Infinity"' in command
+    assert "502 with" not in polling
+    # The 502 row of a failed comparison goes: the new route never answers that way.
+    rows = [table_row for table_row in skill_text().splitlines() if table_row.startswith("| 502 |")]
+    assert len(rows) == 1 and "refused to read a household calculation it had accepted" in rows[0], rows
+
+
+def test_skill_lists_the_five_catalog_reads() -> None:
+    text = skill_text()
+    for catalog_path in (
+        "model-catalog/variables",
+        "parameters/children",
+        "model-catalog/parameters",
+        "model-catalog/dynamic-parameters",
+        "parameters/search-file",
+    ):
+        assert f"`{catalog_path}`" in text, catalog_path
+    row = error_table_row(text, "404", "Dashboard API")
+    assert "/api/metadata/v2/" in row
+
+
+def test_dashboard_agents_compare_a_reform_without_storing_it() -> None:
+    builder = single_spaced(BACKEND_BUILDER_FILE.read_text())
+    assert "sends economy comparisons, catalog reads and household calculations to API v2" in builder
+    assert "pass the reform to `compareEconomy` as `reform`" in builder
+    # After E8 · 11 the metadata request gives only the versions; the variables
+    # and parameters come from the catalog reads.
+    assert "reads country metadata" not in builder
+    assert "from the country's metadata" not in builder
+    assert "the catalog reads of variables and parameters" in builder
+    assert "outside the dashboard API's operations" in builder
+    # A variable's entity is the singular key; the household uses the plural.
+    assert "names the group it belongs to in the singular" in builder
+    # One list names one result: the comparison now runs on API v2.
+    for path in (BACKEND_BUILDER_FILE, PLANNER_FILE, TOOLS_SKILL_FILE):
+        assert "the Public API's economy result" not in path.read_text(), path.name
+    planner = single_spaced(PLANNER_FILE.read_text())
+    assert "the country's variables, parameters and parameter values" in planner
+    tools = single_spaced(TOOLS_SKILL_FILE.read_text())
+    assert "plus comparing a reform" in tools
+    assert "sends economy comparisons, catalog reads and household calculations to API v2" in tools
+    assert "the catalog reads of variables and parameters" in tools
+
+
+def test_new_tool_names_no_policy_operation() -> None:
+    # E8 · 11 deletes POST /api/policies; the access skill no longer has it.
+    command = single_spaced(NEW_TOOL_FILE.read_text())
+    assert "(policies," not in command
+    assert "The policyengine-api-access skill has the other operations (economy comparisons with polling" in command
+
+
+def test_errors_table_says_api_v2_refusals_are_passed_on() -> None:
+    # The comparison and catalog routes pass API v2's refusals on unchanged,
+    # such as 404 for a run that isn't the report's.
+    rows = [table_row for table_row in skill_text().splitlines() if "| API v2, passed on |" in table_row]
+    assert len(rows) == 1, rows
+    assert "a `run` that isn't the `report`'s" in rows[0] and "`Retry-After`" in rows[0], rows[0]
+    # A passed-on 429 needs a wait, not a corrected request; a passed-on 401 or
+    # 403 is the website's own credential, which a page can't correct.
+    assert "A 429: wait for `Retry-After`" in rows[0], rows[0]
+    assert "A 401 or 403:" in rows[0], rows[0]
+
+
+def test_skill_says_what_each_catalog_function_resolves_with() -> None:
+    # getVariables, getParameters and getDynamicParameters resolve with an
+    # object whose list is one of its fields, and take no type argument.
+    text = skill_text()
+    assert "const { variables } = await policyengine.getVariables(" in text
+    assert "const variables = await" not in text
+    for function_name, result_type in (
+        ("getVariables", "CatalogVariables"),
+        ("getParameterChildren", "CatalogParameterChild"),
+        ("getParameters", "CatalogParameters"),
+        ("getDynamicParameters", "CatalogDynamicParameters"),
+        ("getParameterSearchFile", "ParameterSearchFile"),
+    ):
+        rows = [table_row for table_row in text.splitlines() if table_row.startswith("| `") and f"`{function_name}(" in table_row]
+        assert len(rows) == 1 and f"`{result_type}`" in rows[0], (function_name, rows)
+    assert "the five catalog functions have types of their own" in single_spaced(text)
+
+
+def test_no_skill_describes_the_retired_v2_alpha() -> None:
+    for relative in (
+        "skills/policyengine-api-access/SKILL.md",
+        "skills/policyengine-api/SKILL.md",
+        "skills/policyengine-app/SKILL.md",
+        "skills/README.md",
+        "docs/when-to-use.md",
+        "targets/claude/agents/dashboard/dashboard-planner.md",
+        "targets/codex/agents/policyengine-app-v2/AGENTS.md",
+        "targets/codex/agents/policyengine-api-v2/AGENTS.md",
+        "targets/claude/agents/dashboard/dashboard-scaffold.md",
+        "scripts/functional_tags.json",
+    ):
+        text = (REPO_ROOT / relative).read_text().lower()
+        for retired in ("v2 alpha", "api-v2 alpha", "v2 adapter", "remain on v1", "v2 service architecture"):
+            assert retired not in text, (relative, retired)
+
+
+def test_template_example_stops_polling_after_a_deadline() -> None:
+    template = TOKEN_TEMPLATE.read_text()
+    assert "time.monotonic()" in template
+    assert "raise TimeoutError" in template
+
+
+# Review round 2 of D3 · 8.
+
+
+def test_template_example_gives_modal_a_timeout_past_its_deadline() -> None:
+    # Modal stops a function after 300 s by default, before a 600 s deadline.
+    template = TOKEN_TEMPLATE.read_text()
+    assert "timeout=900" in template
+
+
+def test_app_skill_names_the_api_v2_clients_in_app_src_api() -> None:
+    app_skill = (REPO_ROOT / "skills/policyengine-app/SKILL.md").read_text()
+    assert "v2UserClient.ts" in app_skill
+    assert "| `app/src/api/` | API v1 fetchers |" not in app_skill
+
+
+def test_skill_says_a_plain_null_comes_back_uncalculated() -> None:
+    # PolicyEngine/policyengine-app-v2#1613 gives back a plain value as sent.
+    text = single_spaced(skill_text())
+    assert "a plain `null` comes back uncalculated" in text
+    assert "an empty period object" in text and "an axis `period` that isn't a year" in text
+
+
+# Review round 3 of D3 · 8.
+
+
+def test_app_skill_names_every_kind_of_api_v2_client() -> None:
+    app_skill = (REPO_ROOT / "skills/policyengine-app/SKILL.md").read_text()
+    for client_files in ("`v2*.ts`", "`flagship*Store.ts`", "`reformStore.ts`"):
+        assert app_skill.count(client_files) == 2, client_files
+
+
+def test_scaffold_structure_applies_to_every_data_pattern() -> None:
+    scaffold = (REPO_ROOT / "targets/claude/agents/dashboard/dashboard-scaffold.md").read_text()
+    assert "#### For patterns with an API client" not in scaffold
+    assert "# API stub client" not in scaffold

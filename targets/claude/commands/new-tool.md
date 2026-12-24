@@ -115,11 +115,7 @@ export default function Home() {
     const p = new URLSearchParams();
     // Add your params here, e.g.: p.set("income", params.income);
     if (countryId !== "us" && !isEmbedded) p.set("country", countryId);
-    const hash = `#${p.toString()}`;
-    window.history.replaceState(null, "", hash);
-    if (isEmbedded) {
-      window.parent.postMessage({ type: "hashchange", hash }, "*");
-    }
+    window.history.replaceState(null, "", `#${p.toString()}`);
   }
 
   function getShareUrl() {
@@ -179,13 +175,13 @@ export function calculate(countryId, household, signal) {
 }
 ```
 
-The dashboard API answers pages on the tool's www.policyengine.org path, on `localhost`, on the team's Vercel previews and on the tool's own `*.vercel.app` host once its rewrite is in `appZoneRoutes.ts`. The tool's `<project>-policy-engine.vercel.app` host is one of the team's Vercel hosts, so it is allowed from the first deploy, before the rewrite exists. A tool served from any other host, such as a Modal URL or a custom domain, needs an exact entry for that host in the allow list in `website/src/lib/dashboardApi/cors.ts` (PolicyEngine/policyengine-app-v2), deployed before its pages call the dashboard API; until then they get 403, which the browser shows as a CORS error. The policyengine-api-access skill has the other operations (policies, economy comparisons with polling, metadata) and the errors.
+The dashboard API answers pages on the tool's www.policyengine.org path, on `localhost`, on the team's Vercel previews and on the tool's own `*.vercel.app` host once its rewrite is in `appZoneRoutes.ts`. The tool's `<project>-policy-engine.vercel.app` host is one of the team's Vercel hosts, so it is allowed from the first deploy, before the rewrite exists. A tool served from any other host, such as a Modal URL or a custom domain, needs an exact entry for that host in the allow list in `website/src/lib/dashboardApi/cors.ts` (PolicyEngine/policyengine-app-v2), deployed before its pages call the dashboard API; until then they get 403, which the browser shows as a CORS error. The policyengine-api-access skill has the other operations (economy comparisons with polling, and the country's variables, parameters and parameter values) and the errors.
 
 **For Pattern C (Custom Modal API — gateway + polling):**
 
 Pattern C uses a **three-file backend structure** mirroring policyengine-api-v2's simulation service: a standalone image setup, a worker app, and pure simulation logic. A lightweight gateway manages job submission/polling. This avoids Modal's ~150s gateway timeout and a common crash-loop where module-level imports fail.
 
-First, look up the latest version of the top-level `policyengine` package from PyPI (must be `>=5.0.1`). Do NOT guess or use a version from memory:
+First, look up the latest version of the top-level `policyengine` package from PyPI (must be `>=6.0.0`). Do NOT guess or use a version from memory:
 
 ```bash
 pip index versions policyengine 2>/dev/null | head -1
@@ -222,7 +218,7 @@ def run_compute(params: dict) -> dict:
 
 If the tool needs **population-scale** results (statewide/national impacts), compute them
 through policyengine.py's managed path — `import policyengine as pe;
-sim = pe.us.managed_microsimulation(reform=...)` (policyengine>=5.0.1) — never a
+sim = pe.us.managed_microsimulation(reform=...)` (policyengine>=6.0.0) — never a
 directly-imported country-package `Microsimulation`, whose default dataset can lag the
 certified bundle. The managed constructor returns the same MicroSeries `.calc()` surface and
 records provenance on `sim.policyengine_bundle`; see the `policyengine` skill.
