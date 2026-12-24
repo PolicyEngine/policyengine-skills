@@ -261,3 +261,79 @@ def test_run_cases_records_each_failure_and_continues(failures):
         elif failure == "calculate":
             assert "RuntimeError: calculation failed" in record["error"]
     assert records[-1]["outputs"] == {"result": {"period": "2026", "value": [2026]}}
+
+
+class RecordingSimulation:
+    """Record constructor arguments; an SPM output needs a national selection."""
+
+    default_tax_benefit_system_instance = tax_benefit_system()
+    calls: list[dict] = []
+
+    def __init__(self, **kwargs):
+        self.calls.append(kwargs)
+        self.spm = kwargs.get("spm") or {}
+
+    def calculate(self, name, period):
+        if name == "spm_threshold" and self.spm.get("geography_kind") != "national":
+            raise ValueError("County selection has no county FIPS input")
+        return SimpleNamespace(tolist=lambda: [int(period)])
+
+
+def run_spm_case(tmp_path, *, output="result", controls=None, **settings):
+    """Run one case with no county; return its record and the Simulation arguments."""
+    snapshot = tmp_path / "snapshot"
+    snapshot.mkdir()
+    simulation = type("Simulation", (RecordingSimulation,), {"calls": []})
+    model = SimpleNamespace(__file__=snapshot / "model.py", Simulation=simulation)
+    situation = {"people": {"p": {}}, "households": {"h": {"members": ["p"]}}}
+    case = {
+        "name": "case",
+        "period": "2026",
+        "situation": situation,
+        "outputs": {output: "2026"},
+        **settings,
+    }
+    path = tmp_path / "output.json"
+    result = diagnostics.run_cases(
+        model, [case], snapshot=snapshot, output=path, controls=controls
+    )
+    assert json.loads(path.read_text()) == result
+    [record] = result["cases"]
+    [arguments] = simulation.calls
+    assert arguments.pop("situation") == situation
+    return record, arguments
+
+
+def test_spm_setting_reaches_the_simulation_and_the_record(tmp_path):
+    spm = {"geography_kind": "national"}
+    record, arguments = run_spm_case(tmp_path, spm=spm)
+    assert arguments == {"spm": spm}
+    assert record["spm"] == spm
+
+
+def test_case_without_an_spm_setting_passes_none(tmp_path):
+    record, arguments = run_spm_case(tmp_path)
+    assert arguments == {}
+    assert "spm" not in record
+
+
+def test_control_and_spm_setting_are_both_passed(tmp_path):
+    reform = object()
+    spm = {"geography_kind": "national"}
+    record, arguments = run_spm_case(
+        tmp_path, controls={"prior_limit": reform}, control="prior_limit", spm=spm
+    )
+    assert arguments == {"reform": reform, "spm": spm}
+    assert record["control"] == "prior_limit"
+    assert record["spm"] == spm
+
+
+@pytest.mark.parametrize(
+    ("settings", "status"),
+    [({}, "ERROR"), ({"spm": {"geography_kind": "national"}}, "CALCULATED")],
+)
+def test_spm_output_without_a_county_needs_national_geography(
+    tmp_path, settings, status
+):
+    record, _ = run_spm_case(tmp_path, output="spm_threshold", **settings)
+    assert record["status"] == status
