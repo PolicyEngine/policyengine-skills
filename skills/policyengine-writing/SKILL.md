@@ -509,11 +509,14 @@ gets its own scene. Before you commit the cover, put it on a contact sheet with 
 of the 20 newest cards in each country feed the post joins. A `global` post joins them all.
 The website builds each feed from the `posts.json` entries and the `apps.json` entries with
 `displayWithResearch`, both under policyengine-app-v2's `app/src/data/`, and keeps the ones
-tagged with that country or `global`. A relative `image` path points under
-`app/public/assets/posts/`, and a full URL loads as written. If the new cover repeats a
-recent cover's setting (a desk by a window, say) or composition (the same camera angle and
-arrangement), change the scene and generate it again. The research page loads eight cards
-at a time and the home page shows five, so readers see neighbors side by side.
+tagged with that country or `global`. The research page also lists published reports. It
+reads those from API v2, so they appear in neither file: look for them on the live research
+page, and add their pictures to the contact sheet. The home page doesn't list them. In the
+two files, a relative `image` path points under `app/public/assets/posts/`, and a full URL
+loads as written. If the new cover repeats a recent cover's setting (a desk by a window,
+say) or composition (the same camera angle and arrangement), change the scene and generate
+it again. The research page loads eight cards at a time and the home page shows five, so
+readers see neighbors side by side.
 
 **Crops.** The website fills fixed boxes with the cover (`object-fit: cover`, centered), so
 the research and home page cards show only part of it:
@@ -581,10 +584,10 @@ state income taxes on military retired pay (PolicyEngine/veterans-day-2026,
 > legible text, numbers, logos, brand marks, flags, stars, insignia, charts, people or faces
 > anywhere. Wide 2.14:1 landscape (1800x840); use the widest landscape format you can.
 
-**Replication detail.** Name the model and its version in the body, as in the
-methodological transparency example below. Put other package versions, script paths, commit
-hashes and rerun steps in footnotes. Readers then get what the numbers show in the body and
-the steps to reproduce them in the footnotes.
+**Replication detail.** Name the model, its version and its data in the body. The
+methodological transparency example below shows how to give the model and version. Put other
+package versions, script paths, commit hashes and rerun steps in footnotes. Readers then get
+what the numbers show in the body and the steps to reproduce them in the footnotes.
 
 **Post dates.** In `posts.json`, write a date as a bare day (`"2026-09-29"`) or as a day and
 a time after one space (`"2026-09-29 08:00:00"`). The site shows either as that calendar day
@@ -950,7 +953,7 @@ Before publishing, verify:
 - [ ] Use a photographic cover with nothing legible (or a typographic card for a launch), never a chart, and unlike recent covers
 - [ ] For a photographic cover, mark the central 48% of the exported cover's width and the middle 38% of its height, and check that every main object sits inside
 - [ ] For a launch card, mark the central half of its width and the middle third of its height, and check that every word sits inside
-- [ ] Name the model and its version in the body; put other package versions, script paths, commit hashes and rerun steps in footnotes
+- [ ] Name the model, its version and its data in the body; put other package versions, script paths, commit hashes and rerun steps in footnotes
 - [ ] For graded forecasts, lead with totals, label order-dependent splits, and give the sampling error of any pattern
 
 ## Resources
