@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T18:16:38.753970Z",
+  "generated_at": "2026-12-24T18:50:12.318200Z",
   "counts": {
     "skill": 26,
     "agent": 36,
@@ -693,7 +693,7 @@
       ],
       "registry_notes": "A newer artifact explicitly supersedes this one. Prefer the replacement.",
       "references": {},
-      "body_length": 9289
+      "body_length": 9731
     },
     {
       "id": "policyengine-github-agent",
@@ -1303,7 +1303,7 @@
       "use_instead": [],
       "registry_notes": "Recommended for the listed scope.",
       "references": {},
-      "body_length": 30354
+      "body_length": 43437
     },
     {
       "id": "review-program",
