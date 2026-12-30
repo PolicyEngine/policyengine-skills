@@ -361,14 +361,16 @@ Then use ui-kit layout components for the page body:
 ```tsx
 'use client'
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DashboardShell, SidebarLayout, InputPanel, ResultsPanel } from '@policyengine/ui-kit';
 import { getCountryFromHash } from '@/lib/embedding';
 import { HouseholdInputs } from '@/components/HouseholdInputs';
 import { useHouseholdSimulation } from '@/lib/hooks/useCalculation';
 
 export default function DashboardPage() {
-  const [countryId] = useState(getCountryFromHash());
+  // The page is built as a file, where there is no address yet: read it once the page is open
+  const [countryId, setCountryId] = useState('us');
+  useEffect(() => { setCountryId(getCountryFromHash()); }, []);
   const simulation = useHouseholdSimulation();
 
   return (
@@ -432,7 +434,7 @@ describe('HouseholdInputs', () => {
 
 ### Step 8: Promote Custom Components to ui-kit
 
-After all custom components are built and tested, check if any would be useful additions to `@policyengine/ui-kit`. Use `AskUserQuestion` to ask:
+Skip this step in headless mode. After all custom components are built and tested, check if any would be useful additions to `@policyengine/ui-kit`. Use `AskUserQuestion` to ask:
 
 > "The following custom components were built for this dashboard: [list]. Would you like to open a PR to `@policyengine/ui-kit` to add any of these to the shared library?"
 

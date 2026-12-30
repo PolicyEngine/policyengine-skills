@@ -6,6 +6,8 @@ description: Multi-agent workflow that plans, scaffolds, and validates a multi-p
 
 Coordinate a multi-agent workflow to plan, scaffold, implement, validate, and commit a production-ready PolicyEngine dashboard application.
 
+**Where it goes:** a new dashboard is a folder, `apps/NAME`, in the shared repository [PolicyEngine/dashboards](https://github.com/PolicyEngine/dashboards), and arrives there as a pull request. That repository has one lockfile, a template for new dashboards and a check that opens every page. Don't create a repository for a dashboard. Older dashboards that still have their own repository keep it: change one with `--repo`.
+
 ## When to use vs `/new-tool`
 
 - **`/create-dashboard`** — multi-page policy analysis apps with plan/scaffold/implement/validate phases. Think "child poverty rates by state under different CTC reform scenarios" — multiple views, filters, embedded charts, backend calls.
@@ -14,14 +16,14 @@ Coordinate a multi-agent workflow to plan, scaffold, implement, validate, and co
 ## Arguments
 
 `$ARGUMENTS` should contain:
-- **Dashboard description** (required) — a natural-language description of the desired dashboard
+- **Dashboard description** (required) — a natural-language description of the dashboard, or of the change to an existing one
 - **Options**:
-  - `--repo NAME_OR_PATH` — use an existing repo (searches sibling of cwd, `~/Documents/PolicyEngine/`, `~/PolicyEngine/`, `~/`)
-  - `--skip-init` — use current working directory as the repo (no repo creation or cloning)
-  - `--skip-validate` — skip the Phase 5 validation loop
+  - `--repo NAME_OR_PATH` — an existing dashboard to change: its folder's name in the shared repository, its own repository's name, or a path to either. A path starts with `/`, `./`, `../` or `~/`; everything else is a name. A NAME that exists nowhere becomes the new dashboard's name
+  - `--skip-init` — work in the current working directory, on its current branch (no cloning)
+  - `--skip-validate` — skip the Phase 5 validation loop. The final checks in Phase 6 still run
   - `--auto-confirm` — headless mode: no AskUserQuestion gates (see "Headless mode" below)
   - `--reform-json PATH` — path to a validated reform_dict JSON file; the planner must treat it as the canonical reform definition (typically produced by a prior /analyze-policy run)
-  - `--dry-run` — with `--auto-confirm`: run Phase 0 argument parsing + Phase 1 planning only; no repo creation, no build, no push
+  - `--dry-run` — with `--auto-confirm`: Phase 0 and Phase 1 only; no build, no push, no pull request
   - `--horizon {1|10}` — impact time horizon (default `1`). `10` adds 10-year series via the API's budget-window compute (~15-25 min extra) — opt in only when the dashboard needs it
   - `--no-household` — omit the household example page (included by default)
 
@@ -53,20 +55,18 @@ dashboard-planner.md "Standard chrome" and frontend-builder.md Step 5).
 ## Headless mode (`--auto-confirm`)
 
 Used by CI (`.github/workflows/create-dashboard.yml`, dispatched from the CRM
-publication router). Every human gate gets a deterministic resolution:
+publication router). Ask nobody anything. Every human gate gets a deterministic resolution:
 
-- **Phase 0 (repo name / clone path):** `--repo NAME` is REQUIRED with
-  `--auto-confirm` — it names the desired repo. If not found locally and
-  `gh repo view PolicyEngine/{NAME}` 404s, create `PolicyEngine/{NAME}` and
-  clone to the sibling of cwd. No questions.
+- **Phase 0:** `--repo NAME` is REQUIRED — it names the dashboard. The checkout
+  goes beside the current working directory.
 - **Phase 1 (plan approval):** auto-approve the planner's plan.yaml.
 - **Phase 5 (validation loop):** if validators still fail after max fix
-  cycles, CONTINUE with warnings (record them in the result file) rather
-  than stopping.
-- **Phase 6 (commit gate):** auto commit + push.
-- Any error that would otherwise AskUserQuestion (auth failure, repo
-  collision with `--skip-init` ambiguity, etc.): STOP and write the result
-  file with `"status": "failed"` and the reason.
+  cycles, CONTINUE and record it in the result file's `"warnings"`.
+- **Phase 6:** commit, push and open the pull request. Never do so if the
+  final checks fail.
+- Anything else that would need a person (sign-in failure, a name that is
+  taken, a failed build): STOP and write the result file with
+  `"status": "failed"` and the reason.
 
 **CI compute constraint (CRITICAL in headless mode):** hosted runners have
 16GB RAM — a `policyengine-us` national microsimulation OOM-kills the runner
@@ -97,27 +97,42 @@ the omission in the result file's `"warnings"` rather than computing locally.
 // /tmp/create-dashboard-result.json
 {
   "status": "pushed",            // pushed | dry-run | failed
-  "repo_url": "https://github.com/PolicyEngine/ctc-restoration-dashboard",
+  "repo_url": "https://github.com/PolicyEngine/dashboards/tree/add-ctc-restoration-dashboard/apps/ctc-restoration-dashboard",
+  "pr_url": "https://github.com/PolicyEngine/dashboards/pull/12",
   "dashboard_name": "ctc-restoration-dashboard",
   "warnings": [],
   "error": null
 }
 ```
 
-With `--dry-run`, stop after Phase 1: no repo creation, no build, no push;
-write the result file with `"status": "dry-run"` and the plan summary path in
-`"warnings"`. Deployment (`/deploy-dashboard`) stays a separate, human-run
-step in both modes.
+- Write `"pushed"` only after the pull request exists **and its checks have
+  passed**. `repo_url` links to the dashboard's files on its branch, or to its
+  own repository.
+- If the checks fail and can't be repaired, write `"failed"` with both
+  addresses and what failed in `"error"`, so that a person can go on from there.
+- With `--dry-run`, both addresses are `null` and `"warnings"` holds the path
+  of the plan summary.
+
+Deployment (`/deploy-dashboard`) stays a separate, human-run step in both modes.
 
 ---
 
-## Constants
+## Variables
+
+Phase 0 sets all of these before anything else runs. Put paths in double quotes in every command: they may contain spaces.
 
 ```
-DASHBOARD_NAME = derived from description or user input
-REPO_PATH      = absolute path to the dashboard repository
-PREFIX         = /tmp/dashboard-{DASHBOARD_NAME}
-PLUGIN_ROOT    = ${CLAUDE_PLUGIN_ROOT} (plugin root dir Claude Code injects for this plugin)
+NAME         the dashboard's name: small letters, digits and single hyphens
+MODE         new            a new folder in the shared repository
+             change-shared  an existing folder in the shared repository
+             change-own     an older dashboard with its own repository
+CHECKOUT     absolute path of the git checkout (its root folder)
+REPO_PATH    absolute path of the dashboard's web project:
+             {CHECKOUT}/apps/{NAME} in the shared repository; in an own repository
+             the folder with the web project's package.json (see Step 0C)
+BRANCH       the branch of this work. Never main
+PREFIX       a new folder for this run's notes (Step 0C)
+PLUGIN_ROOT  ${CLAUDE_PLUGIN_ROOT} (Claude Code sets it for this plugin)
 ```
 
 ---
@@ -126,159 +141,191 @@ PLUGIN_ROOT    = ${CLAUDE_PLUGIN_ROOT} (plugin root dir Claude Code injects for 
 
 **CRITICAL — Context Window Protection:**
 - You are an orchestrator. You do NOT write code, build components, or implement features.
-- ALL implementation work is delegated to agents via the Task tool.
-- You only read files marked "Short" in the handoff table (max 20 lines each).
+- ALL implementation work is delegated to agents via the Task tool (`subagent_type: "general-purpose"`).
+- You only read SHORT files (max 20 lines each).
 - When spawning agents, point them to files on disk — do NOT paste file contents into prompts.
 
 **You DO:**
-- Parse arguments
-- Create repos and clone (Phase 0)
-- Spawn agents (in parallel where possible)
-- Run quality gates via Bash (build, test)
-- Read SHORT summary files (≤20 lines)
-- Present checkpoints to user via AskUserQuestion
-- Commit and push (Phase 6)
+- Parse arguments, find or make the folder and write the rules file (Phase 0)
+- Spawn agents, in parallel where possible
+- Run the build, tests and checks via Bash
+- Ask the user at the gates
+- Commit, push and open the pull request (Phase 6). **You alone do this**: no agent uses Git to write
 
 **You MUST NOT:**
-- Write any code yourself
+- Write any code yourself, or fix any issue manually — delegate to agents
 - Read full implementation files (plan.yaml, component files, etc.)
-- Fix any issues manually — delegate to agents
-
----
-
-## Context Window Protection
-
-### Disk File Handoff Table
+- Skip a human gate
 
 | File | Writer | Reader | Size |
 |------|--------|--------|------|
-| `{REPO_PATH}/plan.yaml` | planner agent | All subsequent agents | Full |
-| `{PREFIX}-plan-summary.md` | planner agent | Orchestrator | Short ≤20 |
-| `{PREFIX}-design-report.md` | design-validator | Orchestrator | Short ≤15 |
-| `{PREFIX}-arch-report.md` | arch-validator | Orchestrator | Short ≤15 |
-| `{PREFIX}-plan-report.md` | plan-validator | Orchestrator | Short ≤15 |
+| `{PREFIX}/rules.md` | Orchestrator | Every agent, first | Short |
+| `{REPO_PATH}/plan.yaml` | planner | All later agents | Full |
+| `{PREFIX}/plan-summary.md` | planner | Orchestrator | Short ≤20 |
+| `{PREFIX}/design-report.md`, `-arch-report.md`, `-plan-report.md` | validators | Orchestrator | Short ≤15 |
+| `{PREFIX}/pr.md` | integrator | Orchestrator | Short ≤20 |
 
 ---
 
-## Phase 0: Parse Arguments & Initialize Repository
+## Phase 0: Find or Make the Folder
 
-### Step 0A: Parse Arguments & Clean Up
+### Step 0A: Parse arguments
 
-```
-Parse $ARGUMENTS:
-- DESCRIPTION: the natural-language dashboard description
-- OPTIONS: --repo, --skip-init, --skip-validate
-```
+Read DESCRIPTION and every option. In headless mode, first remove an old result: `rm -f /tmp/create-dashboard-result.json`.
 
-Clean up leftover files from previous runs:
+Check the sign-in with `gh api user --jq .login`. If it fails, tell the user to run `gh auth login` and STOP.
+
+### Step 0B: Decide NAME, MODE and CHECKOUT
+
+This tells "exists" from "doesn't exist" and from any other error. On `error`, STOP and report it; never treat it as "doesn't exist":
+
 ```bash
-rm -f /tmp/dashboard-*-plan-summary.md /tmp/dashboard-*-build-report.md /tmp/dashboard-*-design-report.md /tmp/dashboard-*-arch-report.md /tmp/dashboard-*-plan-report.md
+exists() {
+  if out=$(gh api "$1" --silent 2>&1); then echo yes
+  elif printf '%s' "$out" | grep -q 'HTTP 404'; then echo no
+  else printf '%s\n' "$out" >&2; echo error; fi
+}
+exists "repos/PolicyEngine/dashboards/contents/apps/{NAME}/package.json"   # a folder in the shared repository?
+exists "repos/PolicyEngine/{NAME}"                                         # a repository of its own?
 ```
 
-Resolve `PLUGIN_ROOT` from the environment variable Claude Code injects for the running plugin:
-```bash
-PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT}"
-```
+**`--skip-init`, or `--repo` with a path** (it starts with `/`, `./`, `../` or `~/`): work with what is there. Never take a bare name for a path, even if a folder of that name is beside you.
+1. `CHECKOUT` is `git -C PATH rev-parse --show-toplevel`. If that fails, STOP.
+2. It is the shared repository if `git -C "{CHECKOUT}" remote get-url origin` ends in `PolicyEngine/dashboards` or `PolicyEngine/dashboards.git`.
+3. In the shared repository, PATH must be `{CHECKOUT}/apps/{NAME}` or a folder below it. Otherwise ask which dashboard is meant (headless: STOP). `MODE` is `change-shared` if that folder has a `package.json`, else `new`. But first ask the newest `main`, because this checkout may be older, whether the folder is only a copy of a page that another repository publishes:
+   ```bash
+   cd "{CHECKOUT}" && git fetch -q origin +refs/heads/main:refs/remotes/origin/main && { git show "origin/main:apps/{NAME}/views.json" 2>/dev/null || echo '{}'; } | jq -r '.publishedFrom // "here"'
+   ```
+   If the fetch fails, STOP. If it prints anything but `here`, say so and STOP. That repository is the one to change: `--repo {NAME}` finds it.
+4. In any other repository, `MODE` is `change-own` and `NAME` is the repository's name.
 
-### Step 0B: Determine Repository Path
+**`--repo NAME`**:
+1. If the folder exists in the shared repository, read who publishes the page:
+   ```bash
+   gh api "repos/PolicyEngine/dashboards/contents/apps/{NAME}/views.json" -H "Accept: application/vnd.github.raw+json" | jq -r '.publishedFrom // "here"'
+   ```
+   `here` means `MODE` is `change-shared`. Anything else, such as `PolicyEngine/bus-fare-cap`, means that the folder is only a copy: `MODE` is `change-own` and `REPOSITORY` is that full name.
+2. Else, if the repository exists, `MODE` is `change-own` and `REPOSITORY` is `PolicyEngine/{NAME}`.
+3. Else `MODE` is `new`.
 
-**If `--skip-init`**: Set `REPO_PATH` to the current working directory. Skip to Phase 1.
-
-**If `--repo NAME_OR_PATH`**: Search for the repo:
-1. If it's an absolute path → use directly
-2. If it contains slashes → resolve relative to cwd
-3. Otherwise search: sibling of cwd → `~/Documents/PolicyEngine/{NAME}` → `~/PolicyEngine/{NAME}` → `~/{NAME}`
-4. Set `REPO_PATH` to the found path. Skip to Phase 1.
-
-**Otherwise**: Create a new repository:
-
-**If `--auto-confirm`**: a bare description with no `--repo` is an error — STOP and write the result file with `"status": "failed"` (headless runs must name the repo). With `--repo NAME` that wasn't found locally: if `gh repo view PolicyEngine/{NAME}` 404s, run steps 2-3 below with `DASHBOARD_NAME = NAME`, clone to the sibling of cwd, and skip both AskUserQuestion gates.
-
-1. Derive a dashboard name from the description (kebab-case, 2-4 words), then ask user:
+**A description only**: `MODE` is `new`. Derive a name (kebab-case, 2-4 words) and ask:
 
 ```
 AskUserQuestion:
-  Question: "What should the GitHub repository be named?"
+  Question: "What should the dashboard be named? The name is its folder and its Vercel project."
   Options:
     - "{auto-derived-name}" (Recommended)
     - "Let me type a name"
 ```
 
-Set `DASHBOARD_NAME` from the answer.
+Headless without `--repo` is an error: STOP.
 
-2. Check GitHub auth and org membership:
+**For `new`**, the name must match `^[a-z0-9]+(-[a-z0-9]+)*$`, and both `exists` lines must print `no`. If one prints `yes`, ask for another name (headless: STOP).
+
+### Step 0C: Check out and make the branch
+
+Skip the clone if Step 0B found a local path. For `change-own`, use a local clone if there is one beside the current working directory, in `~/Documents/PolicyEngine/` or in `~/PolicyEngine/`, but only if its `origin` is `REPOSITORY` and `git status --porcelain` prints nothing there; otherwise clone anew.
+
+**Every checkout must be clean at the start.** If `git status --porcelain` prints anything in a folder that the user named, or with `--skip-init`, STOP and show it: that work isn't part of this one.
+
+For a new clone, `CHECKOUT` is a folder that doesn't exist yet, beside the current working directory: `dashboards-{NAME}` for the shared repository, `{NAME}` for an own one. Tell the user where it is.
+
 ```bash
-gh api user --jq '.login'
+gh repo clone PolicyEngine/dashboards "{CHECKOUT}"          # new, change-shared
+gh repo clone "{REPOSITORY}" "{CHECKOUT}"                   # change-own
 ```
-If this fails, tell the user to run `gh auth login` and STOP.
+
+Make the branch from the current main: `add-{NAME}` for `new`, `change-{NAME}` otherwise. If that branch exists on GitHub already, add a short word that says what this change does.
 
 ```bash
-gh api orgs/PolicyEngine/memberships/{username} --jq '.role'
+cd "{CHECKOUT}" && git fetch -q origin && git switch -c "{BRANCH}" --no-track origin/main
 ```
-If not admin or member, report and STOP.
 
-3. Create the repo:
+With `--skip-init`, keep the current branch instead, but STOP if it is `main` or if `git symbolic-ref -q HEAD` fails: ask the user to make a branch first.
+
+Set `REPO_PATH`:
+- Shared repository: `{CHECKOUT}/apps/{NAME}`. For `new`, `mkdir -p` it.
+- Own repository: the folder whose `package.json` has the web project. Look in the root, then `dashboard/`, `frontend/`, `app/` and `web/`. If there is none or more than one, ask (headless: STOP). Use the package manager of the lockfile that is there.
+
+Make the notes folder and set `PREFIX` to what this prints: `mktemp -d "/tmp/dashboard-{NAME}.XXXXXX"`.
+
+For `change-shared` and `change-own`, install the libraries now, exactly as the lockfile has them: `cd "{CHECKOUT}" && bun install --frozen-lockfile` in the shared repository; in an own one, in `{REPO_PATH}`, with its own package manager. For `new`, Step 2A does it.
+
+### Step 0D: Write the rules file
+
+Every agent reads this file first, on the first try and on every retry. Write it with the values filled in, and leave out the lines that don't fit the `MODE`:
+
 ```bash
-gh repo create PolicyEngine/{DASHBOARD_NAME} --public --description "PolicyEngine {DASHBOARD_NAME} dashboard"
+cat > "{PREFIX}/rules.md" <<'RULES'
+# Rules for this dashboard. They override every other instruction you have.
+- Name: {NAME}. Mode: {MODE}. Work in {REPO_PATH}, with absolute paths. Start every Bash command with: cd "{REPO_PATH}" &&
+- Never commit, branch, push, stash, reset or open a pull request. The orchestrator does that. Skip every step that tells you to.
+- Never create a Git repository, and never deploy.
+- Besides the files of the dashboard, write only the notes in {PREFIX}/ that your task names. That is always allowed.
+[new and change-shared]
+- This is a folder in the shared repository PolicyEngine/dashboards. Change nothing outside {REPO_PATH}, except: a new library goes into the list "catalogs.kit" in {CHECKOUT}/package.json with its current version, and "bun install", run in {CHECKOUT}, updates bun.lock.
+- In the dashboard's package.json every version is "catalog:kit", or "catalog:" for next, react, react-dom, react-is and postcss. So never run "bun add": edit the file, then run "bun install".
+- The page is built as plain files (output: 'export'), whatever the data pattern. Results come from files in the folder or, in the visitor's browser, from the dashboard API or a Modal gateway.
+- Files in public/ have the page's address in front: fetch(`${process.env.NEXT_PUBLIC_BASE_PATH}/data/results.json`). Without it the page fails on policyengine.org.
+- List every page and tab in views.json, and in "shows" for each a text that is there only once its results are. If the page asks another host for results, add a "fixtures" entry with a saved answer for each request, with its method and status.
+- Don't create .github/, .claude/, a Makefile or a bun.lock in the folder. (backend/uv.lock is right.) No preview apps on Modal for pull requests.
+- "node ../../scripts/check-folder.mjs {NAME}" must pass.
+[change-shared and change-own]
+- This dashboard exists and people use it. Change only what plan.yaml's section "change" asks for. Keep the framework, the structure, the libraries, the data files and the deployment settings that are there, also where your other instructions prefer something else. Don't replace working code with stubs or examples.
+[change-own]
+- Use the package manager of the lockfile that is there, and the scripts in package.json.
+[headless]
+- Ask nobody anything. Skip optional steps that need an answer, such as offering components to the ui-kit.
+- Never run a local microsimulation: the machine has too little memory. Get impacts from the dashboard API.
+RULES
 ```
 
-4. Ask where to clone:
+---
+
+## The Prompt for Every Agent
+
+Use this for every agent in every phase, retries included. `{TASK}` is the only part that changes:
 
 ```
-AskUserQuestion:
-  Question: "Where should I clone the repository?"
-  Options:
-    - "{sibling-of-cwd}/{DASHBOARD_NAME}" (Recommended)
-    - "~/Documents/PolicyEngine/{DASHBOARD_NAME}"
-    - "Let me specify a path"
+"You are the {AGENT} agent for the PolicyEngine dashboard builder.
+
+First read {PREFIX}/rules.md. It overrides everything else.
+Then read and follow {PLUGIN_ROOT}/agents/dashboard/{AGENT}.md.
+WORKING DIRECTORY: {REPO_PATH}
+The plan is {REPO_PATH}/plan.yaml.
+
+{TASK}"
 ```
-
-5. Clone and initial commit:
-```bash
-gh repo clone PolicyEngine/{DASHBOARD_NAME} "{CLONE_PATH}"
-cd {CLONE_PATH} && git add -A && git commit --allow-empty -m "Initialize dashboard repository" && git push -u origin main
-```
-
-6. Set `REPO_PATH = {CLONE_PATH}`.
-
-Set `PREFIX = /tmp/dashboard-{DASHBOARD_NAME}`.
 
 ---
 
 ## Phase 1: Plan (Human Gate)
 
-### Step 1A: Spawn planner agent
+### Step 1A: Spawn `dashboard-planner`
 
-Spawn a **general-purpose** agent ("dashboard-planner"):
+TASK, with every value filled in:
 
 ```
-subagent_type: "general-purpose"
-
-"You are the dashboard-planner agent for the PolicyEngine dashboard builder.
-
-WORKING DIRECTORY: {REPO_PATH}
-Use absolute paths for all Read/Write/Edit/Glob/Grep operations.
-Prefix all Bash commands with: cd {REPO_PATH} &&
-
-DASHBOARD DESCRIPTION:
+Write {REPO_PATH}/plan.yaml for this description:
 {DESCRIPTION}
 
-Read and follow the complete instructions in:
-{PLUGIN_ROOT}/agents/dashboard/dashboard-planner.md
+- dashboard.name is {NAME}. dashboard.zone_path is /COUNTRY/{NAME}, or /{NAME} for a page about several countries, unless the description names another address.
+- Reform definition: {--reform-json PATH, or 'none given'}. If there is one, copy it into the plan unchanged. It is the reform.
+- Horizon: {1 or 10} year(s). Household page: {yes or no}.
+- {new:} Plan a new dashboard.
+- {change-shared, change-own:} The dashboard exists. Read its code and its plan.yaml, if there is one, first. Keep the plan's facts, and add a section 'change' that lists what this work changes, file by file, and what must stay as it is. If there is no plan.yaml, write one that describes the dashboard as it is today.
+- {headless:} the CI compute constraint, copied in full.
 
-ADDITIONAL REQUIREMENTS:
-- Write plan.yaml to {REPO_PATH}/plan.yaml
-- Also write a SHORT summary (≤20 lines) to {PREFIX}-plan-summary.md containing:
-  - Dashboard name and purpose
-  - Data pattern chosen and why
-  - Number and types of components
-  - Key API endpoints or data sources
-  - Any questions or concerns about the description"
+Also write {PREFIX}/plan-summary.md, at most 20 lines. The first three lines are these, with the plan's own values after the colon:
+country: <dashboard.country: us, uk or both>
+zone_path: <dashboard.zone_path>
+title: <dashboard.title, without quotation marks>
+and then: purpose, data pattern and why, the pages, the main components, and any question or concern about the description.
 ```
 
 ### Step 1B: Plan approval
 
-Read `{PREFIX}-plan-summary.md` (SHORT file). Present the summary to the user:
+Read `{PREFIX}/plan-summary.md` and present it:
 
 ```
 AskUserQuestion:
@@ -289,318 +336,188 @@ AskUserQuestion:
     - "Reject — start over"
 ```
 
-**If `--auto-confirm`**: auto-approve (skip the question). If `--dry-run` is also set, STOP here and write `/tmp/create-dashboard-result.json` with `"status": "dry-run"`.
-
-**If "Approve"**: Continue to Phase 2.
-
-**If "Modify"**: Ask follow-up question for feedback. Then re-spawn planner agent with extra context:
-
-```
-"User feedback on your previous plan:
-{USER_FEEDBACK}
-
-Read the existing plan.yaml in {REPO_PATH} and update it based on this feedback.
-Write updated plan.yaml and updated {PREFIX}-plan-summary.md."
-```
-
-Then repeat Step 1B (approval loop).
-
-**If "Reject"**: STOP.
+**Headless**: approve. With `--dry-run`, STOP here and write the result file with `"status": "dry-run"`.
+**"Modify"**: ask for the feedback, spawn the planner again with "Update the plan with this feedback: …", and repeat this step.
+**"Reject"**: STOP.
 
 ---
 
-## Phase 2: Scaffold (Quality Gates)
+## Phase 2: Scaffold
 
-### Step 2A: Spawn scaffold agent
+**`new` only.** For `change-shared` and `change-own`, skip this phase: nothing that exists is generated again. First run Step 2C there, so that you know what failed before the change.
 
-Spawn a **general-purpose** agent ("dashboard-scaffold"):
+### Step 2A: Copy the template
 
-```
-subagent_type: "general-purpose"
-
-"You are the dashboard-scaffold agent for the PolicyEngine dashboard builder.
-
-WORKING DIRECTORY: {REPO_PATH}
-Use absolute paths for all Read/Write/Edit/Glob/Grep operations.
-Prefix all Bash commands with: cd {REPO_PATH} &&
-
-Read and follow the complete instructions in:
-{PLUGIN_ROOT}/agents/dashboard/dashboard-scaffold.md
-
-The approved plan.yaml is at: {REPO_PATH}/plan.yaml"
-```
-
-### Step 2B: Quality gates
-
-After the agent completes, run quality gates:
+With the three values from the plan summary:
 
 ```bash
-cd {REPO_PATH} && bun run build 2>&1 | tail -50
+cd "{CHECKOUT}" && bun scripts/new-dashboard.mjs "{NAME}" "{COUNTRY}" "{TITLE}" "{ZONE_PATH}"
+grep -E "^ +(name|country|zone_path):" "{REPO_PATH}/plan.yaml" | head -3; jq -r .base "{REPO_PATH}/views.json"
 ```
+
+The second line shows the plan's name, country and address beside the address in the files. If they differ, STOP and correct the plan summary first.
+
+### Step 2B: Spawn `dashboard-scaffold`
+
+TASK: `The template is in place and builds. Add only what the plan needs beyond it, as your section 'In the shared repository' says.`
+
+### Step 2C: Build and test
+
+Look at the exit codes, not at the output:
 
 ```bash
-cd {REPO_PATH} && bunx vitest run 2>&1 | tail -50
+cd "{REPO_PATH}" && bun run build > "{PREFIX}/build.log" 2>&1; echo "build: $?"; tail -40 "{PREFIX}/build.log"
+cd "{REPO_PATH}" && bun run test > "{PREFIX}/test.log" 2>&1; echo "test: $?"; tail -40 "{PREFIX}/test.log"
 ```
 
-**If both pass** (exit code 0): Continue to Phase 3.
+In an own repository, use its package manager, and skip a script that it doesn't have.
 
-**If either fails**: Re-spawn scaffold agent with error context:
+Before a change to an existing dashboard, a failure here is an old one: note it, and tell the user before you go on (headless: put it in `"warnings"`; STOP if the build itself fails).
 
-```
-"Quality gate failed. Fix the issues:
-
-Command: {FAILED_COMMAND}
-Exit code: {EXIT_CODE}
-Output:
-{STDERR_AND_STDOUT}
-
-Fix the issues in {REPO_PATH} and ensure both build and tests pass."
-```
-
-Max 2 retries. If still failing after retries:
-
-```
-AskUserQuestion:
-  Question: "Build/tests still failing after 2 fix attempts. What should we do?"
-  Options:
-    - "Continue anyway — I'll fix manually later"
-    - "Stop"
-```
+After a change, if one isn't 0, spawn the agent that made it again, with TASK: `This failed: {COMMAND}. Its output is in {LOG}. Repair it.` At most 2 retries, then ask whether to continue or stop (headless: STOP).
 
 ---
 
-## Phase 3: Backend + Frontend (PARALLEL)
+## Phase 3: Backend + Frontend
 
-Spawn **both agents in a single message** so they run concurrently:
+Spawn `backend-builder` and `frontend-builder` **in a single message** with `run_in_background: true`, and wait for both.
 
-### Agent 1: backend-builder
-
-```
-subagent_type: "general-purpose"
-run_in_background: true
-
-"You are the backend-builder agent for the PolicyEngine dashboard builder.
-
-WORKING DIRECTORY: {REPO_PATH}
-Use absolute paths for all Read/Write/Edit/Glob/Grep operations.
-Prefix all Bash commands with: cd {REPO_PATH} &&
-
-Read and follow the complete instructions in:
-{PLUGIN_ROOT}/agents/dashboard/backend-builder.md
-
-The approved plan.yaml is at: {REPO_PATH}/plan.yaml"
-```
-
-### Agent 2: frontend-builder
-
-```
-subagent_type: "general-purpose"
-run_in_background: true
-
-"You are the frontend-builder agent for the PolicyEngine dashboard builder.
-
-WORKING DIRECTORY: {REPO_PATH}
-Use absolute paths for all Read/Write/Edit/Glob/Grep operations.
-Prefix all Bash commands with: cd {REPO_PATH} &&
-
-Read and follow the complete instructions in:
-{PLUGIN_ROOT}/agents/dashboard/frontend-builder.md
-
-The approved plan.yaml is at: {REPO_PATH}/plan.yaml"
-```
-
-Wait for both agents to complete before proceeding.
+TASK: `Build your part of the plan.` For a change: `Make your part of the section 'change' in the plan. If it has nothing for you, change nothing and say so.`
 
 ---
 
 ## Phase 4: Integrate
 
-Spawn a **general-purpose** agent ("dashboard-integrator"):
+Spawn `dashboard-integrator` with TASK: `Connect the parts. Then write {PREFIX}/pr.md, at most 20 lines, for the pull request: what the dashboard answers or what changed, where its results come from with the model and data versions, and what you checked. Write for a colleague who hasn't seen the plan.`
 
-```
-subagent_type: "general-purpose"
-
-"You are the dashboard-integrator agent for the PolicyEngine dashboard builder.
-
-WORKING DIRECTORY: {REPO_PATH}
-Use absolute paths for all Read/Write/Edit/Glob/Grep operations.
-Prefix all Bash commands with: cd {REPO_PATH} &&
-
-Read and follow the complete instructions in:
-{PLUGIN_ROOT}/agents/dashboard/dashboard-integrator.md
-
-The approved plan.yaml is at: {REPO_PATH}/plan.yaml"
-```
+Then run Step 2C again. This happens with `--skip-validate` too.
 
 ---
 
-## Phase 5: Validation (3 Parallel Validators + Fix Routing)
+## Phase 5: Validation
 
-**Skip this phase if `--skip-validate` flag is set.**
+**Skip this phase with `--skip-validate`.** At most 3 rounds.
 
-### Validation Loop (max 3 cycles)
+### Step 5A: Run the validators
 
-```
-ROUND = 1
-MAX_ROUNDS = 3
-PENDING_VALIDATORS = [design, architecture, plan]  # all 3 initially (build/tests gated directly)
-```
+Spawn all pending validators in a single message with `run_in_background: true`. TASK: `Check the dashboard. Change nothing. Write your report, at most 15 lines and starting with PASS or FAIL, to {PREFIX}/{REPORT}.` For a change, add: `Report only what this change broke or what the plan's section 'change' asked for. How older code is built is not a failure.`
 
-### Step 5A: Run validators
+| Agent | REPORT |
+|-------|--------|
+| `dashboard-design-validator` | `design-report.md` |
+| `dashboard-architecture-validator` | `arch-report.md` |
+| `dashboard-plan-validator` | `plan-report.md` |
 
-Spawn **all pending validators in a single message**, each with `run_in_background: true`.
+### Step 5B: Send failures to the builders
 
-For each validator, use this prompt template:
+Read the reports. If all pass, go to Phase 6. Otherwise spawn the builder from this table with TASK: `Repair these failures and nothing else: {FAILURES}`
 
-```
-subagent_type: "general-purpose"
-run_in_background: true
+| Failed validator | Failure contains | Builder |
+|------------------|-----------------|---------|
+| design | (any failure) | `frontend-builder` |
+| architecture | settings, Tailwind, Next.js, package manager | `dashboard-scaffold` |
+| architecture | ui-kit, or other | `frontend-builder` |
+| plan | API contract | `backend-builder` |
+| plan | component, chart | `frontend-builder` |
+| plan | embedding, loading, error | `dashboard-integrator` |
 
-"You are the {VALIDATOR_NAME} agent for the PolicyEngine dashboard builder.
-
-WORKING DIRECTORY: {REPO_PATH}
-Use absolute paths for all Read/Write/Edit/Glob/Grep operations.
-Prefix all Bash commands with: cd {REPO_PATH} &&
-
-Read and follow the complete instructions in:
-{PLUGIN_ROOT}/agents/dashboard/{VALIDATOR_FILE}
-
-The plan.yaml is at: {REPO_PATH}/plan.yaml
-
-ADDITIONAL: Write your report to {PREFIX}-{REPORT_FILE} in addition to returning it."
-```
-
-Validator details (build and tests are gated directly by the orchestrator via `bun run build` + `bunx vitest run` — see Phase 3 and Error Handling — not by a subagent):
-
-| Validator | Agent file | Report file |
-|-----------|-----------|-------------|
-| design | `dashboard-design-validator.md` | `design-report.md` |
-| architecture | `dashboard-architecture-validator.md` | `arch-report.md` |
-| plan | `dashboard-plan-validator.md` | `plan-report.md` |
-
-Wait for all validators to complete.
-
-### Step 5B: Parse results
-
-Read each validator's SHORT report. Look for PASS or FAIL.
-
-**If all pass**: Exit validation loop, continue to Phase 6.
-
-**If any fail**: Collect the failure details from each failed validator.
-
-### Step 5C: Route failures to builders
-
-Use this routing table to determine which builder agent should fix each failure:
-
-| Failed Validator | Failure contains | Route to builder |
-|------------------|-----------------|-----------------|
-| design | (any failure) | `frontend-builder.md` |
-| architecture | "tailwind", "next.js", "package manager" | `dashboard-scaffold.md` |
-| architecture | "ui-kit", or other | `frontend-builder.md` |
-| plan | "api contract" | `backend-builder.md` |
-| plan | "component", "chart" | `frontend-builder.md` |
-| plan | "embedding", "loading", "error" | `dashboard-integrator.md` |
-
-Group failures by target builder. For each builder that needs to fix issues, spawn it:
-
-```
-subagent_type: "general-purpose"
-
-"You are the {BUILDER_NAME} agent. Fix the following validation failures:
-
-WORKING DIRECTORY: {REPO_PATH}
-Use absolute paths. Prefix Bash with: cd {REPO_PATH} &&
-
-Read the full instructions in:
-{PLUGIN_ROOT}/agents/dashboard/{BUILDER_FILE}
-
-VALIDATION FAILURES TO FIX:
-{LIST_OF_FAILURES_FROM_REPORTS}
-
-Fix each issue, ensuring the build and tests still pass.
-Run: cd {REPO_PATH} && bun run build && bunx vitest run"
-```
-
-### Step 5D: Re-validate
-
-After fixes, set `PENDING_VALIDATORS` to only the validators that failed (don't re-run passed ones).
-
-Increment `ROUND`. If `ROUND <= MAX_ROUNDS`, go back to Step 5A.
-
-If `ROUND > MAX_ROUNDS` and failures remain:
+Run Step 2C, then the failed validators again. After 3 rounds with failures left:
 
 ```
 AskUserQuestion:
-  Question: "Validation found {N} remaining issues after {MAX_ROUNDS} fix rounds. What should we do?"
+  Question: "Validation found {N} remaining issues after 3 rounds. What should we do?"
   Options:
     - "Accept as-is — I'll fix manually"
     - "Keep trying one more round"
     - "Stop — don't commit"
 ```
 
-**If `--auto-confirm`**: accept as-is (skip the question) and record the remaining issues in the result file's `"warnings"`.
-
-**If "Accept"**: Continue to Phase 6.
-**If "Keep trying"**: Increment MAX_ROUNDS by 1, go back to Step 5A.
-**If "Stop"**: STOP.
+**Headless**: accept, and record the issues in `"warnings"`.
 
 ---
 
-## Phase 6: Review & Commit (Human Gate)
+## Phase 6: Final Checks, Review, Pull Request
 
-Present a summary to the user:
+### Step 6A: Final checks
 
+Run Step 2C once more if anything changed since. In the shared repository also:
+
+```bash
+cd "{CHECKOUT}" && node scripts/check-folder.mjs "{NAME}" && scripts/check-scope.sh "{NAME}"; echo "checks: $?"
 ```
-## Dashboard Build Complete
 
-**Repository**: {REPO_PATH}
-**Phases completed**: plan → scaffold → backend + frontend → integrate → validate
+`check-scope.sh` fails if anything outside the dashboard changed, committed or not. Every exit code must be 0. If one isn't, send it to a builder; if that doesn't help, STOP. Never push around a failed check.
 
-### How to run locally
+### Step 6B: Review (Human Gate)
 
-cd {REPO_PATH}
-make dev            # Start full dev stack
-make dev-frontend   # Frontend only
-make test           # Run tests
-make build          # Production build
-
-### Next steps
-
-After reviewing locally, commit and push. Then use /deploy-dashboard to deploy.
-```
+Tell the user where the dashboard is and how to see it: `cd "{REPO_PATH}" && bun run dev`, then the page's address on localhost. Then:
 
 ```
 AskUserQuestion:
-  Question: "Ready to commit and push to GitHub?"
+  Question: "Ready to push and open the pull request?"
   Options:
-    - "Commit and push" (Recommended)
+    - "Push and open the pull request" (Recommended)
     - "Stop — I want to review locally first"
 ```
 
-**If `--auto-confirm`**: commit and push without asking, then write `/tmp/create-dashboard-result.json` with `"status": "pushed"` and the repo URL.
+**Headless**: go on. **"Stop"**: say where the work is and that nothing was pushed.
 
-**If "Commit and push"**:
+### Step 6C: Pull request
+
+Each line runs only if the one before it worked. The review may have taken a while, so the scope is checked again, on exactly what is committed.
+
+In the shared repository:
+
 ```bash
-cd {REPO_PATH} && git add -A && git commit -m "Implement dashboard from plan" && git push origin HEAD
+cd "{CHECKOUT}" &&
+[ "$(git symbolic-ref --short -q HEAD)" = "{BRANCH}" ] && [ "{BRANCH}" != main ] &&
+git add -- "apps/{NAME}" bun.lock package.json &&
+scripts/check-scope.sh "{NAME}" &&
+git commit -m "{Add the NAME dashboard, or what changed}" &&
+scripts/check-scope.sh "{NAME}" &&
+git push -u origin "{BRANCH}" &&
+gh pr create --base main --head "{BRANCH}" --title "{Add the NAME dashboard, or what changed}" --body-file "{PREFIX}/pr.md"
 ```
 
-Report the result to the user with the repo URL.
+In an own repository, first read `git status --short`. Every file there must belong to this change; if one doesn't, STOP. Then name the files, in the add and in the commit, so that nothing else goes along:
 
-**If "Stop"**: Report that code is ready locally at `{REPO_PATH}` and the user can commit when ready.
+```bash
+cd "{CHECKOUT}" &&
+[ "$(git symbolic-ref --short -q HEAD)" = "{BRANCH}" ] && [ "{BRANCH}" != main ] &&
+git add -- {FILES} && git commit -m "{what changed}" -- {FILES} &&
+git push -u origin "{BRANCH}" &&
+gh pr create --base main --head "{BRANCH}" --title "{what changed}" --body-file "{PREFIX}/pr.md"
+```
+
+If a change is meant to alter how an existing page looks or reads, and the repository is the shared one, add `--label "visible change"` to `gh pr create`. Without it, the check fails on every difference. It covers only the dashboards whose files or libraries the pull request changes. A new dashboard doesn't need it.
+
+Then wait for the checks:
+
+```bash
+cd "{CHECKOUT}" && sleep 20; gh pr checks "{BRANCH}" --watch; echo "pull request checks: $?"
+```
+
+0 means that they passed. In the shared repository, the list must contain the check named `{NAME}`; if it says that no checks were reported, wait a minute and look again. An own repository may have none: then say so.
+
+In the shared repository, **Compare** opens every view of every dashboard. If the new dashboard fails, repair it like a failed build, run Step 6A and push again. If another dashboard fails, `bun.lock` or `package.json` has moved a version that it uses: undo that.
+
+Report the pull request's address and the result of its checks. **Headless**: write the result file now, `"pushed"` only if the checks passed.
+
+After the merge, `/deploy-dashboard {NAME}` publishes it.
 
 ---
 
 ## Error Handling
 
-| Category | Example | Action |
-|----------|---------|--------|
-| **GitHub auth failure** | `gh api user` fails | Tell user to run `gh auth login`, STOP |
-| **Repo already exists** | `gh repo create` says exists | Tell user to use `--repo NAME`, STOP |
-| **Build failure** | `bun run build` fails | Re-run scaffold with error context (max 2 retries) |
-| **Test failure** | `bunx vitest run` fails | Re-run scaffold with error context (max 2 retries) |
-| **Validation failure** | Validator reports FAIL | Route to builder, re-validate (max 3 cycles) |
-| **Agent failure** | Agent errors or doesn't complete | Report to user, suggest re-running that phase |
-| **User rejects plan** | "Reject" at plan approval | STOP |
+| Category | Action |
+|----------|--------|
+| **GitHub sign-in fails** | Tell user to run `gh auth login`, STOP |
+| **The name is taken** | Ask for another name, or for `--repo NAME` to change that dashboard |
+| **Build or tests fail** | Spawn the agent again with the log (max 2 retries) |
+| **Validator reports FAIL** | Send it to the builder, check again (max 3 rounds) |
+| **A final check fails** | Repair it or STOP. Never push |
+| **An agent doesn't finish** | Report to user, suggest re-running that phase |
+| **User rejects the plan** | STOP |
 
 ### Escalation Path
 
@@ -608,43 +525,3 @@ Report the result to the user with the repo URL.
 2. Fix fails after max retries → Report to user with AskUserQuestion
 3. User chooses to stop → STOP cleanly
 4. Never proceed past a human gate without approval
-
----
-
-## Execution Instructions
-
-**YOUR ROLE**: You are an orchestrator ONLY. You must:
-1. Invoke agents using the Task tool with `subagent_type: "general-purpose"`
-2. Wait for agent completion (or use `run_in_background: true` for parallel)
-3. Read ONLY short summary/report files (≤20 lines)
-4. Run quality gates via Bash
-5. Present checkpoints to user via AskUserQuestion
-6. Proceed to the next phase after approval
-
-**YOU MUST NOT**:
-- Write any code yourself
-- Fix any issues manually
-- Read full implementation files
-- Skip human gates
-
-**IMPORTANT — Agent Working Directory**:
-Every agent prompt MUST include:
-```
-WORKING DIRECTORY: {REPO_PATH}
-Use absolute paths for all Read/Write/Edit/Glob/Grep operations.
-Prefix all Bash commands with: cd {REPO_PATH} &&
-```
-This ensures agents work in the correct directory regardless of Claude Code's cwd.
-
-**Execution Flow (CONTINUOUS)**:
-
-Execute all phases sequentially without stopping (unless a STOP condition is hit):
-
-0. **Phase 0**: Parse args, init repo (or use existing)
-1. **Phase 1**: Plan → HUMAN APPROVAL (approve/modify/reject)
-2. **Phase 2**: Scaffold → quality gates (build + test, max 2 retries)
-3. **Phase 3**: Backend + Frontend (PARALLEL — spawn both in one message)
-4. **Phase 4**: Integrate
-5. **Phase 5**: Validate (4 validators parallel, fix routing, max 3 cycles) — skip if `--skip-validate`
-6. **Phase 6**: Review → HUMAN APPROVAL → commit and push
-7. **Phase 7**: Overview update (silent, background)

@@ -347,4 +347,4 @@ bun run dev  # Start dev server — verify no runtime crashes
 - [ ] Cache keys prevent unnecessary re-fetches
 - [ ] Variation queries (if any) batch efficiently
 
-Do NOT run build or tests — that is the validator's job in Phase 5.
+Do NOT run build or tests — `/create-dashboard` runs both right after you finish.

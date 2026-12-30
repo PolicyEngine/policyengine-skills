@@ -95,7 +95,7 @@ Read `vercel.json` at the repo root.
 
 ### 4. Check host rewrites (if `HOST_CONFIG_PATH` available)
 
-Read `policyengine-app-v2/website/next.config.ts`. Look for entries in `rewrites().beforeFiles` matching the zone's public path. The expected shape depends on the zone pattern detected in section 0.
+Read `policyengine-app-v2/website/src/data/appZoneRoutes.ts`, which holds the routes, and `website/next.config.ts`, which loads them into `rewrites().beforeFiles`. In `appZoneRoutes` one entry stands for the route and its deeper paths. Look for entries matching the zone's public path. The expected shape depends on the zone pattern detected in section 0.
 
 **Pass criteria for path-mounted zones (zone has a literal basePath matching its public path):**
 - Two route rewrites present:
