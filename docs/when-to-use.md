@@ -136,7 +136,8 @@ resolve missing material evidence. `--local` keeps the review off GitHub.
 1. /create-dashboard "A dashboard showing X impacts of Y reform by Z"
 2. Dashboard scaffolds Next.js + Tailwind + PE design tokens
 3. Iterate the frontend / backend agents produce
-4. /deploy-dashboard when ready
+4. It opens a pull request with a new folder in PolicyEngine/dashboards
+5. /deploy-dashboard after the merge
 ```
 
 ### "I want to backdate a parameter for accurate historical analysis"

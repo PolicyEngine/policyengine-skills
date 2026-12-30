@@ -82,6 +82,10 @@ public/data/
 
 Data should be structured for direct consumption by the frontend — no post-processing needed.
 
+`NEXT_PUBLIC_BASE_PATH` is `dashboard.zone_path`. The template of PolicyEngine/dashboards sets it. In a dashboard's own repository, use the variable or constant that the project has, or add `env: { NEXT_PUBLIC_BASE_PATH: 'ZONE_PATH' }` to `next.config.mjs`.
+
+Keep the script that makes the data in the dashboard's own `scripts/` folder, with the model and data versions that it used, so that the results can be made again.
+
 ### Step 2: Build the Data Loader
 
 Create `lib/api/client.ts`:
@@ -94,7 +98,8 @@ export interface DashboardData {
 }
 
 export async function loadData(): Promise<DashboardData> {
-  const res = await fetch('/data/results.json');
+  // Files in public/ need the page's address in front. On policyengine.org, "/data/..." alone is the website's own.
+  const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/data/results.json`);
   if (!res.ok) throw new Error(`Failed to load data: ${res.status}`);
   return res.json();
 }
@@ -133,6 +138,8 @@ When `data_pattern: policyengine-api`, the page calls www.policyengine.org's das
 ```bash
 bun add @policyengine/api-client
 ```
+
+In PolicyEngine/dashboards, don't run `bun add`: it writes a version into the dashboard. Put the library with its current version into `catalogs.kit` in the root `package.json`, write `"@policyengine/api-client": "catalog:kit"` in the dashboard's, and run `bun install`. Save one answer for each request as a fixture and name it in `views.json` with its method and status (`compareEconomy` sends a POST that must be answered with 201, then a GET), because the repository's check never calls the real API.
 
 Read the plan's endpoints and write the household and result types. Use `type` aliases: the client takes `Record<string, unknown>`, which an `interface` is not assignable to.
 
@@ -525,9 +532,9 @@ export function useAsyncCalculation<T>(
   return {
     isLoading: submit.isLoading || (!!jobId && poll.isLoading),
     isComputing: poll.data?.status === 'computing',
-    isError: submit.isError || poll.data?.status === 'error',
+    isError: submit.isError || poll.isError || poll.data?.status === 'error',
     data: poll.data?.status === 'ok' ? (poll.data.result as T) : undefined,
-    error: poll.data?.message || submit.error?.message,
+    error: poll.data?.message || poll.error?.message || submit.error?.message,
   };
 }
 ```
@@ -559,7 +566,7 @@ uv add "policyengine[us]"  # or "policyengine[uk]" — pins the country model + 
 uv add --dev pytest
 ```
 
-This creates a `pyproject.toml` with pinned dependencies and a `uv.lock` lockfile. Commit both files.
+This creates a `pyproject.toml` with pinned dependencies and a `uv.lock` lockfile. Both belong in the pull request.
 
 ### Modal Timeout Reference
 

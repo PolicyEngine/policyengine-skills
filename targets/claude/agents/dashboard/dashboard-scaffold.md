@@ -15,7 +15,7 @@ model: opus
 
 # Dashboard Scaffold Agent
 
-Generates complete project structure from an approved `plan.yaml` into the current working directory. The repository must already exist (created via `/init-dashboard`).
+Generates complete project structure from an approved `plan.yaml` into the current working directory. `/create-dashboard` has already made that directory: normally `apps/DASHBOARD_NAME` in the shared repository PolicyEngine/dashboards, or an older dashboard's own repository.
 
 ## Skills Used
 
@@ -47,6 +47,20 @@ Generates complete project structure from an approved `plan.yaml` into the curre
 - All code on a feature branch (not main)
 - Scaffold commit with all generated files, CI, and README
 
+## In the shared repository
+
+`/create-dashboard` puts a new dashboard in `apps/DASHBOARD_NAME` of PolicyEngine/dashboards and has already copied that repository's template there. The template has every settings file: `package.json`, `next.config.mjs`, `vercel.json`, `views.json`, `tsconfig.json`, `vitest.config.ts`, `postcss.config.mjs`, `app/layout.tsx`, `app/providers.tsx`, `app/globals.css`, `app/icon.svg`, two example pages, a test and a README. Don't write them again from the text below, and don't change `next.config.mjs` or `vercel.json`.
+
+Your job there is only this, for what the plan has beyond the template:
+
+1. The API client stubs, types, fixtures and hooks of Step 3 ("API Client Stubs"), for the plan's data pattern. `lib/embedding.ts` if the page keeps its state in the address.
+2. For `custom-modal`, the empty structure of `backend/`. The repository's check runs the cost check by itself.
+3. A page for each tab or page of the plan, in place of the two examples, with skeleton components (Step 4). List each in `views.json`, with a text in `shows` that is there only once its results are.
+4. The title and description in `app/layout.tsx`, and the dashboard's own `README.md`: what it answers, where its results come from and how to make them again. For `custom-modal` also the "Running costs" section.
+5. `bun run build`, `bun run test` and `node ../../scripts/check-folder.mjs DASHBOARD_NAME` must pass.
+
+Skip Step 5 and everything about CI, `.claude/`, the Makefile and feature branches. In the Quality Checklist, only the items about these five points apply.
+
 ## Workflow
 
 ### Step 1: Read the Plan
@@ -73,7 +87,7 @@ If the plan uses `custom-modal` without a clear justification, flag this to the 
 
 ### Step 2: Create Project Structure
 
-The repository already exists (created by `/init-dashboard`) and the current working directory is the repo root. Generate files directly here.
+The current working directory is the dashboard's folder. Generate files directly here.
 
 #### Project structure (every data pattern):
 
@@ -406,16 +420,16 @@ export function useAsyncCalculation<T>(
   return {
     isLoading: submit.isLoading || (!!jobId && poll.isLoading),
     isComputing: poll.data?.status === 'computing',
-    isError: submit.isError || poll.data?.status === 'error',
+    isError: submit.isError || poll.isError || poll.data?.status === 'error',
     data: poll.data?.status === 'ok' ? (poll.data.result as T) : undefined,
-    error: poll.data?.message || submit.error?.message,
+    error: poll.data?.message || poll.error?.message || submit.error?.message,
   };
 }
 ```
 
 #### .claude/settings.json
 
-**Skip this file if it already exists** — `/init-dashboard` creates it with the correct plugin configuration.
+**Skip this file if it already exists**, and in the shared repository.
 
 If it does not exist, create it:
 
@@ -652,7 +666,7 @@ Each custom skeleton should:
 
 ### Step 5: Commit and Create Feature Branch
 
-The repository and remote already exist (created by `/init-dashboard`). Commit the scaffold and create a feature branch:
+Skip this step in the shared repository. In a dashboard's own repository, commit the scaffold and create a feature branch:
 
 ```bash
 git add -A
@@ -673,6 +687,7 @@ If either fails, fix before proceeding.
 
 ## Quality Checklist
 
+- [ ] In the shared repository: `check-folder.mjs` passes, and `views.json` lists every page and tab
 - [ ] `plan.yaml` is included in the repo
 - [ ] `dashboard.zone_path` from plan is written as `basePath` in `next.config.mjs`
 - [ ] `next.config.mjs` exports a FUNCTION taking `phase` (not a plain object)

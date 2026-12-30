@@ -55,10 +55,10 @@ test ! -f postcss.config.js
 grep -rn '@tailwind' app/ --include='*.css'
 
 # No CSS module files
-find . -name '*.module.css' -not -path './node_modules/*' -not -path './.next/*'
+find . -name '*.module.css' -not -path './node_modules/*' -not -path './.next/*' -not -path './out/*'
 
 # No plain CSS files besides globals.css
-find . -name '*.css' -not -name 'globals.css' -not -path './node_modules/*' -not -path './.next/*'
+find . -name '*.css' -not -name 'globals.css' -not -path './node_modules/*' -not -path './.next/*' -not -path './out/*'
 ```
 
 ### 2. Next.js App Router
@@ -93,6 +93,16 @@ grep -rn 'unpkg.com/@policyengine/design-system' app/ --include='*.tsx'
 ```
 
 ### 4. Package Manager
+
+In the shared repository PolicyEngine/dashboards (the working directory is `apps/NAME` and `../../scripts/check-folder.mjs` exists), one script checks the lockfile, the versions, `views.json` and `vercel.json`:
+
+```bash
+node ../../scripts/check-folder.mjs "$(basename "$PWD")"
+```
+
+If its exit code isn't 0, report each problem that it lists. `bun.lock` is in the root folder there, not here.
+
+Otherwise:
 
 ```bash
 # bun.lock exists

@@ -130,8 +130,8 @@ with a pointer, never left as a duplicate.
 
 **Gate 2 (skip with `--auto-confirm`):** show the route, the literal workflow
 inputs, and what "publish" means for that route (tracker: hidden `in_review`
-entry + a bill-review PR whose merge publishes; dashboard: a new repo is
-built and pushed, deploy stays manual). Confirm before dispatching.
+entry + a bill-review PR whose merge publishes; dashboard: a pull request
+with a new folder in PolicyEngine/dashboards, deploy stays manual). Confirm before dispatching.
 
 Dispatch (requires `gh` with repo write access):
 
@@ -176,16 +176,17 @@ gh workflow run create-dashboard.yml --repo PolicyEngine/policyengine-skills \
 Then watch to completion and report the outcome links:
 
 ```bash
-gh run watch --repo <repo> --exit-status
-gh run download <run-id> --name publication-result --dir /tmp/pub-result
+# <repo> is the repository that the run was dispatched in
+gh run watch <run-id> --repo <repo> --exit-status
+gh run download <run-id> --repo <repo> --name publication-result --dir /tmp/pub-result
 ```
 
 ## Final output
 
 A summary the analyst can forward: the reform, the verdict with headline
-numbers, the calibration-check note, what was published where (PR link /
-repo link), and the remaining human step (merge the bill-review PR, or
-`/deploy-dashboard`).
+numbers, the calibration-check note, what was published where (PR link),
+and the remaining human step (merge the bill-review PR, or
+merge the dashboard's PR and then run `/deploy-dashboard`).
 
 ## Boundaries
 

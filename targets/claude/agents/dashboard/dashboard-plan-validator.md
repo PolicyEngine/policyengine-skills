@@ -51,7 +51,7 @@ For each component in `plan.yaml`:
 
 ```
 # Country detection from hash
-grep -rn 'getCountryFromHash|country.*hash' app/ lib/ components/ --include='*.ts' --include='*.tsx' | grep -v node_modules
+grep -rnE 'getCountryFromHash|country.*hash' app/ lib/ components/ --include='*.ts' --include='*.tsx' | grep -v node_modules
 
 # Hash sync: input changes update the page's own address
 grep -rnE 'updateHash|history\.replaceState' app/ lib/ components/ --include='*.ts' --include='*.tsx' | grep -v node_modules
@@ -69,10 +69,10 @@ Country detection, hash sync, and share URLs must all be present, and the `postM
 
 ```
 # Loading state handling
-grep -rn 'isPending|isLoading|loading' app/ components/ --include='*.tsx' | grep -v node_modules | grep -v '.test.'
+grep -rnE 'isPending|isLoading|loading' app/ components/ --include='*.tsx' | grep -v node_modules | grep -v '.test.'
 
 # Error state handling
-grep -rn 'isError|error' app/ components/ --include='*.tsx' | grep -v node_modules | grep -v '.test.'
+grep -rnE 'isError|error' app/ components/ --include='*.tsx' | grep -v node_modules | grep -v '.test.'
 ```
 
 Every component that displays API data must handle both loading and error states.

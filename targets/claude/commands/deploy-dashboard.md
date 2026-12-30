@@ -1,80 +1,47 @@
 ---
-description: Deploys a PolicyEngine dashboard to Vercel (and optionally Modal) and registers it in the app
+description: Publishes a merged PolicyEngine dashboard on Vercel (and its backend on Modal) and connects it to policyengine.org
 ---
 
 # Deploying dashboard: $ARGUMENTS
 
-Deploy a completed PolicyEngine dashboard to production. Run this AFTER merging your feature branch into `main`.
+Publish a finished PolicyEngine dashboard. Run this AFTER its pull request is merged into `main`.
 
-**Precondition:** The user should be on the `main` branch with a clean working tree and the dashboard code merged.
+`$ARGUMENTS` names the dashboard. If it doesn't, and you aren't in a dashboard's folder, ask.
 
 ## Skills Used
 
-- **policyengine-tools** — Vercel frontend deployment (all dashboards) and Modal backend deployment (only if `custom-modal` pattern)
-- **policyengine-cloud-costs** — What may stay running after the deploy, and the declared exceptions to report (only if `custom-modal` pattern)
+- **policyengine-tools** — how dashboards connect to policyengine.org, and the Modal gateway pattern
+- **policyengine-cloud-costs** — what may stay running after the deploy, and the declared exceptions to report (only with a Modal backend)
 
-## Step 1: Verify Prerequisites
+## Step 1: Find the Dashboard and Check That It Is Merged
+
+New dashboards are folders, `apps/NAME`, in the shared repository [PolicyEngine/dashboards](https://github.com/PolicyEngine/dashboards). Older ones have their own repository. If `git remote get-url origin` ends in `PolicyEngine/dashboards` or `PolicyEngine/dashboards.git`, you are in the shared one. If the dashboard isn't in the current checkout, clone its repository.
+
+In the shared repository, look at `apps/NAME/views.json`. If it has `publishedFrom`, the folder is only a copy: work in the repository that it names instead.
+
+Set two paths and use them in every command below, in double quotes:
+- `CHECKOUT`: `git rev-parse --show-toplevel`
+- `WEB`: `{CHECKOUT}/apps/NAME` in the shared repository. In an own one, the folder whose `package.json` has the web project: the root, `dashboard/`, `frontend/`, `app/` or `web/`
 
 ```bash
-# Check we're on main
-git branch --show-current
-
-# Check for clean working tree
-git status
-
-# Verify build passes
-bun install --frozen-lockfile && bun run build && bunx vitest run
+cd "{CHECKOUT}" && git fetch -q origin &&
+[ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] && [ -z "$(git status --porcelain)" ] && echo "on the merged main"
 ```
 
-**If not on main:** Tell the user to merge their feature branch first:
-> You're currently on branch `{branch}`. Please merge into `main` first:
-> ```bash
-> git checkout main
-> git merge {branch}
-> git push
-> ```
-> Then run `/deploy-dashboard` again.
-
-**If build fails:** Report the error and STOP. Do not deploy broken code.
+If this doesn't print "on the merged main", STOP. Say what is missing: GitHub couldn't be reached, the pull request isn't merged yet, `main` is behind (`git switch main && git pull`), or there are changes that aren't committed. **Never merge or push to `main` here**, and don't suggest it: merging happens in the pull request, after its checks.
 
 ## Step 2: Read the Plan
 
-```bash
-cat plan.yaml
-```
+From `{WEB}/plan.yaml`:
+- `data_pattern` — only `custom-modal` has a backend (Step 3)
+- `dashboard.zone_path` — the page's address on policyengine.org
+- `embedding.register_in_apps_json` — whether it is listed on the research page (Step 5)
 
-Extract:
-- `dashboard.name` — for Vercel project and Modal app names
-- `dashboard.zone_path` — for multi-zone host rewrite verification
-- `data_pattern` — determines if Modal deploy is needed (`custom-modal` needs it; `precomputed`, `precomputed-csv`, and `policyengine-api` do not)
-- `tech_stack.framework` — should be `react-nextjs` (env var prefix: `NEXT_PUBLIC_*`)
-- `embedding.register_in_apps_json` — determines if apps.json update is needed
-- `embedding.slug` — the URL slug for policyengine.org
+An older dashboard may have no plan. Then read the address from `basePath` in its Next.js settings, and look for a `backend/` folder.
 
-### 2a. Pre-flight: check for existing host rewrites (informational)
+## Step 3: Deploy the Backend (only `custom-modal`)
 
-If this dashboard has deployed before, the host (`policyengine-app-v2/website/next.config.ts`) may already have rewrites pointing at it. Check so we know whether Step 5 needs to add them or they're already in place.
-
-```bash
-# Clone or pull the host repo
-if [ ! -d /tmp/policyengine-app-v2 ]; then
-  gh repo clone PolicyEngine/policyengine-app-v2 /tmp/policyengine-app-v2
-fi
-(cd /tmp/policyengine-app-v2 && git checkout main && git pull)
-
-# Invoke the multi-zone validator in host-only mode to check all rewrite structure at once
-# (beforeFiles placement, route + asset rewrite counts, destination format)
-```
-
-Spawn the `multizone-validator` agent with `TARGET_PATH=.` (current dashboard repo) and `HOST_CONFIG_PATH=/tmp/policyengine-app-v2/website/next.config.ts`. Record which host-check items PASS / FAIL — these feed into Step 5 below.
-
-**Do NOT stop if host rewrites are missing.** For a brand-new dashboard, the host can't have rewrites yet because Vercel hasn't assigned a production URL. Step 5 handles adding them **after** the first deploy captures the URL.
-
-## Step 3: Deploy Backend (if custom-modal)
-
-**Only if `data_pattern: custom-modal`.** For every other pattern, skip to Step 4.
-
-See the `policyengine-tools` skill (Pattern C: Modal gateway + worker + polling) for the full Modal deployment reference.
+See the `policyengine-tools` skill (Pattern C: Modal gateway + worker + polling).
 
 ### 3a. Authentication check (human gate)
 
@@ -124,112 +91,158 @@ options:
   - label: "main (Recommended)"
     description: "Production — policyengine--app-func.modal.run"
   - label: "staging"
-    description: "Pre-production testing — policyengine-staging--app-func.modal.run"
+    description: "Pre-production testing, no public page — policyengine-staging--app-func.modal.run"
   - label: "testing"
-    description: "Development/CI — policyengine-testing--app-func.modal.run"
+    description: "Development/CI, no public page — policyengine-testing--app-func.modal.run"
 ```
 
-### 3c. Deploy
+### 3c. Deploy the workers, then the gateway
+
+The gateway starts the workers by name, so the workers come first. Both go to the same environment:
 
 ```bash
-# Guard against env var override
-unset MODAL_TOKEN_ID MODAL_TOKEN_SECRET
-
-# Deploy to the selected environment
-modal deploy modal_app.py --env SELECTED_ENV
+cd "{WEB}" && unset MODAL_TOKEN_ID MODAL_TOKEN_SECRET &&
+modal deploy backend/app.py --env SELECTED_ENV && modal deploy backend/modal_app.py --env SELECTED_ENV
 ```
 
-### 3d. Verify endpoint
+An older dashboard may have other file names: use the ones in its README or Makefile. If a deploy fails, report the error and STOP.
 
-Construct the URL from the app name and function name in `modal_app.py`:
+### 3d. Check the gateway
 
-- Pattern: `https://policyengine--APP_NAME-FUNCTION_NAME.modal.run`
-- With non-main environment: `https://policyengine-ENV--APP_NAME-FUNCTION_NAME.modal.run`
+The command prints the gateway's address. For `main` it is `https://policyengine--NAME-fastapi-app.modal.run`; other environments have `policyengine-ENV--NAME-…`. A gateway that works answers an unknown job name with 404 and its own message, without starting a worker:
 
 ```bash
-# Health check (if endpoint exists)
-curl -s -w "\n%{http_code}" https://policyengine--DASHBOARD_NAME-health.modal.run
-
-# Test the calculation endpoint
-curl -s -X POST https://policyengine--DASHBOARD_NAME-calculate.modal.run \
-  -H "Content-Type: application/json" \
-  -d '{"test": true}'
+curl -s -w '\n%{http_code}\n' -X POST "GATEWAY_URL/submit/no-such-endpoint" -H 'Content-Type: application/json' -d '{}'
+# {"detail":"Unknown endpoint: no-such-endpoint"}
+# 404
 ```
 
-**If deploy fails:** Report error and STOP. See the `policyengine-tools` skill's Modal deployment guidance.
+Then try one real calculation. Take the endpoint of the plan with the shortest `worker_timeout`, send its smallest valid request to `/submit/ENDPOINT`, and read `/status/JOB_ID` every 5 seconds until its `status` is `ok`. STOP on `error`, or when the endpoint's own timeout has passed.
 
-### 3e. Set API URL in Vercel
+**If the environment isn't `main`, STOP here** and report the gateway's address. The public page only ever uses the gateway in `main`. To try a page with another gateway, run it locally: `cd "{WEB}" && NEXT_PUBLIC_API_URL=GATEWAY_URL bun run dev`.
 
-After successful Modal deploy, set the API URL as a Vercel environment variable.
+## Step 4: Publish the Page
+
+### 4a. Shared repository
 
 ```bash
-vercel env add NEXT_PUBLIC_API_URL production
-# Enter: https://policyengine--DASHBOARD_NAME-calculate.modal.run
+cd "{CHECKOUT}" && node scripts/publish.mjs NAME --dry-run
+cd "{CHECKOUT}" && node scripts/publish.mjs NAME
 ```
 
-## Step 4: Deploy Frontend to Vercel
+Add `--api-url GATEWAY_URL` to both if Step 3 ran.
 
-See the `policyengine-tools` skill ("Deployment gotchas") for the full Vercel deployment reference.
+The first line shows what would happen. If it would make a new Vercel project, ask before you go on:
+
+```
+AskUserQuestion:
+  Question: "Publish NAME? This makes a new Vercel project, and the page becomes public at its vercel.app address."
+  Options:
+    - "Publish" (Recommended)
+    - "Cancel"
+```
+
+The script makes the project if there is none, publishes the merged version, waits until exactly that version is live, and opens every view and file of the page. It is safe to run twice. It can take 10 minutes: run it in the background and wait for it. After that, Vercel publishes every merge that touches the dashboard by itself. If it prints `STOPPED`, report the reason and STOP. Don't work around it, and don't run `vercel --prod` here: that uploads the folder without the shared lockfile.
+
+### 4b. Own repository
+
+First make sure which Vercel project it is, before you change anything there. `PROJECT` is the project that serves the page's `vercel.app` host:
 
 ```bash
-# Link to Vercel under PolicyEngine team (if not already linked)
-vercel link --scope policy-engine
-
-# Deploy to production
-vercel --prod --yes --scope policy-engine
+vercel api "/v9/projects/PROJECT" --scope policy-engine --raw 2>/dev/null | jq '{id, repository: "\(.link.org)/\(.link.repo)"}'
+jq -r .projectId "{WEB}/.vercel/project.json"
 ```
 
-If a Modal backend was deployed in Step 3, force-rebuild to pick up the new env var:
-```bash
-vercel --prod --force --yes --scope policy-engine
-```
+- `repository` must be `PolicyEngine/REPOSITORY`, or `null/null` if the project isn't connected to GitHub. Otherwise STOP.
+- The second line must print the same `id`. If the file is missing or names another project, link the folder again: `cd "{WEB}" && vercel link --yes --team policy-engine --project PROJECT`. Then look at both again.
 
-Capture the production URL from the output.
-
-Verify the deployment:
-```bash
-curl -s -o /dev/null -w "%{http_code}" https://VERCEL_PRODUCTION_URL/
-```
-
-**IMPORTANT:** Use the auto-assigned Vercel production URL, not a custom alias. Custom aliases may have deployment protection issues.
-
-## Step 5: Wire the zone into the host (policyengine-app-v2)
-
-After the Vercel deploy in Step 4, we have a production URL. Now wire the zone into `policyengine-app-v2` so it's reachable at `policyengine.org/<zone_path>`. This is a PR to `PolicyEngine/policyengine-app-v2`.
-
-Two parts, both in the same PR:
-
-1. **Host rewrites** — required for every multi-zone dashboard. These make the zone reachable at `policyengine.org/<zone_path>`.
-2. **apps.json entry** — optional, only if `embedding.register_in_apps_json: true`. This is research-listing metadata; it does NOT affect routing.
-
-### 5a. Create the PR branch
+If the Vercel project is connected to GitHub, the merge publishes it. Wait until the merged commit is the live one, 10 minutes at most (run this in the background):
 
 ```bash
-# Clone app-v2 if not already available
-if [ ! -d /tmp/policyengine-app-v2 ]; then
-  gh repo clone PolicyEngine/policyengine-app-v2 /tmp/policyengine-app-v2
-fi
-
-cd /tmp/policyengine-app-v2
-git checkout main
-git pull
-git checkout -b wire-DASHBOARD_NAME-zone
+cd "{CHECKOUT}" && want="$(git rev-parse HEAD)"
+for i in $(seq 40); do
+  got="$(vercel api "/v9/projects/PROJECT" --scope policy-engine --raw 2>/dev/null | jq -r '"\(.link.org)/\(.link.repo) \(.targets.production.readyState) \(.targets.production.meta.githubCommitSha)"')"
+  [ "$got" = "PolicyEngine/REPOSITORY READY $want" ] && echo "live: $want" && break
+  sleep 15
+done
 ```
 
-### 5b. Add host rewrites to `website/next.config.ts`
+If it never prints "live", STOP and report the last value of `$got`: the build failed, was skipped, or the project belongs to another repository. An older version that still answers is not a success.
 
-Add these entries to `rewrites().beforeFiles` in `website/next.config.ts` (use `VERCEL_PRODUCTION_URL` captured from Step 4 — e.g. `my-dashboard-policy-engine.vercel.app`):
+If the project isn't connected to GitHub (`$got` starts with `null/null`), deploy from `{WEB}`. If it is connected, never do that:
+
+```bash
+cd "{WEB}" && vercel --prod --yes --scope policy-engine
+```
+
+**If Step 3 deployed a gateway at a new address**, the page needs it built in. Once the merged version is live, set the address and build the same version again:
+
+```bash
+cd "{WEB}" && vercel env add NEXT_PUBLIC_API_URL production --value "GATEWAY_URL" --force --yes --scope policy-engine &&
+before="$(vercel api "/v9/projects/PROJECT" --scope policy-engine --raw 2>/dev/null | jq -r .targets.production.id)" &&
+vercel redeploy "$before" --target production --scope policy-engine
+vercel api "/v9/projects/PROJECT" --scope policy-engine --raw 2>/dev/null | jq '.targets.production | {id, readyState, commit: .meta.githubCommitSha}'
+```
+
+The live deployment must have a new `id`, be `READY` and, in a connected project, have the merged commit. Otherwise STOP.
+
+Then check the page at its address on the `vercel.app` host, with the path if it has a `basePath`. `-f` makes `curl` fail on an error:
+
+```bash
+curl -fsS -o /dev/null -w '%{http_code}\n' "PAGE_URL" || echo "FAILED"
+```
+
+If it fails, STOP.
+
+## Step 5: Connect It to policyengine.org
+
+See which of the page's entries the website has already. In the shared repository, `publish.mjs` printed all that it needs, one for each subpage too. For an older dashboard they are the route and, if its `basePath` needs them, its files.
+
+```bash
+gh api repos/PolicyEngine/policyengine-app-v2/contents/website/src/data/appZoneRoutes.ts -H "Accept: application/vnd.github.raw+json" | grep -nE 'source: "(<zone_path>|/_zones/NAME)[/"]'
+for b in wire-NAME-zone wire-NAME-pages; do gh pr list --repo PolicyEngine/policyengine-app-v2 --state open --head "$b" --json url,title,headRefName; done
+```
+
+The first command lists the `source` of every entry that is there; compare it with every one that the page needs. A page that works at its main address may still lack the entry of a new subpage.
+
+- All are there: add nothing. If `https://www.policyengine.org<zone_path>` or a subpage doesn't open yet, the merged route waits for the website's next deployment: report that.
+- Some are missing and there is an open pull request: report its address. If the entries of `publish.mjs` have changed since, update that branch. Don't open a second one.
+
+Otherwise open one pull request in `PolicyEngine/policyengine-app-v2` with the missing entries. Its branch is `wire-NAME-zone`; if an earlier branch of that name still exists there, use `wire-NAME-pages` here and in every command below. Two parts:
+
+1. **The route** — required. It makes the page reachable at `policyengine.org/<zone_path>`, and it lets the page call the dashboard API from its `vercel.app` host.
+2. **The research listing** — only if `embedding.register_in_apps_json: true`. It doesn't affect the route.
+
+### 5a. Make the branch
+
+```bash
+APP_V2="$(mktemp -d)/policyengine-app-v2"
+gh repo clone PolicyEngine/policyengine-app-v2 "$APP_V2" -- --depth 1
+cd "$APP_V2" && git switch -c "wire-NAME-zone"
+```
+
+### 5b. Add the route to `website/src/data/appZoneRoutes.ts`
+
+`next.config.ts` and the dashboard API's list of allowed pages both read this file. Don't add rewrites to `next.config.ts` itself.
+
+In the shared repository, `scripts/publish.mjs` printed every entry and its place: copy them all. The lines for subpages matter: the website takes the slash off an address and the page's host puts it back, so without its own line a subpage goes round in circles.
+
+For an older dashboard, look at an existing entry like it:
 
 ```ts
-// Path-mounted zone: two route rewrites preserve the basePath in the destination
-{ source: '<zone_path>',        destination: 'https://<VERCEL_PRODUCTION_URL><zone_path>' },
-{ source: '<zone_path>/:path*', destination: 'https://<VERCEL_PRODUCTION_URL><zone_path>/:path*' },
-
-// Asset rewrite (required for zones using assetPrefix: '/_zones/<dashboard.name>')
-{ source: '/_zones/<dashboard.name>/:path*', destination: 'https://<VERCEL_PRODUCTION_URL>/_zones/<dashboard.name>/:path*' },
+// in appZoneRoutes. The file adds the deeper paths by itself
+{
+  source: "<zone_path>",
+  destination: "https://VERCEL_HOST<zone_path>/",
+},
+// in appZoneAssetRoutes, only if the page sets an assetPrefix
+{
+  source: "/_zones/NAME/:path*",
+  destination: "https://VERCEL_HOST/_zones/NAME/:path*",
+},
 ```
 
-Skip the asset rewrite only if the zone does not set `assetPrefix`. For root-served zones (no `basePath`), keep the route rewrites but map destinations to the zone root instead: `<zone_path>` → `https://<VERCEL_PRODUCTION_URL>` and `<zone_path>/:path*` → `https://<VERCEL_PRODUCTION_URL>/:path*`. See the `policyengine-tools` skill for the two valid patterns: path-mounted and root-served.
+If the older page has no `basePath` and serves at `/`, the destination has no path: `destination: "https://VERCEL_HOST/"` with `deepDestination: "https://VERCEL_HOST/:path*"`.
 
 ### 5c. Add apps.json entry (only if `embedding.register_in_apps_json: true`)
 
@@ -277,63 +290,44 @@ options:
 ### 5d. Commit and open the PR
 
 ```bash
-git add website/next.config.ts app/src/data/apps/apps.json  # second path only if 5c ran
-git commit -m "Wire DASHBOARD_NAME zone"
-git push -u origin wire-DASHBOARD_NAME-zone
-
-gh pr create --repo PolicyEngine/policyengine-app-v2 \
-  --title "Wire DASHBOARD_NAME zone" \
-  --body "Adds host rewrites (and apps.json entry, if applicable) so DASHBOARD_NAME is reachable at policyengine.org/COUNTRY/SLUG.
-
-Zone URL: VERCEL_PRODUCTION_URL
-Public path: /COUNTRY/SLUG"
+git add website/src/data/appZoneRoutes.ts   # and app/src/data/apps/apps.json if 5c ran
+git commit -m "Connect NAME to policyengine.org"
+git push -u origin "wire-NAME-zone"
+gh pr create --repo PolicyEngine/policyengine-app-v2 --title "Connect NAME to policyengine.org" \
+  --body "Makes NAME reachable at policyengine.org<zone_path>. Its pages come from VERCEL_HOST."
 ```
 
 ## Step 6: Smoke Test
 
-Direct-URL checks can run immediately. Public-path checks require the Step 5 PR to merge first.
+Now, at the `vercel.app` address:
 
-Immediate (after Step 4):
+1. The dashboard loads and shows its results, not only its text. With a Modal backend, change one input and wait for the new result. **If the page uses the dashboard API** (`policyengine-api`), it can't show results at this address yet: the API refuses it until the route of Step 5 is live. Say so in the report, and test it at policyengine.org later.
+2. Parameters in the address work and survive a refresh, if the page keeps its state there.
 
-1. **Direct zone URL:** Visit `https://VERCEL_PRODUCTION_URL/<zone_path>`, verify the dashboard loads
-2. **Hash sync:** Test that URL parameters work (add `#income=50000` etc.) and survive refresh
-3. **Country detection (if supported):** Test with `#country=uk`
+After the Step 5 pull request is merged and live:
 
-After Step 5 PR merges:
-
-4. **Public path via host:** Verify the dashboard loads at `policyengine.org/COUNTRY/SLUG` (served through host rewrites, not an iframe)
-5. **Assets load:** Open DevTools → Network, refresh, confirm all `_next/static/*` assets return 200. For static-export zones, verify `/_zones/<dashboard.name>/*` requests reach the zone.
-6. **Shared chrome (if using ui-kit):** Verify Header/Footer render consistently with the rest of `policyengine.org`
+3. `policyengine.org/<zone_path>` shows the dashboard, with styles, charts and results, and each subpage opens too. In the browser's network list, every file answers with 200, those under `/_zones/NAME/` too.
 
 ## Step 7: Report
 
-Present deployment summary to the user:
-
-> ## Dashboard deployed
+> ## Dashboard published
 >
-> - **Zone URL:** VERCEL_PRODUCTION_URL
-> - **Public path (after host PR merges):** policyengine.org/COUNTRY/SLUG
-> - **Vercel project:** DASHBOARD_NAME
-> [If custom backend:]
-> - **API endpoint:** https://policyengine--DASHBOARD_NAME-calculate.modal.run
-> - **Modal environment:** SELECTED_ENV
+> - **Page now:** its vercel.app address, and whether it already shows results there
+> - **Page after the policyengine.org pull request is merged:** policyengine.org/<zone_path>
+> - **Pull request for policyengine.org:** PR_URL, or "not needed"
+> [With a backend:]
+> - **Gateway:** GATEWAY_URL, Modal environment SELECTED_ENV
 > - **Running while idle:** nothing, or each declared exception with its cost (from the README's "Running costs")
-> - **Host-wiring PR:** PR_URL (adds rewrites, and apps.json entry if applicable)
->
-> ### Verify
-> - [ ] Dashboard loads at the zone URL
-> - [ ] Calculations work (or stubs respond correctly)
-> - [ ] Hash parameters are preserved on refresh
-> - [ ] After host-wiring PR merges, dashboard loads at policyengine.org/COUNTRY/SLUG
-> - [ ] After host-wiring PR merges, assets (`_next/static/*`) load with 200 status
+> - **Checked:** what you opened and saw
+> - **Not checked:** what is still open
 
 ## Error Recovery
 
-| Issue | Fix | Reference |
-|-------|-----|-----------|
-| Vercel deploy fails | Check `vercel.json` config, ensure project builds | `policyengine-tools` |
-| Modal deploy fails | Check Python deps, Modal auth, function timeouts | `policyengine-tools` |
-| Wrong Modal workspace | `modal profile activate policyengine` | `policyengine-tools` |
-| 404 on Vercel URL | Wait 30s for propagation, check Vercel dashboard | `policyengine-tools` |
-| API returns errors | Check Modal logs: `modal app logs DASHBOARD_NAME` | `policyengine-tools` |
-| Hash sync broken | Check the `updateHash` call in embedding.ts | `policyengine-tools` |
+| Issue | Fix |
+|-------|-----|
+| `publish.mjs` says STOPPED | Its message names the reason. Repair that, then run it again: it is safe to repeat |
+| Vercel build fails | Open the deployment that the script names. A build that works in the pull request's check but not here usually lacks an environment variable |
+| Modal deploy fails | Check Python deps, sign-in, function timeouts |
+| Wrong Modal workspace | `modal profile activate policyengine` |
+| The page answers but shows an error instead of results | `modal app logs NAME`, or the dashboard API's answer in the browser's network list. 403 means that the route of Step 5 isn't live yet |
+| Address parameters get lost | Check the `updateHash` call in embedding.ts |

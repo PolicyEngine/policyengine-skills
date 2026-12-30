@@ -19,8 +19,11 @@ metadata:
 # PolicyEngine standalone tools
 
 How to build calculators, dashboards, and visualizations that deploy independently to Vercel
-and slot into **policyengine.org** as Next.js multizones. New tools are their own repos; the
-host (`policyengine-app-v2/website/`) proxies a URL path to each tool's Vercel deployment.
+and slot into **policyengine.org** as Next.js multizones. New dashboards are folders
+(`apps/<name>`) in the shared repository
+[PolicyEngine/dashboards](https://github.com/PolicyEngine/dashboards), which lists the library
+versions for all of them in one place: use `/create-dashboard`, or follow that repository's README. Other
+new tools are their own repos. The host (`policyengine-app-v2/website/`) proxies a URL path to each tool's Vercel deployment.
 
 ## Required stack
 
@@ -40,7 +43,8 @@ host (`policyengine-app-v2/website/`) proxies a URL path to each tool's Vercel d
   building your own. See policyengine-design for the full 0.4.0 export list.
 - **bun** for everything (`bun install`, `bun run build`, `bunx`; `bun.lock` committed).
 - **Vercel** deploy under the `policy-engine` scope. Static-only tools may use
-  `output: 'export'`; tools with a Modal backend stay server-rendered.
+  `output: 'export'`; tools with a Modal backend stay server-rendered. In PolicyEngine/dashboards
+  every page uses `output: 'export'`, with a Modal backend too: the browser calls its gateway.
 
 Scaffold: `bunx create-next-app@latest my-tool --ts --app --tailwind --eslint --import-alias "@/*"`,
 then `bun add @policyengine/ui-kit` and set up `globals.css` as above.
@@ -65,7 +69,8 @@ Only build custom when nothing above fits. `getCssVar()` does not exist — SVG 
 ## Multizone integration
 
 The host proxies a path to your tool via `rewrites` in
-`policyengine-app-v2/website/next.config.ts`. `basePath` governs **route URLs**;
+`policyengine-app-v2/website/next.config.ts`, which reads them from
+`website/src/data/appZoneRoutes.ts`. `basePath` governs **route URLs**;
 `assetPrefix` governs **static asset URLs** (`_next/static/*`). Pick the zone pattern from
 how many public paths the zone owns:
 
@@ -112,7 +117,9 @@ Mandatory rules:
 - **Deployment Protection returns 401.** Custom aliases can inherit protection; use the
   auto-assigned production `*.vercel.app` URL as the rewrite/iframe source, and disable
   Deployment Protection for the project if the host proxy gets 401s.
-- Deploy with `vercel --prod --scope policy-engine`. If `package.json` is in a subdir, set the
+- Dashboards in PolicyEngine/dashboards deploy from GitHub after a merge; `/deploy-dashboard` sets
+  up the project. Don't run `vercel --prod` in one of its folders: that uploads the folder without
+  the shared lockfile. Other tools deploy with `vercel --prod --scope policy-engine`. If `package.json` is in a subdir, set the
   Vercel project Root Directory in the dashboard — don't fight it with a root `vercel.json`
   `cd subdir &&` command (the framework detector fails: "No Next.js version detected").
 

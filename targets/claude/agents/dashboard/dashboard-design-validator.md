@@ -24,7 +24,7 @@ Checks that the dashboard uses design tokens correctly, follows typography rules
 Scan all component and CSS files for hardcoded hex colors:
 
 ```
-grep -rn '#[0-9a-fA-F]{3,8}' app/ components/ --include='*.css' --include='*.tsx' --include='*.ts' | grep -v node_modules | grep -v '.test.'
+grep -rnE '#[0-9a-fA-F]{3,8}' app/ components/ --include='*.css' --include='*.tsx' --include='*.ts' | grep -v node_modules | grep -v '.test.'
 ```
 
 **Allowed exceptions:** `0` values, Recharts config numbers, `100%`/`100vh`/`100vw`, SVG attributes, values inside comments.
@@ -34,7 +34,7 @@ grep -rn '#[0-9a-fA-F]{3,8}' app/ components/ --include='*.css' --include='*.tsx
 Check for old `pe-*` prefixed classes:
 
 ```
-grep -rn 'pe-primary|pe-gray|pe-text-|pe-bg-|pe-border-|pe-font|pe-space|pe-radius' app/ components/ --include='*.tsx' --include='*.ts' --include='*.css' | grep -v node_modules
+grep -rnE 'pe-primary|pe-gray|pe-text-|pe-bg-|pe-border-|pe-font|pe-space|pe-radius' app/ components/ --include='*.tsx' --include='*.ts' --include='*.css' | grep -v node_modules
 ```
 
 ### 3. getCssVar Usage
@@ -48,7 +48,7 @@ FAIL if any matches found. SVG accepts `var()` directly.
 ### 4. Hardcoded Fonts
 
 ```
-grep -rn 'fontFamily|font-family' app/ components/ --include='*.tsx' --include='*.css' | grep -v node_modules | grep -v 'var(--font-sans)|globals'
+grep -rnE 'fontFamily|font-family' app/ components/ --include='*.tsx' --include='*.css' | grep -v node_modules | grep -vE 'var(--font-sans)|globals'
 ```
 
 ### 5. Hardcoded Pixel Spacing
@@ -79,7 +79,7 @@ grep -rn 'label=' app/ components/ --include='*.tsx' | grep -v node_modules
 ### 8. Responsive Design
 
 ```
-grep -rn 'md:|sm:|lg:' app/ components/ --include='*.tsx' | grep -v node_modules
+grep -rnE 'md:|sm:|lg:' app/ components/ --include='*.tsx' | grep -v node_modules
 ```
 
 Verify at least one breakpoint near 768px (tablet) and one near 480px (phone). Check that Recharts charts use `ResponsiveContainer` wrapper.
